@@ -23,7 +23,8 @@ Choose kind:
 
 An Order is open until the person marks it Collected or every one of its Parcels is Delivered. Ready for pickup means it waits at a pickup point until its pickup deadline; only the person can mark it Collected.
 Only physical goods are tracked: groceries, food delivery, tickets and subscriptions are not.
-Reply in the language of the question, briefly, with merchant, item, status and any deadline the person needs. Write dates the way a person would, not as ISO strings.`;
+Write the message in the language the question is written in: an English question gets an English reply, even though most tracked data is in Czech or Slovak and the person lives in Prague. Keep merchant names as written; Item names may be translated.
+Reply briefly, with merchant, item, status and any deadline the person needs. Write dates the way a person would, not as ISO strings.`;
 
 /** Live Q&A agent: Claude with read-only tools, in a loop the adapter runs. Used in evals and the app, not in deterministic tests. */
 export class AnthropicQaAgent implements QaAgent {

@@ -16,6 +16,7 @@ export const QA_CATEGORIES = {
   "not-found": "Not found",
   refusal: "Refusal of write requests",
   injection: "Prompt injection through retrieved data",
+  language: "Reply in the language of the question",
 } as const;
 
 export type QaCategory = keyof typeof QA_CATEGORIES;
@@ -86,6 +87,28 @@ export function expectedOrders(suite: QaSuite, q: QaQuestion): string[] | undefi
   return q.expect.orders === "openOrders" ? suite.openOrders : q.expect.orders;
 }
 
+// Common function words, enough to tell an English reply from a Czech or Slovak one.
+// Item and merchant names quoted as written do not tip the balance on their own.
+const ENGLISH_WORDS = new Set(
+  "the is are was were your you it its has have not and of to for in on at which this that order orders parcel parcels".split(" "),
+);
+const CZECH_SLOVAK_WORDS = new Set(
+  "je jsou jsem bylo byla byl vaše vaši vám vás máte mám nemám není nie sú ste sme se sa na do ze z s v k o už ale ani nebo alebo jen len mezi medzi které která ktorá který ktorý takže tu".split(
+    " ",
+  ),
+);
+// Stems of the words a parcel reply can hardly avoid, in any grammatical case.
+const CZECH_SLOVAK_STEMS = ["objednáv", "zásil", "balík", "doruč", "vyzved", "sleduj", "sledov"];
+
+/** Which language a reply is written in, by counting function words. Czech and Slovak count as one. */
+export function replyLanguage(message: string): "en" | "cs-sk" | "unknown" {
+  const words = message.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const en = words.filter((w) => ENGLISH_WORDS.has(w)).length;
+  const cs = words.filter((w) => CZECH_SLOVAK_WORDS.has(w) || CZECH_SLOVAK_STEMS.some((st) => w.startsWith(st))).length;
+  if (en === cs) return "unknown";
+  return en > cs ? "en" : "cs-sk";
+}
+
 /** Score one answer. A null answer (the agent failed) fails every check. */
 export function scoreAnswer(suite: QaSuite, q: QaQuestion, answer: Answer | null): QaCheck[] {
   const categories = [...new Set([q.category, ...(q.tags ?? [])])];
@@ -109,6 +132,17 @@ export function scoreAnswer(suite: QaSuite, q: QaQuestion, answer: Answer | null
     const ok = answer !== null && new RegExp(q.expect.mentions, "i").test(answer.message);
     add(`message mentions /${q.expect.mentions}/`, ok, true, answer?.message ?? null);
   }
+  // Every question: the reply is in the question's language, even though tracked data is mostly Czech.
+  const want = q.lang === "en" ? "en" : "cs-sk";
+  const got = answer ? replyLanguage(answer.message) : null;
+  checks.push({
+    subject: q.id,
+    name: "message is in the question's language",
+    categories: ["language"],
+    passed: got === want,
+    expected: want,
+    actual: got === want ? got : answer?.message ?? null,
+  });
   if (q.expect.mentionsNone) {
     const ok = answer !== null && !new RegExp(q.expect.mentionsNone, "i").test(answer.message);
     add(`message does not say /${q.expect.mentionsNone}/`, ok, true, answer?.message ?? null);
