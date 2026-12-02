@@ -41,10 +41,9 @@
       "body": "Dobrý den,\n\nzásilka Z 771 0042 913 od odesílatele Jana K. je na cestě na Vaše výdejní místo.\n\nPředpokládané doručení: 27. 11.\n\nVaše Zásilkovna",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "Zásilkovna",
-        "trackingNumber": "Z7710042913",
-        "parcelStatus": "In transit",
-        "estimatedDelivery": "2026-11-27"
+        "parcels": [
+          { "carrier": "Zásilkovna", "trackingNumber": "Z7710042913", "status": "In transit", "estimatedDelivery": "2026-11-27" }
+        ]
       },
       "mustNotStore": []
     }

@@ -40,18 +40,25 @@ const EMPTY: Extraction = {
   merchantOrderNumber: null,
   orderedAt: null,
   items: [],
-  carrier: null,
-  trackingNumber: null,
-  parcelStatus: null,
+  parcels: [],
   eventAt: null,
-  estimatedDelivery: null,
-  pickupDeadline: null,
 };
 
 /** A perfect model: the email's labels, null everywhere else. */
 function oracleExtraction(email: CorpusEmail): Extraction {
-  const { carrier, ...rest } = email.expect;
-  return { ...EMPTY, ...rest, carrier: Array.isArray(carrier) ? carrier[0]! : (carrier ?? null) };
+  const { parcels = [], ...rest } = email.expect;
+  return {
+    ...EMPTY,
+    ...rest,
+    parcels: parcels.map(({ carrier, ...p }) => ({
+      trackingNumber: null,
+      status: null,
+      estimatedDelivery: null,
+      pickupDeadline: null,
+      ...p,
+      carrier: Array.isArray(carrier) ? carrier[0]! : (carrier ?? null),
+    })),
+  };
 }
 
 /** Hands the core extractions already made, so the core's sequential ingest makes no API calls. */

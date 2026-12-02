@@ -5,10 +5,14 @@
   "merchantOrderNumber": "KL-204871",
   "orderedAt": null,
   "items": [],
-  "carrier": "Zásilkovna",
-  "trackingNumber": "Z-482-1940-218",
-  "parcelStatus": "Handed to carrier",
-  "eventAt": "2026-11-21T10:05:00+01:00",
-  "estimatedDelivery": null,
-  "pickupDeadline": null
+  "parcels": [
+    {
+      "carrier": "Zásilkovna",
+      "trackingNumber": "Z-482-1940-218",
+      "status": "Handed to carrier",
+      "estimatedDelivery": null,
+      "pickupDeadline": null
+    }
+  ],
+  "eventAt": "2026-11-21T10:05:00+01:00"
 }

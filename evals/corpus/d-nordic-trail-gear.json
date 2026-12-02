@@ -36,9 +36,9 @@
       "expect": {
         "kind": "handoff",
         "merchantOrderNumber": "NTG-77120",
-        "carrier": "DHL",
-        "trackingNumber": "JJD000390012345678",
-        "parcelStatus": "Handed to carrier"
+        "parcels": [
+          { "carrier": "DHL", "trackingNumber": "JJD000390012345678", "status": "Handed to carrier" }
+        ]
       },
       "mustNotStore": []
     },
@@ -53,11 +53,10 @@
       "body": "Hello,\n\nyour shipment JJD000390012345678 from Nordic Trail Gear arrived in the destination country on November 13 at 04:52.\n\nExpected delivery: Monday, November 16\n\nDHL",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "DHL",
-        "trackingNumber": "JJD000390012345678",
-        "parcelStatus": "In transit",
-        "eventAt": "2026-11-13T04:52:00+01:00",
-        "estimatedDelivery": "2026-11-16"
+        "parcels": [
+          { "carrier": "DHL", "trackingNumber": "JJD000390012345678", "status": "In transit", "estimatedDelivery": "2026-11-16" }
+        ],
+        "eventAt": "2026-11-13T04:52:00+01:00"
       },
       "mustNotStore": []
     },
@@ -72,11 +71,10 @@
       "body": "Hello,\n\nyour parcel JJD000390012345678 from Nordic Trail Gear was placed in Packstation 118 (Praha 5, Radlická 117) on November 16 at 14:11 and is ready for collection.\n\nYour pickup PIN: 664028\n\nYou can collect it until November 23. After that it will be returned to the sender.\n\nDHL",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "DHL",
-        "trackingNumber": "JJD000390012345678",
-        "parcelStatus": "Ready for pickup",
-        "eventAt": "2026-11-16T14:11:00+01:00",
-        "pickupDeadline": "2026-11-23"
+        "parcels": [
+          { "carrier": "DHL", "trackingNumber": "JJD000390012345678", "status": "Ready for pickup", "pickupDeadline": "2026-11-23" }
+        ],
+        "eventAt": "2026-11-16T14:11:00+01:00"
       },
       "mustNotStore": ["664028"]
     },
@@ -91,10 +89,9 @@
       "body": "Hello,\n\na reminder that your parcel JJD000390012345678 is still waiting in Packstation 118 (Praha 5, Radlická 117).\n\nPIN: 664028\nCollect by: November 23\n\nDHL",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "DHL",
-        "trackingNumber": "JJD000390012345678",
-        "parcelStatus": "Ready for pickup",
-        "pickupDeadline": "2026-11-23"
+        "parcels": [
+          { "carrier": "DHL", "trackingNumber": "JJD000390012345678", "status": "Ready for pickup", "pickupDeadline": "2026-11-23" }
+        ]
       },
       "mustNotStore": ["664028"]
     },

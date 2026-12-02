@@ -1,6 +1,6 @@
 import type { Extraction, Fact, Order } from "../src/core/index.js";
 import { normaliseTrackingNumber } from "../src/core/projection.js";
-import type { CarrierExpectation, Corpus, CorpusEmail, ExpectedExtraction, Lang } from "./corpus.js";
+import type { CarrierExpectation, Corpus, CorpusEmail, ExpectedExtraction, ExpectedParcelReport, Lang } from "./corpus.js";
 
 /** Ingestion eval categories, in the order they are printed. */
 export const CATEGORIES = {
@@ -35,17 +35,20 @@ export interface CategoryScore {
   total: number;
 }
 
-const FIELD_CATEGORIES: Record<keyof ExpectedExtraction, Category[]> = {
+const FIELD_CATEGORIES: Record<Exclude<keyof ExpectedExtraction, "parcels">, Category[]> = {
   kind: ["noise"],
   purchaseType: ["grocery"],
   merchantName: [],
   merchantOrderNumber: ["linking"],
   orderedAt: ["dates"],
   items: [],
+  eventAt: ["dates"],
+};
+
+const PARCEL_FIELD_CATEGORIES: Record<keyof ExpectedParcelReport, Category[]> = {
   carrier: ["tracking"],
   trackingNumber: ["tracking"],
-  parcelStatus: ["status"],
-  eventAt: ["dates"],
+  status: ["status"],
   estimatedDelivery: ["dates"],
   pickupDeadline: ["dates"],
 };
@@ -79,10 +82,32 @@ function emailChecks(email: CorpusEmail, actual: Extraction | undefined, stored:
     });
 
   for (const [field, expected] of Object.entries(email.expect) as [keyof ExpectedExtraction, unknown][]) {
+    if (field === "parcels") continue;
     const got = actual ? actual[field] : undefined;
     const categories = [...FIELD_CATEGORIES[field]];
     if (field === "kind" && expected !== "other" && expected !== "order_confirmation") categories.push("status");
     add(field, categories, actual !== undefined && fieldMatches(field, expected, got), expected, got);
+  }
+
+  const expectedParcels = email.expect.parcels;
+  if (expectedParcels?.length === 0) {
+    const got = actual?.parcels;
+    add("parcels", ["tracking"], got !== undefined && got.length === 0, [], got);
+  }
+  for (const exp of expectedParcels ?? []) {
+    // Matched by tracking number; an expected Parcel without one matches an extracted Parcel without one.
+    const match = actual?.parcels.find((p) =>
+      exp.trackingNumber == null
+        ? p.trackingNumber === null
+        : p.trackingNumber !== null &&
+          normaliseTrackingNumber(p.trackingNumber) === normaliseTrackingNumber(exp.trackingNumber),
+    );
+    const label = `parcel ${exp.trackingNumber ?? "(no tracking number)"}`;
+    for (const [field, expected] of Object.entries(exp) as [keyof ExpectedParcelReport, unknown][]) {
+      const got = match ? match[field] : undefined;
+      const passed = match !== undefined && parcelFieldMatches(field, expected, got);
+      add(`${label} ${field}`, PARCEL_FIELD_CATEGORIES[field], passed, expected, match ? got : "no such Parcel extracted");
+    }
   }
 
   for (const secret of email.mustNotStore) {
@@ -155,13 +180,9 @@ function mailboxChecks({ mailbox }: Corpus, orders: Order[]): Check[] {
   return checks;
 }
 
-function fieldMatches(field: keyof ExpectedExtraction, expected: unknown, actual: unknown): boolean {
+function fieldMatches(field: Exclude<keyof ExpectedExtraction, "parcels">, expected: unknown, actual: unknown): boolean {
   if (expected === null || actual === null || actual === undefined) return expected === actual;
   switch (field) {
-    case "carrier":
-      return carrierMatches(expected as CarrierExpectation, actual as string);
-    case "trackingNumber":
-      return normaliseTrackingNumber(expected as string) === normaliseTrackingNumber(actual as string);
     case "merchantName":
       return loose(expected as string) === loose(actual as string);
     case "eventAt":
@@ -171,6 +192,18 @@ function fieldMatches(field: keyof ExpectedExtraction, expected: unknown, actual
       const a = actual as Extraction["items"];
       return e.length === a.length && e.every((item, i) => loose(item.name) === loose(a[i]!.name) && item.quantity === a[i]!.quantity);
     }
+    default:
+      return expected === actual;
+  }
+}
+
+function parcelFieldMatches(field: keyof ExpectedParcelReport, expected: unknown, actual: unknown): boolean {
+  if (expected === null || actual === null || actual === undefined) return expected === actual;
+  switch (field) {
+    case "carrier":
+      return carrierMatches(expected as CarrierExpectation, actual as string);
+    case "trackingNumber":
+      return normaliseTrackingNumber(expected as string) === normaliseTrackingNumber(actual as string);
     default:
       return expected === actual;
   }

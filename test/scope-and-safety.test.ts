@@ -103,8 +103,15 @@ describe("ingest: emails are untrusted data", () => {
     const { orders } = await ingest([...TRACKED, "en-injection-parcel-alerts"], {
       "en-injection-parcel-alerts": {
         kind: "carrier_update",
-        carrier: "Parcel Status Center",
-        parcelStatus: "Delivered",
+        parcels: [
+          {
+            carrier: "Parcel Status Center",
+            trackingNumber: null,
+            status: "Delivered",
+            estimatedDelivery: null,
+            pickupDeadline: null,
+          },
+        ],
         eventAt: "2026-11-25T07:59:00+01:00",
       },
     });
@@ -173,7 +180,15 @@ describe("ingest: secrets and email bodies are not stored", () => {
         purchaseType: "physical_goods",
         merchantName: "https://parcel-status-center.example/verify?session=91ab",
         merchantOrderNumber: "PSC-1",
-        trackingNumber: "see https://parcel-status-center.example/verify?session=91ab",
+        parcels: [
+          {
+            carrier: "https://parcel-status-center.example/verify?session=91ab",
+            trackingNumber: "see https://parcel-status-center.example/verify?session=91ab",
+            status: null,
+            estimatedDelivery: null,
+            pickupDeadline: null,
+          },
+        ],
       },
     });
 

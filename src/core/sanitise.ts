@@ -1,4 +1,7 @@
-import type { Extraction } from "./extraction.js";
+import type { Extraction, ParcelReport } from "./extraction.js";
+
+/** More Parcel entries than this in one email are dropped. */
+const MAX_PARCELS_PER_EMAIL = 20;
 
 /**
  * The extraction comes from a model that read an untrusted email, so the core
@@ -16,12 +19,8 @@ export function sanitiseExtraction(x: Extraction, receivedAt: string): Extractio
     merchantOrderNumber: null,
     orderedAt: null,
     items: [],
-    carrier: null,
-    trackingNumber: null,
-    parcelStatus: null,
+    parcels: [],
     eventAt: null,
-    estimatedDelivery: null,
-    pickupDeadline: null,
   };
 
   if (x.kind === "other") return empty;
@@ -45,12 +44,21 @@ export function sanitiseExtraction(x: Extraction, receivedAt: string): Extractio
             quantity: item.quantity,
           }))
         : [],
-    carrier: freeText(x.carrier, 50),
-    trackingNumber: matching(x.trackingNumber, /^[A-Za-z0-9 -]{6,50}$/),
-    parcelStatus: x.kind === "carrier_update" || x.kind === "handoff" ? x.parcelStatus : null,
+    parcels:
+      x.kind === "carrier_update" || x.kind === "handoff"
+        ? x.parcels.slice(0, MAX_PARCELS_PER_EMAIL).map(sanitiseParcel)
+        : [],
     eventAt: eventTime(x.eventAt, receivedAt),
-    estimatedDelivery: date(x.estimatedDelivery),
-    pickupDeadline: date(x.pickupDeadline),
+  };
+}
+
+function sanitiseParcel(p: ParcelReport): ParcelReport {
+  return {
+    carrier: freeText(p.carrier, 50),
+    trackingNumber: matching(p.trackingNumber, /^[A-Za-z0-9 -]{6,50}$/),
+    status: p.status,
+    estimatedDelivery: date(p.estimatedDelivery),
+    pickupDeadline: date(p.pickupDeadline),
   };
 }
 

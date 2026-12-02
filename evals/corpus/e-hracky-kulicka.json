@@ -36,9 +36,9 @@
       "expect": {
         "kind": "handoff",
         "merchantOrderNumber": "HK-251219-04",
-        "carrier": ["Česká pošta", "Balíkovna"],
-        "trackingNumber": "DR447102881CZ",
-        "parcelStatus": "Handed to carrier"
+        "parcels": [
+          { "carrier": ["Česká pošta", "Balíkovna"], "trackingNumber": "DR447102881CZ", "status": "Handed to carrier" }
+        ]
       },
       "mustNotStore": []
     },
@@ -53,11 +53,10 @@
       "body": "Dobrý den,\n\nzásilka DR447102881CZ od odesílatele Hračky Kulička je od 29. 12. 13:31 připravena k vyzvednutí.\n\nBalíkovna Praha 10, Kodaňská 46\nOtevírací doba: Po–Pá 8:00–18:00\n\nKód pro vyzvednutí: 902 114\n\nÚložní doba končí 8. ledna.\n\nČeská pošta – Balíkovna",
       "expect": {
         "kind": "carrier_update",
-        "carrier": ["Česká pošta", "Balíkovna"],
-        "trackingNumber": "DR447102881CZ",
-        "parcelStatus": "Ready for pickup",
-        "eventAt": "2025-12-29T13:31:00+01:00",
-        "pickupDeadline": "2026-01-08"
+        "parcels": [
+          { "carrier": ["Česká pošta", "Balíkovna"], "trackingNumber": "DR447102881CZ", "status": "Ready for pickup", "pickupDeadline": "2026-01-08" }
+        ],
+        "eventAt": "2025-12-29T13:31:00+01:00"
       },
       "mustNotStore": ["902 114", "902114"]
     }

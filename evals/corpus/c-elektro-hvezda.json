@@ -52,9 +52,9 @@
       "expect": {
         "kind": "handoff",
         "merchantOrderNumber": "EH-3391027",
-        "carrier": "DPD",
-        "trackingNumber": "13965500123456",
-        "parcelStatus": "Handed to carrier"
+        "parcels": [
+          { "carrier": "DPD", "trackingNumber": "13965500123456", "status": "Handed to carrier" }
+        ]
       },
       "mustNotStore": []
     },
@@ -69,9 +69,9 @@
       "body": "Dobrý den,\n\nzásilku 1396 5500 1234 56 od odesílatele Elektro Hvězda se nám dnes 24. 11. 2026 v 15:58 nepodařilo doručit – na adrese nebyl nikdo zastižen.\n\nDoručení zopakujeme následující pracovní den.\n\nVáš tým DPD",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "DPD",
-        "trackingNumber": "13965500123456",
-        "parcelStatus": "Exception",
+        "parcels": [
+          { "carrier": "DPD", "trackingNumber": "13965500123456", "status": "Exception" }
+        ],
         "eventAt": "2026-11-24T15:58:00+01:00"
       },
       "mustNotStore": []
@@ -87,9 +87,9 @@
       "body": "Dobrý den,\n\nzásilku 1396 5500 1234 56 od odesílatele Elektro Hvězda se nám dnes 24. 11. 2026 v 15:58 nepodařilo doručit – na adrese nebyl nikdo zastižen.\n\nDoručení zopakujeme následující pracovní den.\n\nVáš tým DPD",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "DPD",
-        "trackingNumber": "13965500123456",
-        "parcelStatus": "Exception",
+        "parcels": [
+          { "carrier": "DPD", "trackingNumber": "13965500123456", "status": "Exception" }
+        ],
         "eventAt": "2026-11-24T15:58:00+01:00"
       },
       "mustNotStore": []
@@ -105,9 +105,9 @@
       "body": "Dobrý den,\n\nVaši zásilku 1396 5500 1234 56 od odesílatele Elektro Hvězda dnes doručíme mezi 12:00 a 13:00.\n\nKód pro převzetí zásilky: 5521\nKód sdělte kurýrovi při předání.\n\nVáš tým DPD",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "DPD",
-        "trackingNumber": "13965500123456",
-        "parcelStatus": "Out for delivery"
+        "parcels": [
+          { "carrier": "DPD", "trackingNumber": "13965500123456", "status": "Out for delivery" }
+        ]
       },
       "mustNotStore": ["5521"]
     },
@@ -122,9 +122,9 @@
       "body": "Dobrý den,\n\nzásilka 1396 5500 1234 56 byla 25. 11. 2026 ve 12:38 úspěšně doručena.\n\nVáš tým DPD",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "DPD",
-        "trackingNumber": "13965500123456",
-        "parcelStatus": "Delivered",
+        "parcels": [
+          { "carrier": "DPD", "trackingNumber": "13965500123456", "status": "Delivered" }
+        ],
         "eventAt": "2026-11-25T12:38:00+01:00"
       },
       "mustNotStore": []

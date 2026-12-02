@@ -5,10 +5,14 @@
   "merchantOrderNumber": null,
   "orderedAt": null,
   "items": [],
-  "carrier": "Zásilkovna",
-  "trackingNumber": "Z4821937605",
-  "parcelStatus": "Ready for pickup",
-  "eventAt": "2026-11-21T11:45:00+01:00",
-  "estimatedDelivery": null,
-  "pickupDeadline": "2026-11-28"
+  "parcels": [
+    {
+      "carrier": "Zásilkovna",
+      "trackingNumber": "Z4821937605",
+      "status": "Ready for pickup",
+      "estimatedDelivery": null,
+      "pickupDeadline": "2026-11-28"
+    }
+  ],
+  "eventAt": "2026-11-21T11:45:00+01:00"
 }

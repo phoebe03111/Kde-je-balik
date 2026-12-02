@@ -1,0 +1,18 @@
+{
+  "kind": "carrier_update",
+  "purchaseType": null,
+  "merchantName": null,
+  "merchantOrderNumber": null,
+  "orderedAt": null,
+  "items": [],
+  "parcels": [
+    {
+      "carrier": "DPD",
+      "trackingNumber": "1396 5500 3110 02",
+      "status": "In transit",
+      "estimatedDelivery": "2026-11-25",
+      "pickupDeadline": null
+    }
+  ],
+  "eventAt": null
+}

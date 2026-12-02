@@ -1,0 +1,7 @@
+{
+  "id": "cz-handoff-two-parcels-dilna-javor",
+  "from": "obchod@dilna-javor.example",
+  "subject": "Objednávka DJ-30917 je na cestě ve dvou balících",
+  "receivedAt": "2026-11-23T13:20:00+01:00",
+  "body": "Dobrý den,\n\nVaši objednávku DJ-30917 jsme předali přepravní společnosti DPD. Kvůli rozměrům jsme ji rozdělili do dvou balíků:\n\n1. balík (prkénko): 13965500311001\n2. balík (stoličky): 13965500311002\n\nKaždý balík může dorazit jiný den.\n\nDílna Javor"
+}

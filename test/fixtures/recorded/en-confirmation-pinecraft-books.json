@@ -10,10 +10,6 @@
       "quantity": 1
     }
   ],
-  "carrier": null,
-  "trackingNumber": null,
-  "parcelStatus": null,
-  "eventAt": null,
-  "estimatedDelivery": null,
-  "pickupDeadline": null
+  "parcels": [],
+  "eventAt": null
 }

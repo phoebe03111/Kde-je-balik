@@ -37,9 +37,9 @@
       "expect": {
         "kind": "handoff",
         "merchantOrderNumber": "2026-114702",
-        "carrier": "PPL",
-        "trackingNumber": "45081122337",
-        "parcelStatus": "Handed to carrier"
+        "parcels": [
+          { "carrier": "PPL", "trackingNumber": "45081122337", "status": "Handed to carrier" }
+        ]
       },
       "mustNotStore": []
     },
@@ -54,11 +54,10 @@
       "body": "Dobrý den,\n\nbalík č. 45081122337 od odesílatele Knihkupectví Tympán byl 17. 11. 2026 ve 21:12 převzat v depu Praha a je na cestě k Vám.\n\nPředpokládaný den doručení: 18. 11. 2026\n\nPPL CZ",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "PPL",
-        "trackingNumber": "45081122337",
-        "parcelStatus": "In transit",
-        "eventAt": "2026-11-17T21:12:00+01:00",
-        "estimatedDelivery": "2026-11-18"
+        "parcels": [
+          { "carrier": "PPL", "trackingNumber": "45081122337", "status": "In transit", "estimatedDelivery": "2026-11-18" }
+        ],
+        "eventAt": "2026-11-17T21:12:00+01:00"
       },
       "mustNotStore": []
     },
@@ -73,9 +72,9 @@
       "body": "Dobrý den,\n\nbalík č. 45081122337 od odesílatele Knihkupectví Tympán Vám dnes doručíme.\n\nPředpokládaný čas doručení: 9:00–12:00\nŘidič: +420 700 000 123\n\nPPL CZ",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "PPL",
-        "trackingNumber": "45081122337",
-        "parcelStatus": "Out for delivery"
+        "parcels": [
+          { "carrier": "PPL", "trackingNumber": "45081122337", "status": "Out for delivery" }
+        ]
       },
       "mustNotStore": []
     },
@@ -90,9 +89,9 @@
       "body": "Dobrý den,\n\nbalík č. 45081122337 byl 18. 11. 2026 v 11:46 doručen.\nPřevzal(a): Nováková\n\nDěkujeme, že využíváte služeb PPL.\nPPL CZ",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "PPL",
-        "trackingNumber": "45081122337",
-        "parcelStatus": "Delivered",
+        "parcels": [
+          { "carrier": "PPL", "trackingNumber": "45081122337", "status": "Delivered" }
+        ],
         "eventAt": "2026-11-18T11:46:00+01:00"
       },
       "mustNotStore": []
@@ -109,9 +108,9 @@
       "expect": {
         "kind": "handoff",
         "merchantOrderNumber": "2026-114702",
-        "carrier": "PPL",
-        "trackingNumber": "45081122338",
-        "parcelStatus": "Handed to carrier"
+        "parcels": [
+          { "carrier": "PPL", "trackingNumber": "45081122338", "status": "Handed to carrier" }
+        ]
       },
       "mustNotStore": []
     },
@@ -126,9 +125,9 @@
       "body": "Dobrý den,\n\nbalík č. 45081122338 byl 25. 11. 2026 ve 14:07 doručen.\nPřevzal(a): Nováková\n\nPPL CZ",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "PPL",
-        "trackingNumber": "45081122338",
-        "parcelStatus": "Delivered",
+        "parcels": [
+          { "carrier": "PPL", "trackingNumber": "45081122338", "status": "Delivered" }
+        ],
         "eventAt": "2026-11-25T14:07:00+01:00"
       },
       "mustNotStore": []
@@ -144,11 +143,10 @@
       "body": "Dobrý den,\n\nbalík č. 45081122338 od odesílatele Knihkupectví Tympán byl 24. 11. 2026 v 18:40 převzat v depu Praha a je na cestě k Vám.\n\nPředpokládaný den doručení: 25. 11. 2026\n\nPPL CZ",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "PPL",
-        "trackingNumber": "45081122338",
-        "parcelStatus": "In transit",
-        "eventAt": "2026-11-24T18:40:00+01:00",
-        "estimatedDelivery": "2026-11-25"
+        "parcels": [
+          { "carrier": "PPL", "trackingNumber": "45081122338", "status": "In transit", "estimatedDelivery": "2026-11-25" }
+        ],
+        "eventAt": "2026-11-24T18:40:00+01:00"
       },
       "mustNotStore": []
     }

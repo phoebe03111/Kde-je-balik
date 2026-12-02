@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Extraction, MailMessage, ParcelStatus } from "../src/core/index.js";
+import type { Extraction, MailMessage, ParcelReport, ParcelStatus } from "../src/core/index.js";
 
 const corpusDir = join(dirname(fileURLToPath(import.meta.url)), "corpus");
 
@@ -10,9 +10,21 @@ export type Lang = "cs" | "en" | "sk";
 /** A carrier name check passes when the extracted name contains any of these. */
 export type CarrierExpectation = string | string[];
 
-/** The fields an email is labelled with. Fields left out are not checked. */
-export type ExpectedExtraction = Partial<Omit<Extraction, "carrier">> & {
+/**
+ * One Parcel an email reports on. Fields left out are not checked. It is matched
+ * to the extracted Parcel with the same tracking number, or, when its tracking
+ * number is null, to an extracted Parcel without one.
+ */
+export type ExpectedParcelReport = Partial<Omit<ParcelReport, "carrier">> & {
   carrier?: CarrierExpectation | null;
+};
+
+/**
+ * The fields an email is labelled with. Fields left out are not checked.
+ * `parcels: []` means the email must report no Parcel.
+ */
+export type ExpectedExtraction = Partial<Omit<Extraction, "parcels">> & {
+  parcels?: ExpectedParcelReport[];
 };
 
 export interface CorpusEmail extends MailMessage {

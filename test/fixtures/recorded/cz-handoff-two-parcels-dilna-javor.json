@@ -1,0 +1,25 @@
+{
+  "kind": "handoff",
+  "purchaseType": null,
+  "merchantName": "Dílna Javor",
+  "merchantOrderNumber": "DJ-30917",
+  "orderedAt": null,
+  "items": [],
+  "parcels": [
+    {
+      "carrier": "DPD",
+      "trackingNumber": "13965500311001",
+      "status": "Handed to carrier",
+      "estimatedDelivery": null,
+      "pickupDeadline": null
+    },
+    {
+      "carrier": "DPD",
+      "trackingNumber": "13965500311002",
+      "status": "Handed to carrier",
+      "estimatedDelivery": null,
+      "pickupDeadline": null
+    }
+  ],
+  "eventAt": "2026-11-23T13:20:00+01:00"
+}

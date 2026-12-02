@@ -88,6 +88,28 @@ describe("ingest: Handoff emails link Parcels to Orders", () => {
     ]);
   });
 
+  it("links every Parcel a single Handoff email names, and carrier emails move only their own Parcel", async () => {
+    const orders = await ingest([
+      "cz-confirmation-dilna-javor",
+      "cz-handoff-two-parcels-dilna-javor",
+      "cz-dpd-in-transit-dilna-javor-2",
+    ]);
+
+    expect(
+      order(orders, "DJ-30917").parcels.map((p) => [p.carrier, p.trackingNumber, p.status, p.estimatedDelivery]),
+    ).toEqual([
+      ["DPD", "13965500311001", "Handed to carrier", null],
+      ["DPD", "13965500311002", "In transit", "2026-11-25"],
+    ]);
+    expect(order(orders, "DJ-30917").parcels[0]?.events).toEqual([
+      {
+        status: "Handed to carrier",
+        at: "2026-11-23T13:20:00+01:00",
+        source: { messageId: "cz-handoff-two-parcels-dilna-javor" },
+      },
+    ]);
+  });
+
   it("leaves out a Handoff whose Order is unknown and a carrier email whose Parcel is unknown", async () => {
     const orders = await ingest(["en-handoff-pinecraft-books", "cz-zasilkovna-unmatched"]);
 

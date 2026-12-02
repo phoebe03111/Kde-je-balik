@@ -23,7 +23,7 @@ A dated status change about an Order or a Parcel, taken from exactly one email.
 _Avoid_: Update, notification
 
 **Handoff email**:
-The merchant email saying the Order was given to the carrier. It is the only email carrying both the merchant order number and the carrier tracking number, so it links a Parcel to its Order.
+The merchant email saying the Order was given to the carrier. It is the only email carrying both the merchant order number and the carrier tracking number, so it links a Parcel to its Order. One Handoff email can name several Parcels.
 _Avoid_: Shipping confirmation
 
 **Source**:

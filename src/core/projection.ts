@@ -68,22 +68,27 @@ export function projectOrders(facts: Fact[]): Order[] {
   }
 
   // 2. Parcels from Handoff emails, linked to their Order by merchant order number.
+  // One Handoff email can name several Parcels.
   for (const fact of sorted) {
-    const { kind, merchantOrderNumber, trackingNumber, carrier } = fact.extraction;
-    if (kind !== "handoff" || !merchantOrderNumber || !trackingNumber) continue;
+    const { kind, merchantOrderNumber, parcels: reports } = fact.extraction;
+    if (kind !== "handoff" || !merchantOrderNumber) continue;
     const order = orders.get(merchantOrderNumber);
-    const tracking = normaliseTrackingNumber(trackingNumber);
-    if (!order || parcels.has(tracking)) continue;
-    const parcel: Parcel = {
-      carrier,
-      trackingNumber: tracking,
-      status: "Handed to carrier",
-      estimatedDelivery: null,
-      pickupDeadline: null,
-      events: [],
-    };
-    order.parcels.push(parcel);
-    parcels.set(tracking, { parcel, orderNumber: merchantOrderNumber, eventKeys: new Set() });
+    if (!order) continue;
+    for (const { trackingNumber, carrier } of reports) {
+      if (!trackingNumber) continue;
+      const tracking = normaliseTrackingNumber(trackingNumber);
+      if (parcels.has(tracking)) continue;
+      const parcel: Parcel = {
+        carrier,
+        trackingNumber: tracking,
+        status: "Handed to carrier",
+        estimatedDelivery: null,
+        pickupDeadline: null,
+        events: [],
+      };
+      order.parcels.push(parcel);
+      parcels.set(tracking, { parcel, orderNumber: merchantOrderNumber, eventKeys: new Set() });
+    }
   }
 
   // 3. Events, applied in timestamp order.
@@ -101,29 +106,32 @@ export function projectOrders(facts: Fact[]): Order[] {
       continue;
     }
 
-    if ((x.kind !== "handoff" && x.kind !== "carrier_update") || !x.trackingNumber) continue;
-    const draft = parcels.get(normaliseTrackingNumber(x.trackingNumber));
-    if (!draft) continue;
-    if (x.kind === "handoff" && x.merchantOrderNumber !== draft.orderNumber) continue;
+    if (x.kind !== "handoff" && x.kind !== "carrier_update") continue;
+    for (const report of x.parcels) {
+      if (!report.trackingNumber) continue;
+      const draft = parcels.get(normaliseTrackingNumber(report.trackingNumber));
+      if (!draft) continue;
+      if (x.kind === "handoff" && x.merchantOrderNumber !== draft.orderNumber) continue;
 
-    const status: ParcelStatus | null = x.kind === "handoff" ? "Handed to carrier" : x.parcelStatus;
-    if (!status) continue;
+      const status: ParcelStatus | null = x.kind === "handoff" ? "Handed to carrier" : report.status;
+      if (!status) continue;
 
-    // The same notification sent twice (under different message ids) is one Event.
-    const key = `${status}|${Date.parse(at)}`;
-    if (draft.eventKeys.has(key)) continue;
-    draft.eventKeys.add(key);
+      // The same notification sent twice (under different message ids) is one Event.
+      const key = `${status}|${Date.parse(at)}`;
+      if (draft.eventKeys.has(key)) continue;
+      draft.eventKeys.add(key);
 
-    const { parcel } = draft;
-    const event: ParcelEvent = { status, at, source: fact.source };
-    parcel.events.push(event);
-    parcel.carrier ??= x.carrier;
+      const { parcel } = draft;
+      const event: ParcelEvent = { status, at, source: fact.source };
+      parcel.events.push(event);
+      parcel.carrier ??= report.carrier;
 
-    // A terminal status is never regressed; later Events still show on the timeline.
-    if (TERMINAL_PARCEL_STATUSES.has(parcel.status)) continue;
-    parcel.status = status;
-    if (x.estimatedDelivery) parcel.estimatedDelivery = x.estimatedDelivery;
-    if (x.pickupDeadline) parcel.pickupDeadline = x.pickupDeadline;
+      // A terminal status is never regressed; later Events still show on the timeline.
+      if (TERMINAL_PARCEL_STATUSES.has(parcel.status)) continue;
+      parcel.status = status;
+      if (report.estimatedDelivery) parcel.estimatedDelivery = report.estimatedDelivery;
+      if (report.pickupDeadline) parcel.pickupDeadline = report.pickupDeadline;
+    }
   }
 
   return [...orders.values()];

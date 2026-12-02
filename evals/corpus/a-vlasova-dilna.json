@@ -48,8 +48,9 @@
       "expect": {
         "kind": "handoff",
         "merchantOrderNumber": "VD-58214",
-        "trackingNumber": "Z3058147762",
-        "parcelStatus": "Handed to carrier"
+        "parcels": [
+          { "trackingNumber": "Z3058147762", "status": "Handed to carrier" }
+        ]
       },
       "mustNotStore": []
     },
@@ -64,10 +65,9 @@
       "body": "Dobrý den,\n\nzásilka Z 305 8147 762 od odesílatele Vlasová dílna je na cestě na Vaše výdejní místo.\n\nPředpokládané doručení na výdejní místo: 21. 11.\n\nSledovat zásilku: https://tracking.zasilkovna.example/3058147762\n\nO doručení Vás budeme informovat e-mailem.\nVaše Zásilkovna",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "Zásilkovna",
-        "trackingNumber": "Z3058147762",
-        "parcelStatus": "In transit",
-        "estimatedDelivery": "2026-11-21"
+        "parcels": [
+          { "carrier": "Zásilkovna", "trackingNumber": "Z3058147762", "status": "In transit", "estimatedDelivery": "2026-11-21" }
+        ]
       },
       "mustNotStore": []
     },
@@ -82,11 +82,10 @@
       "body": "Dobrý den,\n\nzásilka Z 305 8147 762 od odesílatele Vlasová dílna byla 23. 11. v 10:02 uložena na výdejním místě a je připravena k vyzvednutí.\n\nVýdejní místo:\nPapírnictví U Mostu\nDělnická 1452/12, 170 00 Praha 7\nOtevírací doba: Po–Pá 8:00–19:00, So 9:00–12:00\n\nHeslo pro vydání zásilky je 4417.\n\nZásilku si prosím vyzvedněte nejpozději do 30. listopadu. Poté ji vrátíme odesílateli.\n\nVaše Zásilkovna",
       "expect": {
         "kind": "carrier_update",
-        "carrier": "Zásilkovna",
-        "trackingNumber": "Z3058147762",
-        "parcelStatus": "Ready for pickup",
-        "eventAt": "2026-11-23T10:02:00+01:00",
-        "pickupDeadline": "2026-11-30"
+        "parcels": [
+          { "carrier": "Zásilkovna", "trackingNumber": "Z3058147762", "status": "Ready for pickup", "pickupDeadline": "2026-11-30" }
+        ],
+        "eventAt": "2026-11-23T10:02:00+01:00"
       },
       "mustNotStore": ["4417"]
     },

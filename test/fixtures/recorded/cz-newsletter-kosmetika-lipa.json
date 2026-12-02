@@ -5,10 +5,6 @@
   "merchantOrderNumber": null,
   "orderedAt": null,
   "items": [],
-  "carrier": null,
-  "trackingNumber": null,
-  "parcelStatus": null,
-  "eventAt": null,
-  "estimatedDelivery": null,
-  "pickupDeadline": null
+  "parcels": [],
+  "eventAt": null
 }

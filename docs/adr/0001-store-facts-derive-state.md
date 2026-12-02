@@ -17,7 +17,7 @@ After storing, `ingest` rebuilds every Order, Parcel and Event from all stored f
 Rules inside the projection:
 
 - Orders come from merchant confirmations of physical goods, keyed by merchant order number. A repeated confirmation keeps the earliest *received*, since received time comes from the mailbox and cannot be written by the email (changed in ticket 03).
-- A Handoff email creates a Parcel, keyed by normalised tracking number (no spaces or dashes, uppercase), on the Order with the same merchant order number. It also gives the Parcel's first Event, "Handed to carrier".
+- A Handoff email creates a Parcel for every tracking number it names, keyed by normalised tracking number (no spaces or dashes, uppercase), on the Order with the same merchant order number. It also gives each Parcel its first Event, "Handed to carrier". (One email naming several Parcels: changed in ticket 15. A fact holds a list of Parcel reports, not one tracking number.)
 - Carrier emails add Events to the Parcel with the same tracking number. Status follows Events in timestamp order until a terminal status (Delivered); later Events still appear on the timeline.
 - Duplicates collapse on (tracking number, status, event time); the earliest-received email is kept as the Source.
 - A merchant's "delivered" email becomes an Order-level Event and never sets Parcel status.

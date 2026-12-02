@@ -3,7 +3,7 @@ import { sanitiseExtraction } from "./sanitise.js";
 import type { LlmClient, MailSource, Order, Repository } from "./types.js";
 
 export type * from "./types.js";
-export { ExtractionSchema, PARCEL_STATUSES, type Extraction } from "./extraction.js";
+export { ExtractionSchema, PARCEL_STATUSES, type Extraction, type ParcelReport } from "./extraction.js";
 
 export interface CoreDeps {
   mailSource: MailSource;

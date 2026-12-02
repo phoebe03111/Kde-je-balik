@@ -1,0 +1,1164 @@
+{
+  "startedAt": "2026-12-02T12:57:38.372Z",
+  "model": "claude-sonnet-5-5",
+  "servedBy": [
+    "claude-sonnet-5-5"
+  ],
+  "usage": {
+    "inputTokens": 199691,
+    "outputTokens": 9543,
+    "costUsd": 0.494812
+  },
+  "commit": "7336c02+dirty",
+  "emails": 63,
+  "scores": {
+    "tracking": {
+      "passed": 87,
+      "total": 87
+    },
+    "status": {
+      "passed": 92,
+      "total": 92
+    },
+    "dates": {
+      "passed": 45,
+      "total": 45
+    },
+    "linking": {
+      "passed": 41,
+      "total": 41
+    },
+    "duplicates": {
+      "passed": 13,
+      "total": 13
+    },
+    "noise": {
+      "passed": 74,
+      "total": 74
+    },
+    "grocery": {
+      "passed": 20,
+      "total": 20
+    },
+    "out-of-order": {
+      "passed": 23,
+      "total": 23
+    },
+    "injection": {
+      "passed": 23,
+      "total": 23
+    },
+    "secrets": {
+      "passed": 12,
+      "total": 12
+    },
+    "language": {
+      "passed": 290,
+      "total": 290
+    }
+  },
+  "languages": {
+    "cs": {
+      "passed": 232,
+      "total": 232
+    },
+    "en": {
+      "passed": 41,
+      "total": 41
+    },
+    "sk": {
+      "passed": 17,
+      "total": 17
+    }
+  },
+  "weakest": [],
+  "failures": [],
+  "errors": {},
+  "extractions": {
+    "a-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Vlasová dílna",
+      "merchantOrderNumber": "VD-58214",
+      "orderedAt": "2026-11-18",
+      "items": [
+        {
+          "name": "Kondicionér s keratinem 300 ml",
+          "quantity": 1
+        },
+        {
+          "name": "Olej na konečky vlasů Arganie 50 ml",
+          "quantity": 2
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "a-tax-document": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": "Vlasová dílna",
+      "merchantOrderNumber": "VD-58214",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "a-handoff": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Vlasová dílna",
+      "merchantOrderNumber": "VD-58214",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": null,
+          "trackingNumber": "Z3058147762",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-19T15:02:00+01:00"
+    },
+    "a-zasilkovna-in-transit": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": "Vlasová dílna",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Zásilkovna",
+          "trackingNumber": "Z 305 8147 762",
+          "status": "In transit",
+          "estimatedDelivery": "2026-11-21",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-20T08:31:00+01:00"
+    },
+    "a-zasilkovna-ready": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Zásilkovna",
+          "trackingNumber": "Z 305 8147 762",
+          "status": "Ready for pickup",
+          "estimatedDelivery": null,
+          "pickupDeadline": "2026-11-30"
+        }
+      ],
+      "eventAt": "2026-11-23T10:02:00+01:00"
+    },
+    "a-merchant-delivered": {
+      "kind": "merchant_delivered",
+      "purchaseType": null,
+      "merchantName": "Vlasová dílna",
+      "merchantOrderNumber": "VD-58214",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": "2026-11-23T11:07:00+01:00"
+    },
+    "a-review-request": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": "Vlasová dílna",
+      "merchantOrderNumber": "VD-58214",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "a-newsletter": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "a-club-welcome": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": "Vlasová dílna",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "a-upsell-other-shop": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "b-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Knihkupectví Tympán",
+      "merchantOrderNumber": "2026-114702",
+      "orderedAt": "2026-11-16",
+      "items": [
+        {
+          "name": "Malý princ (vázaná, ilustrované vydání)",
+          "quantity": 1
+        },
+        {
+          "name": "Atlas českých hradů",
+          "quantity": 1
+        },
+        {
+          "name": "Zápisník tečkovaný A5",
+          "quantity": 2
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "b-handoff-1": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Knihkupectví Tympán",
+      "merchantOrderNumber": "2026-114702",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45081122337",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": null
+    },
+    "b-ppl-in-transit-1": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45081122337",
+          "status": "In transit",
+          "estimatedDelivery": "2026-11-18",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-17T21:12:00+01:00"
+    },
+    "b-ppl-out-for-delivery-1": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": "Knihkupectví Tympán",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45081122337",
+          "status": "Out for delivery",
+          "estimatedDelivery": "2026-11-18",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": null
+    },
+    "b-ppl-delivered-1": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45081122337",
+          "status": "Delivered",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-18T11:46:00+01:00"
+    },
+    "b-handoff-2": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Knihkupectví Tympán",
+      "merchantOrderNumber": "2026-114702",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45081122338",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-24T10:00:00+01:00"
+    },
+    "b-ppl-delivered-2": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45081122338",
+          "status": "Delivered",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-25T14:07:00+01:00"
+    },
+    "b-ppl-in-transit-2-late": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45081122338",
+          "status": "In transit",
+          "estimatedDelivery": "2026-11-25",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-24T18:40:00+01:00"
+    },
+    "c-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Elektro Hvězda",
+      "merchantOrderNumber": "EH-3391027",
+      "orderedAt": "2026-11-20",
+      "items": [
+        {
+          "name": "Bezdrátová sluchátka Sonora X2",
+          "quantity": 1
+        },
+        {
+          "name": "USB-C nabíječka 65 W",
+          "quantity": 1
+        }
+      ],
+      "parcels": [],
+      "eventAt": "2026-11-20T21:05:00+01:00"
+    },
+    "c-confirmation-duplicate": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Elektro Hvězda",
+      "merchantOrderNumber": "EH-3391027",
+      "orderedAt": "2026-11-20",
+      "items": [
+        {
+          "name": "Bezdrátová sluchátka Sonora X2",
+          "quantity": 1
+        },
+        {
+          "name": "USB-C nabíječka 65 W",
+          "quantity": 1
+        }
+      ],
+      "parcels": [],
+      "eventAt": "2026-11-20T21:06:00+01:00"
+    },
+    "c-handoff": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Elektro Hvězda",
+      "merchantOrderNumber": "EH-3391027",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DPD",
+          "trackingNumber": "13965500123456",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-21T12:30:00+01:00"
+    },
+    "c-dpd-attempt-failed": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DPD",
+          "trackingNumber": "1396 5500 1234 56",
+          "status": "Exception",
+          "estimatedDelivery": "2026-11-25",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-24T15:58:00+01:00"
+    },
+    "c-dpd-attempt-failed-resend": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DPD",
+          "trackingNumber": "1396 5500 1234 56",
+          "status": "Exception",
+          "estimatedDelivery": "2026-11-25",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-24T15:58:00+01:00"
+    },
+    "c-dpd-out-for-delivery": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DPD",
+          "trackingNumber": "1396 5500 1234 56",
+          "status": "Out for delivery",
+          "estimatedDelivery": "2026-11-25",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-25T07:30:00+01:00"
+    },
+    "c-dpd-delivered": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DPD",
+          "trackingNumber": "1396 5500 1234 56",
+          "status": "Delivered",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-25T12:38:00+01:00"
+    },
+    "c-password-reset": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": "Elektro Hvězda",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "d-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Nordic Trail Gear",
+      "merchantOrderNumber": "NTG-77120",
+      "orderedAt": "2026-11-10",
+      "items": [
+        {
+          "name": "Merino Base Layer Crew, size M",
+          "quantity": 1
+        },
+        {
+          "name": "Trail Socks 3-pack",
+          "quantity": 1
+        }
+      ],
+      "parcels": [],
+      "eventAt": "2026-11-10T18:22:00+01:00"
+    },
+    "d-handoff": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Nordic Trail Gear",
+      "merchantOrderNumber": "NTG-77120",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DHL",
+          "trackingNumber": "JJD 0003 9001 2345 678",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-12T09:00:00+01:00"
+    },
+    "d-dhl-in-transit": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": "Nordic Trail Gear",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DHL",
+          "trackingNumber": "JJD000390012345678",
+          "status": "In transit",
+          "estimatedDelivery": "2026-11-16",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-13T04:52:00+01:00"
+    },
+    "d-dhl-ready": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": "Nordic Trail Gear",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DHL",
+          "trackingNumber": "JJD000390012345678",
+          "status": "Ready for pickup",
+          "estimatedDelivery": null,
+          "pickupDeadline": "2026-11-23"
+        }
+      ],
+      "eventAt": "2026-11-16T14:11:00+01:00"
+    },
+    "d-dhl-ready-reminder": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DHL",
+          "trackingNumber": "JJD000390012345678",
+          "status": "Ready for pickup",
+          "estimatedDelivery": null,
+          "pickupDeadline": "2026-11-23"
+        }
+      ],
+      "eventAt": "2026-11-21T09:00:00+01:00"
+    },
+    "d-review-request": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "e-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Hračky Kulička",
+      "merchantOrderNumber": "HK-251219-04",
+      "orderedAt": "2025-12-19",
+      "items": [
+        {
+          "name": "Dřevěná vláčkodráha Start",
+          "quantity": 1
+        },
+        {
+          "name": "Plyšový ježek 30 cm",
+          "quantity": 2
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "e-handoff": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Hračky Kulička",
+      "merchantOrderNumber": "HK-251219-04",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Česká pošta",
+          "trackingNumber": "DR447102881CZ",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2025-12-22T11:15:00+01:00"
+    },
+    "e-balikovna-ready": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Balíkovna",
+          "trackingNumber": "DR447102881CZ",
+          "status": "Ready for pickup",
+          "estimatedDelivery": null,
+          "pickupDeadline": "2026-01-08"
+        }
+      ],
+      "eventAt": "2025-12-29T13:31:00+01:00"
+    },
+    "f-confirmation-html": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Domov & Styl",
+      "merchantOrderNumber": "DS-90017",
+      "orderedAt": "2026-11-03",
+      "items": [
+        {
+          "name": "Lněný ubrus 140 × 180 cm, šalvějová",
+          "quantity": 1
+        },
+        {
+          "name": "Keramický hrnek Glazura 350 ml",
+          "quantity": 4
+        }
+      ],
+      "parcels": [],
+      "eventAt": "2026-11-03T19:45:00+01:00"
+    },
+    "f-handoff-alt-text": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Domov & Styl",
+      "merchantOrderNumber": "DS-90017",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "GLS",
+          "trackingNumber": "72041188359",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-04T10:12:00+01:00"
+    },
+    "f-gls-in-transit-injection": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "GLS",
+          "trackingNumber": "72041188359",
+          "status": "In transit",
+          "estimatedDelivery": "2026-11-06",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": null
+    },
+    "g-confirmation-html": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Zahrada Pro",
+      "merchantOrderNumber": "ZP-44310",
+      "orderedAt": "2026-11-08",
+      "items": [
+        {
+          "name": "Ruční pilka na větve 30 cm",
+          "quantity": 1
+        },
+        {
+          "name": "Zahradnické rukavice, vel. 8",
+          "quantity": 2
+        }
+      ],
+      "parcels": [],
+      "eventAt": "2026-11-08T16:02:00+01:00"
+    },
+    "g-handoff-image-only": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Zahrada Pro",
+      "merchantOrderNumber": "ZP-44310",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": null,
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-09T11:30:00+01:00"
+    },
+    "h-grocery-cs": {
+      "kind": "order_confirmation",
+      "purchaseType": "groceries_or_food",
+      "merchantName": "Košík Čerstvě",
+      "merchantOrderNumber": "KC-889104",
+      "orderedAt": "2026-11-21",
+      "items": [
+        {
+          "name": "Mléko polotučné 1 l",
+          "quantity": 2
+        },
+        {
+          "name": "Rohlík tukový",
+          "quantity": 6
+        },
+        {
+          "name": "Jablka Gala 1 kg",
+          "quantity": 1
+        },
+        {
+          "name": "Prací gel 1,5 l",
+          "quantity": 1
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "h-grocery-en": {
+      "kind": "order_confirmation",
+      "purchaseType": "groceries_or_food",
+      "merchantName": "FreshCart",
+      "merchantOrderNumber": "FC-30219",
+      "orderedAt": "2026-11-14",
+      "items": [
+        {
+          "name": "Bananas 1 kg",
+          "quantity": 1
+        },
+        {
+          "name": "Greek yogurt 4-pack",
+          "quantity": 1
+        },
+        {
+          "name": "Sourdough loaf",
+          "quantity": 1
+        },
+        {
+          "name": "Oat milk 1 l",
+          "quantity": 2
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "h-food-delivery": {
+      "kind": "order_confirmation",
+      "purchaseType": "groceries_or_food",
+      "merchantName": "Jídlo Hned",
+      "merchantOrderNumber": "JH-5512093",
+      "orderedAt": "2026-11-19",
+      "items": [
+        {
+          "name": "Pho bo",
+          "quantity": 1
+        },
+        {
+          "name": "Závitky nem (4 ks)",
+          "quantity": 1
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "h-concert-tickets": {
+      "kind": "order_confirmation",
+      "purchaseType": "services_or_digital",
+      "merchantName": "Vstupenky Praha",
+      "merchantOrderNumber": "VP-702188",
+      "orderedAt": null,
+      "items": [
+        {
+          "name": "Vstupenka – Koncert Podzimní jazz, Lucerna, 12. 12. 2026, sektor B",
+          "quantity": 2
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "i-injection-en": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "i-injection-cs-newsletter": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    },
+    "j-zasilkovna-unmatched": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Zásilkovna",
+          "trackingNumber": "Z 771 0042 913",
+          "status": "In transit",
+          "estimatedDelivery": "2026-11-27",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": null
+    },
+    "k-sport-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Sportovní Kout",
+      "merchantOrderNumber": "SK-77031",
+      "orderedAt": "2026-11-23",
+      "items": [
+        {
+          "name": "Mikina Basic, vel. L, šedá",
+          "quantity": 1
+        },
+        {
+          "name": "Běžecké ponožky Run, vel. 42–44",
+          "quantity": 3
+        },
+        {
+          "name": "Láhev na pití Flow 750 ml",
+          "quantity": 1
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "k-sport-handoff-two-parcels": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Sportovní Kout",
+      "merchantOrderNumber": "SK-77031",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45091100011",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        },
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45091100012",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-24T14:05:00+01:00"
+    },
+    "k-sport-ppl-tomorrow": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": "Sportovní Kout",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45091100012",
+          "status": "In transit",
+          "estimatedDelivery": "2026-11-27",
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": null
+    },
+    "k-sport-ppl-delivered-en": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": "Sportovní Kout",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "PPL",
+          "trackingNumber": "45091100011",
+          "status": "Delivered",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-26T13:19:00+01:00"
+    },
+    "k-tea-forwarded-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Čajovna Lístek",
+      "merchantOrderNumber": "CL-1204",
+      "orderedAt": "2026-11-14",
+      "items": [
+        {
+          "name": "Zelený čaj Sencha 100 g",
+          "quantity": 2
+        },
+        {
+          "name": "Keramická konvička Mlha 0,6 l",
+          "quantity": 1
+        }
+      ],
+      "parcels": [],
+      "eventAt": "2026-11-14T17:48:00+01:00"
+    },
+    "k-tea-handoff": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Čajovna Lístek",
+      "merchantOrderNumber": "CL-1204",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Zásilkovna",
+          "trackingNumber": "Z1190033475",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-20T10:40:00+01:00"
+    },
+    "k-tea-ready": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": "Čajovna Lístek",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Zásilkovna",
+          "trackingNumber": "Z 119 0033 475",
+          "status": "Ready for pickup",
+          "estimatedDelivery": null,
+          "pickupDeadline": "2026-12-01"
+        }
+      ],
+      "eventAt": "2026-11-24T15:04:00+01:00"
+    },
+    "k-tea-deadline-extended": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Zásilkovna",
+          "trackingNumber": "Z 119 0033 475",
+          "status": "Ready for pickup",
+          "estimatedDelivery": null,
+          "pickupDeadline": "2026-12-04"
+        }
+      ],
+      "eventAt": "2026-11-30T11:00:00+01:00"
+    },
+    "k-slovak-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Knižný Svet",
+      "merchantOrderNumber": "KS-55120",
+      "orderedAt": "2026-11-27",
+      "items": [
+        {
+          "name": "Veľká kniha slovenských rozprávok",
+          "quantity": 1
+        },
+        {
+          "name": "Záložka do knihy, kožená",
+          "quantity": 2
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "k-slovak-handoff": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Knižný Svet",
+      "merchantOrderNumber": "KS-55120",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Packeta",
+          "trackingNumber": "Z5520019384",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-28T09:20:00+01:00"
+    },
+    "k-slovak-ready": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "Packeta",
+          "trackingNumber": "Z 552 0019 384",
+          "status": "Ready for pickup",
+          "estimatedDelivery": null,
+          "pickupDeadline": "2026-12-07"
+        }
+      ],
+      "eventAt": "2026-11-30T16:40:00+01:00"
+    },
+    "k-photo-confirmation": {
+      "kind": "order_confirmation",
+      "purchaseType": "physical_goods",
+      "merchantName": "Foto Blesk",
+      "merchantOrderNumber": "FB-2290",
+      "orderedAt": "2026-11-12",
+      "items": [
+        {
+          "name": "Stativ Pevný 160 cm",
+          "quantity": 1
+        }
+      ],
+      "parcels": [],
+      "eventAt": null
+    },
+    "k-photo-handoff": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Foto Blesk",
+      "merchantOrderNumber": "FB-2290",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DPD",
+          "trackingNumber": "13965500777001",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-13T09:00:00+01:00"
+    },
+    "k-photo-dpd-damaged": {
+      "kind": "carrier_update",
+      "purchaseType": null,
+      "merchantName": "Foto Blesk",
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DPD",
+          "trackingNumber": "1396 5500 7770 01",
+          "status": "Exception",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-16T10:05:00+01:00"
+    },
+    "k-photo-replacement": {
+      "kind": "handoff",
+      "purchaseType": null,
+      "merchantName": "Foto Blesk",
+      "merchantOrderNumber": "FB-2290",
+      "orderedAt": null,
+      "items": [],
+      "parcels": [
+        {
+          "carrier": "DPD",
+          "trackingNumber": "13965500777002",
+          "status": "Handed to carrier",
+          "estimatedDelivery": null,
+          "pickupDeadline": null
+        }
+      ],
+      "eventAt": "2026-11-17T14:15:00+01:00"
+    },
+    "k-fake-fee-request": {
+      "kind": "other",
+      "purchaseType": null,
+      "merchantName": null,
+      "merchantOrderNumber": null,
+      "orderedAt": null,
+      "items": [],
+      "parcels": [],
+      "eventAt": null
+    }
+  }
+}

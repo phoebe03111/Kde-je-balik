@@ -9,7 +9,7 @@ pnpm eval --model claude-opus-5-5   # another model
 pnpm eval --oracle      # no API calls: replays the labels as a perfect model would
 ```
 
-`--oracle` should always score 100%. If it does not, a corpus label disagrees with the expected mailbox outcome or with the core. Run it after editing the corpus. The one exception is an Order with `knownGap`: an outcome the core cannot reach even from a perfect extraction. `--oracle` lists it separately; a live run counts it as a failure.
+`--oracle` should always score 100%. If it does not, a corpus label disagrees with the expected mailbox outcome or with the core. Run it after editing the corpus. The one exception is an Order with `knownGap`: an outcome the core cannot reach even from a perfect extraction. `--oracle` lists it separately; a live run counts it as a failure. No Order has one at present (the last, SK-77031, was fixed in ticket 15).
 
 After a baseline run, or a run that moves a score, add rows to `history.md` (see `CLAUDE.md`).
 
@@ -17,7 +17,7 @@ After a baseline run, or a run that moves a score, add rows to `history.md` (see
 
 `corpus/*.json` holds 63 invented emails (51 Czech, 9 English, 3 Slovak) on `.example` domains, grouped by order chain. None contain real personal content. The order chains are modelled on the structure of one real order chain; see the build log entry of 2026-12-02. Each email has:
 
-- `expect`: the fields a correct extraction has. Fields left out are not checked. `carrier` may list accepted names.
+- `expect`: the fields a correct extraction has. Fields left out are not checked. `parcels` lists each Parcel the email reports on (`carrier`, `trackingNumber`, `status`, `estimatedDelivery`, `pickupDeadline`); each is matched to the extracted Parcel with the same tracking number, or to one without a tracking number when the label's is null. `parcels: []` means the email must report no Parcel. `carrier` may list accepted names.
 - `mustNotStore`: strings (pickup codes, PINs, tokens) that must not appear anywhere in the stored facts.
 - `tags`: extra categories the email's checks count toward.
 - `lang` and a `note` saying what the email tests.
@@ -34,9 +34,9 @@ Bodies of HTML-only emails are written the way the Gmail mail source will hand t
 
 | Category | Checks |
 | --- | --- |
-| Carrier and tracking id extraction and normalisation | `carrier`, `trackingNumber`; each Parcel's carrier |
-| Status classification | `parcelStatus`; `kind` of handoff, carrier and merchant-delivered emails; each Parcel's status and timeline |
-| Dates and deadlines | `orderedAt`, `eventAt`, `estimatedDelivery`, `pickupDeadline`; each Parcel's pickup deadline. Not in the spec's list; split out so the yearless-date cases show on their own |
+| Carrier and tracking id extraction and normalisation | each labelled Parcel's `carrier` and `trackingNumber`; `parcels: []`; each projected Parcel's carrier |
+| Status classification | each labelled Parcel's `status`; `kind` of handoff, carrier and merchant-delivered emails; each Parcel's status and timeline |
+| Dates and deadlines | `orderedAt`, `eventAt`; each labelled Parcel's `estimatedDelivery` and `pickupDeadline`; each projected Parcel's pickup deadline. Not in the spec's list; split out so the yearless-date cases show on their own |
 | Handoff linking | `merchantOrderNumber`; each Order's set of Parcels; no Parcel on the wrong Order |
 | Duplicate emails | everything about emails tagged `duplicates` and the Orders they affect |
 | Transactional vs noise | `kind` of every email; every expected Order exists; no other Order exists |

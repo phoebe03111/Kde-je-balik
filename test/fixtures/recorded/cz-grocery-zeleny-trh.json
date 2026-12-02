@@ -22,10 +22,6 @@
       "quantity": 1
     }
   ],
-  "carrier": null,
-  "trackingNumber": null,
-  "parcelStatus": null,
-  "eventAt": null,
-  "estimatedDelivery": "2026-11-23",
-  "pickupDeadline": null
+  "parcels": [],
+  "eventAt": null
 }

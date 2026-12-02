@@ -133,8 +133,7 @@
           "carrier": "PPL",
           "status": "In transit"
         }
-      ],
-      "knownGap": "One Handoff email names both Parcels, but an extraction holds one tracking number, so even a perfect model cannot link both. A design limit, not a model error."
+      ]
     },
     {
       "merchantOrderNumber": "CL-1204",

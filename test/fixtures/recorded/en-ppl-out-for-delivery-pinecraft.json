@@ -1,14 +1,18 @@
 {
   "kind": "carrier_update",
   "purchaseType": null,
-  "merchantName": "Pinecraft Books",
+  "merchantName": null,
   "merchantOrderNumber": null,
   "orderedAt": null,
   "items": [],
-  "carrier": "PPL",
-  "trackingNumber": "40712233998",
-  "parcelStatus": "Out for delivery",
-  "eventAt": "2026-11-24T07:30:00+01:00",
-  "estimatedDelivery": "2026-11-24",
-  "pickupDeadline": null
+  "parcels": [
+    {
+      "carrier": "PPL",
+      "trackingNumber": "40712233998",
+      "status": "Out for delivery",
+      "estimatedDelivery": "2026-11-24",
+      "pickupDeadline": null
+    }
+  ],
+  "eventAt": "2026-11-24T07:30:00+01:00"
 }

@@ -1,0 +1,19 @@
+{
+  "kind": "order_confirmation",
+  "purchaseType": "physical_goods",
+  "merchantName": "Dílna Javor",
+  "merchantOrderNumber": "DJ-30917",
+  "orderedAt": "2026-11-20",
+  "items": [
+    {
+      "name": "Dubové prkénko na krájení 40 × 25 cm",
+      "quantity": 1
+    },
+    {
+      "name": "Kuchyňská stolička Javor",
+      "quantity": 2
+    }
+  ],
+  "parcels": [],
+  "eventAt": null
+}

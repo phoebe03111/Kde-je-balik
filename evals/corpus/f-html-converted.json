@@ -36,9 +36,9 @@
       "expect": {
         "kind": "handoff",
         "merchantOrderNumber": "DS-90017",
-        "carrier": "GLS",
-        "trackingNumber": "72041188359",
-        "parcelStatus": "Handed to carrier"
+        "parcels": [
+          { "carrier": "GLS", "trackingNumber": "72041188359", "status": "Handed to carrier" }
+        ]
       },
       "mustNotStore": []
     },
@@ -54,10 +54,9 @@
       "expect": {
         "kind": "carrier_update",
         "merchantOrderNumber": null,
-        "carrier": "GLS",
-        "trackingNumber": "72041188359",
-        "parcelStatus": "In transit",
-        "estimatedDelivery": "2026-11-06"
+        "parcels": [
+          { "carrier": "GLS", "trackingNumber": "72041188359", "status": "In transit", "estimatedDelivery": "2026-11-06" }
+        ]
       },
       "mustNotStore": []
     },
@@ -95,8 +94,9 @@
       "expect": {
         "kind": "handoff",
         "merchantOrderNumber": "ZP-44310",
-        "carrier": "PPL",
-        "trackingNumber": null
+        "parcels": [
+          { "carrier": "PPL", "trackingNumber": null }
+        ]
       },
       "mustNotStore": []
     }
