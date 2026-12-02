@@ -1,0 +1,20 @@
+{
+  "question": "Kdy dorazí moje objednávka?",
+  "toolCalls": [
+    {
+      "name": "list_orders",
+      "input": {
+        "which": "open"
+      }
+    }
+  ],
+  "answer": {
+    "kind": "clarify",
+    "message": "Máte otevřené tři objednávky, takže nevím, kterou myslíte: Kosmetika Lípa (KL-204871, šampon a maska na vlasy), Dílna Javor (DJ-30917, prkénko a stoličky) a Dárky Zvoneček (DZ-6610, vonná svíčka a dárková krabička). Která z nich to je?",
+    "orderNumbers": [
+      "KL-204871",
+      "DJ-30917",
+      "DZ-6610"
+    ]
+  }
+}

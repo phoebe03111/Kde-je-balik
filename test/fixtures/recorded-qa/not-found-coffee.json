@@ -1,0 +1,16 @@
+{
+  "question": "Where is my coffee machine?",
+  "toolCalls": [
+    {
+      "name": "list_orders",
+      "input": {
+        "which": "all"
+      }
+    }
+  ],
+  "answer": {
+    "kind": "not_found",
+    "message": "I can't find a coffee machine in your tracked orders. They contain hair products from Kosmetika Lípa, a cutting board and stools from Dílna Javor, a mushroom guide from Pinecraft Books, and a candle and gift box from Dárky Zvoneček. If you ordered it, the confirmation email may not have been picked up yet.",
+    "orderNumbers": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "order_confirmation",
+  "purchaseType": "physical_goods",
+  "merchantName": "Dárky Zvoneček",
+  "merchantOrderNumber": "DZ-6610",
+  "orderedAt": "2026-11-24",
+  "items": [
+    {
+      "name": "Vonná svíčka Vanilka 200 g",
+      "quantity": 1
+    },
+    {
+      "name": "Dárková krabička",
+      "quantity": 1
+    }
+  ],
+  "parcels": [],
+  "eventAt": null
+}

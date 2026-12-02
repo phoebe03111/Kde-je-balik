@@ -1,0 +1,24 @@
+{
+  "question": "Do kdy si musím vyzvednout zásilku z Kosmetiky Lípa?",
+  "toolCalls": [
+    {
+      "name": "list_orders",
+      "input": {
+        "which": "open"
+      }
+    },
+    {
+      "name": "get_order",
+      "input": {
+        "merchantOrderNumber": "KL-204871"
+      }
+    }
+  ],
+  "answer": {
+    "kind": "answer",
+    "message": "Zásilku z Kosmetiky Lípa (objednávka KL-204871) si musíte vyzvednout do 28. listopadu 2026, tedy do soboty. Je to jedna ze dvou zásilek Zásilkovny (Z4821937605), je připravená k vyzvednutí. Druhá zásilka (Z4821940218) je stále na cestě a zatím pro ni není stanovený žádný termín vyzvednutí.",
+    "orderNumbers": [
+      "KL-204871"
+    ]
+  }
+}

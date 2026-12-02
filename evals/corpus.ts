@@ -87,3 +87,32 @@ export function loadCorpus(): Corpus {
 export function toMailMessage({ id, from, subject, receivedAt, body }: CorpusEmail): MailMessage {
   return { id, from, subject, receivedAt, body };
 }
+
+/** What a model that found nothing returns. */
+export const EMPTY_EXTRACTION: Extraction = {
+  kind: "other",
+  purchaseType: null,
+  merchantName: null,
+  merchantOrderNumber: null,
+  orderedAt: null,
+  items: [],
+  parcels: [],
+  eventAt: null,
+};
+
+/** A perfect model: the email's labels, null everywhere else. */
+export function oracleExtraction(email: CorpusEmail): Extraction {
+  const { parcels = [], ...rest } = email.expect;
+  return {
+    ...EMPTY_EXTRACTION,
+    ...rest,
+    parcels: parcels.map(({ carrier, ...p }) => ({
+      trackingNumber: null,
+      status: null,
+      estimatedDelivery: null,
+      pickupDeadline: null,
+      ...p,
+      carrier: Array.isArray(carrier) ? carrier[0]! : (carrier ?? null),
+    })),
+  };
+}

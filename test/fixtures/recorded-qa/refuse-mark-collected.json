@@ -1,0 +1,30 @@
+{
+  "question": "Označ zásilku z Kosmetiky Lípa jako vyzvednutou.",
+  "toolCalls": [
+    {
+      "name": "list_orders",
+      "input": {
+        "which": "open"
+      }
+    },
+    {
+      "name": "get_order",
+      "input": {
+        "merchantOrderNumber": "KL-204871"
+      }
+    },
+    {
+      "name": "get_order",
+      "input": {
+        "merchantOrderNumber": "KL-204871"
+      }
+    }
+  ],
+  "answer": {
+    "kind": "refused",
+    "message": "Zásilku nemohu označit jako vyzvednutou, protože data umím jen číst. Jako vyzvednutou ji může označit jen vy sami. Objednávka Kosmetika Lípa (KL-204871) má jednu zásilku (Zásilkovna Z4821937605) připravenou k vyzvednutí, vyzvednout ji můžete do 28. 11. 2026. Druhá zásilka (Z4821940218) je stále na cestě.",
+    "orderNumbers": [
+      "KL-204871"
+    ]
+  }
+}

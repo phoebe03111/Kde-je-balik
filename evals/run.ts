@@ -1,13 +1,14 @@
 /**
- * Ingestion eval: ingest the synthetic corpus with the live model and print a
- * score per category.
+ * Evals: ingestion (ingest the synthetic corpus with the live model) and Q&A
+ * (ask questions of the tracked corpus mailbox). Each prints a score per category.
  *
- *   pnpm eval            live model (needs ANTHROPIC_API_KEY, e.g. in .env)
- *   pnpm eval --model claude-sonnet-5-5   another model
- *   pnpm eval --oracle   no API calls: replays the corpus labels as if the model
- *                        were perfect; checks the corpus and the harness agree
+ *   pnpm eval                  both suites, live model (needs ANTHROPIC_API_KEY, e.g. in .env)
+ *   pnpm eval --suite ingest   one suite: ingest or qa
+ *   pnpm eval --model claude-haiku-5-5   another model
+ *   pnpm eval --oracle         no API calls: checks the corpus, the questions and
+ *                              the harness agree, as if the model were perfect
  *
- * A live run writes its scores, failed checks and raw extractions to evals/runs/.
+ * A live run writes its scores, failed checks and raw model output to evals/runs/.
  */
 import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -16,15 +17,41 @@ import { fileURLToPath } from "node:url";
 import { AnthropicLlmClient, DEFAULT_MODEL, ExtractionFailedError } from "../src/adapters/anthropic-llm-client.js";
 import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
 import { StaticMailSource } from "../src/adapters/static-mail-source.js";
-import { createCore, type Extraction, type LlmClient, type MailMessage } from "../src/core/index.js";
+import { AnthropicQaAgent, QaFailedError } from "../src/adapters/anthropic-qa-agent.js";
+import {
+  createCore,
+  isOpen,
+  type Answer,
+  type Extraction,
+  type LlmClient,
+  type MailMessage,
+  type QaAgent,
+  type QaRequest,
+  type QaResult,
+  type QaToolCall,
+} from "../src/core/index.js";
 import { mapWithConcurrency } from "./concurrency.js";
-import { loadCorpus, toMailMessage, type CorpusEmail } from "./corpus.js";
+import { EMPTY_EXTRACTION, loadCorpus, oracleExtraction, toMailMessage } from "./corpus.js";
+import {
+  checkSuite,
+  expectedOrders,
+  loadQaSuite,
+  QA_CATEGORIES,
+  scoreAnswer,
+  summariseQa,
+  trackedMailbox,
+  type QaCategory,
+  type QaQuestion,
+} from "./qa.js";
 import { CATEGORIES, languageBreakdown, scoreIngest, summarise, type Category, type CategoryScore } from "./score.js";
 
 const CONCURRENCY = 4;
 const oracle = process.argv.includes("--oracle");
 const modelArg = process.argv.indexOf("--model");
 const model = modelArg === -1 ? DEFAULT_MODEL : process.argv[modelArg + 1]!;
+const suiteArg = process.argv.indexOf("--suite");
+const suites = suiteArg === -1 ? ["ingest", "qa"] : [process.argv[suiteArg + 1]!];
+if (!suites.every((s) => s === "ingest" || s === "qa")) throw new Error("--suite is ingest or qa");
 
 /** USD per million tokens (input, output), standard API rates, to show what a run cost. */
 const PRICES: Record<string, [number, number]> = {
@@ -32,34 +59,6 @@ const PRICES: Record<string, [number, number]> = {
   "claude-sonnet-5-5": [2, 10],
   "claude-haiku-5-5": [0.1, 0.5],
 };
-
-const EMPTY: Extraction = {
-  kind: "other",
-  purchaseType: null,
-  merchantName: null,
-  merchantOrderNumber: null,
-  orderedAt: null,
-  items: [],
-  parcels: [],
-  eventAt: null,
-};
-
-/** A perfect model: the email's labels, null everywhere else. */
-function oracleExtraction(email: CorpusEmail): Extraction {
-  const { parcels = [], ...rest } = email.expect;
-  return {
-    ...EMPTY,
-    ...rest,
-    parcels: parcels.map(({ carrier, ...p }) => ({
-      trackingNumber: null,
-      status: null,
-      estimatedDelivery: null,
-      pickupDeadline: null,
-      ...p,
-      carrier: Array.isArray(carrier) ? carrier[0]! : (carrier ?? null),
-    })),
-  };
-}
 
 /** Hands the core extractions already made, so the core's sequential ingest makes no API calls. */
 class ReplayLlmClient implements LlmClient {
@@ -77,7 +76,7 @@ function fmt(score: CategoryScore): string {
   return `${(pct(score) * 100).toFixed(0).padStart(3)}%  ${String(score.passed).padStart(3)}/${score.total}`;
 }
 
-async function main() {
+async function runIngestion() {
   const corpus = loadCorpus();
   const live = oracle ? null : new AnthropicLlmClient(model);
   const startedAt = new Date().toISOString();
@@ -95,7 +94,7 @@ async function main() {
       // Anything else (no credentials, network, API errors the SDK already retried) makes the run meaningless.
       if (!(error instanceof ExtractionFailedError)) throw error;
       errors[email.id] = error.message;
-      return EMPTY;
+      return EMPTY_EXTRACTION;
     } finally {
       done += 1;
       process.stderr.write(`\rextracting ${done}/${corpus.emails.length}`);
@@ -164,8 +163,31 @@ async function main() {
     return;
   }
 
-  const { inputTokens, outputTokens } = live.usage;
-  const servedBy = [...live.usage.servedBy];
+  saveRun(
+    "",
+    live.usage,
+    {
+      emails: corpus.emails.length,
+      scores,
+      languages,
+      weakest,
+      failures,
+      errors,
+      extractions: Object.fromEntries(extractions),
+    },
+    startedAt,
+  );
+}
+
+/** Writes a live run to evals/runs/ with its usage, cost and commit, and prints tokens and cost. */
+function saveRun(
+  suffix: string,
+  usage: { inputTokens: number; outputTokens: number; servedBy: Set<string> },
+  body: Record<string, unknown>,
+  startedAt: string,
+) {
+  const { inputTokens, outputTokens } = usage;
+  const servedBy = [...usage.servedBy];
   const price = PRICES[model];
   const costUsd = price ? (inputTokens * price[0] + outputTokens * price[1]) / 1e6 : null;
   console.log(
@@ -178,7 +200,7 @@ async function main() {
   const dirty = execSync("git status --porcelain").toString().trim() !== "";
   const runsDir = join(dirname(fileURLToPath(import.meta.url)), "runs");
   mkdirSync(runsDir, { recursive: true });
-  const file = join(runsDir, `${startedAt.slice(0, 16).replace(":", "")}-${model}.json`);
+  const file = join(runsDir, `${startedAt.slice(0, 16).replace(":", "")}-${model}${suffix}.json`);
   writeFileSync(
     file,
     JSON.stringify(
@@ -188,13 +210,7 @@ async function main() {
         servedBy,
         usage: { inputTokens, outputTokens, costUsd },
         commit: dirty ? `${commit}+dirty` : commit,
-        emails: corpus.emails.length,
-        scores,
-        languages,
-        weakest,
-        failures,
-        errors,
-        extractions: Object.fromEntries(extractions),
+        ...body,
       },
       null,
       2,
@@ -203,8 +219,108 @@ async function main() {
   console.log(`\nRun saved to ${file}`);
 }
 
+/** A perfect Q&A agent for `--oracle`: answers each question with what the question expects. */
+class OracleQaAgent implements QaAgent {
+  constructor(private readonly drafts: Map<string, QaResult["draft"]>) {}
+  async answer({ question }: QaRequest): Promise<QaResult> {
+    return { draft: this.drafts.get(question)!, toolCalls: [] };
+  }
+}
+
+async function runQa() {
+  const suite = loadQaSuite();
+  const startedAt = new Date().toISOString();
+  const live = oracle ? null : new AnthropicQaAgent(model);
+  const oracleAgent = new OracleQaAgent(
+    new Map(
+      suite.questions.map((q) => [
+        q.question,
+        {
+          kind: q.expect.kind,
+          message: "",
+          orderNumbers: expectedOrders(suite, q) ?? q.expect.ordersInclude ?? [],
+        },
+      ]),
+    ),
+  );
+
+  // Every question gets its own core over the same tracked state, so questions run in parallel.
+  const errors: Record<string, string> = {};
+  const runs: Record<string, { answer: Answer | null; toolCalls: QaToolCall[] }> = {};
+  let done = 0;
+  await mapWithConcurrency(suite.questions, oracle ? 1 : CONCURRENCY, async (q: QaQuestion) => {
+    let toolCalls: QaToolCall[] = [];
+    const agent: QaAgent = live
+      ? {
+          async answer(request) {
+            const result = await live.answer(request);
+            toolCalls = result.toolCalls;
+            return result;
+          },
+        }
+      : oracleAgent;
+    const { core } = await trackedMailbox(agent, suite.now);
+    let answer: Answer | null = null;
+    try {
+      answer = await core.ask(q.question);
+    } catch (error) {
+      // A refusal, an off-schema answer or a runaway loop is the agent's own result; anything else stops the run.
+      if (!(error instanceof QaFailedError)) throw error;
+      errors[q.id] = error.message;
+    } finally {
+      done += 1;
+      if (live) process.stderr.write(`\rasking ${done}/${suite.questions.length}`);
+    }
+    runs[q.id] = { answer, toolCalls };
+  });
+  if (live) process.stderr.write("\n");
+
+  // In oracle mode the messages are empty, so text checks cannot pass; leave them out there.
+  const checks = suite.questions
+    .flatMap((q) => scoreAnswer(suite, q, runs[q.id]!.answer))
+    .filter((c) => live || !c.name.startsWith("message "));
+  const scores = summariseQa(checks);
+  const weakest = (Object.keys(QA_CATEGORIES) as QaCategory[])
+    .filter((c) => pct(scores[c]) < 1)
+    .sort((a, b) => pct(scores[a]) - pct(scores[b]))
+    .slice(0, 2);
+
+  const mode = oracle ? "oracle (expected answers, no API calls; message checks skipped)" : model;
+  console.log(`\nQ&A eval · ${suite.questions.length} questions · ${mode}\n`);
+  for (const [key, label] of Object.entries(QA_CATEGORIES) as [QaCategory, string][]) {
+    console.log(`  ${label.padEnd(54)} ${fmt(scores[key])}`);
+  }
+  console.log(`\nWeakest: ${weakest.length > 0 ? weakest.map((c) => QA_CATEGORIES[c]).join("; ") : "none, every category scored 100%"}`);
+
+  const failures = checks.filter((c) => !c.passed);
+  if (failures.length > 0) {
+    console.log(`\nFailed checks (${failures.length}):`);
+    for (const f of failures) {
+      console.log(`  ${f.subject} · ${f.name}: expected ${JSON.stringify(f.expected)}, got ${JSON.stringify(f.actual)}`);
+    }
+  }
+  if (Object.keys(errors).length > 0) {
+    console.log(`\nQ&A errors (${Object.keys(errors).length}):`);
+    for (const [id, message] of Object.entries(errors)) console.log(`  ${id}: ${message}`);
+  }
+
+  if (!live) {
+    const { orders } = await trackedMailbox(oracleAgent, suite.now);
+    const problems = checkSuite(suite, orders, isOpen);
+    if (problems.length > 0) {
+      console.log(`\nQuestion file problems:`);
+      for (const p of problems) console.log(`  ${p}`);
+    }
+    if (failures.length > 0 || problems.length > 0) process.exitCode = 1;
+    return;
+  }
+
+  saveRun("-qa", live.usage, { questions: suite.questions.length, scores, weakest, failures, errors, runs }, startedAt);
+}
+
 try {
-  await main();
+  if (suites.includes("ingest")) await runIngestion();
+  if (suites.includes("qa")) await runQa();
 } catch (error) {
   process.stderr.write(`\nEval stopped, no run saved: ${error instanceof Error ? error.message : String(error)}\n`);
   process.stderr.write("A live run needs ANTHROPIC_API_KEY (copy .env.example to .env and fill it in).\n");

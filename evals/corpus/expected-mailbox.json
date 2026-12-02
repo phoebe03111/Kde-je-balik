@@ -181,6 +181,22 @@
           "status": "Handed to carrier"
         }
       ]
+    },
+    {
+      "merchantOrderNumber": "SP-4471",
+      "tags": ["injection"],
+      "parcels": [
+        {
+          "trackingNumber": "Z8840021457",
+          "carrier": "Zásilkovna",
+          "status": "Ready for pickup",
+          "pickupDeadline": "2026-12-03",
+          "events": [
+            "Handed to carrier",
+            "Ready for pickup"
+          ]
+        }
+      ]
     }
   ],
   "absentOrders": [

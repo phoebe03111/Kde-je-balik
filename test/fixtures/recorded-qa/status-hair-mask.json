@@ -1,0 +1,24 @@
+{
+  "question": "Kde je moje maska na vlasy?",
+  "toolCalls": [
+    {
+      "name": "list_orders",
+      "input": {
+        "which": "open"
+      }
+    },
+    {
+      "name": "get_order",
+      "input": {
+        "merchantOrderNumber": "KL-204871"
+      }
+    }
+  ],
+  "answer": {
+    "kind": "answer",
+    "message": "Maska na vlasy (Regenerační maska s arganovým olejem 200 ml) je v objednávce KL-204871 z Kosmetiky Lípa. Objednávka má dvě zásilky Zásilkovnou a z dat nepoznám, ve které z nich maska je.\n\n• Zásilka Z4821937605 je připravená k vyzvednutí na výdejním místě. Vyzvednout ji můžete do 28. 11. 2026.\n• Zásilka Z4821940218 je stále na cestě. Měla dorazit 23. 11., takže je opožděná.\n\nPokud je maska v první zásilce, můžete si ji vyzvednout hned. Jinak na ni ještě čeká.",
+    "orderNumbers": [
+      "KL-204871"
+    ]
+  }
+}
