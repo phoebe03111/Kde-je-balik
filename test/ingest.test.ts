@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { createCore } from "../src/core/index.js";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
+import { RecordedLlmClient } from "../src/adapters/recorded-llm-client.js";
+import { StaticMailSource } from "../src/adapters/static-mail-source.js";
+import { loadEmails, loadRecordings } from "./fixtures/load.js";
+
+function coreWith(...fixtureIds: string[]) {
+  const repository = new InMemoryRepository();
+  const core = createCore({
+    mailSource: new StaticMailSource(loadEmails(fixtureIds)),
+    llm: new RecordedLlmClient(loadRecordings(fixtureIds)),
+    repository,
+  });
+  return { core, repository };
+}
+
+describe("ingest: merchant order confirmation", () => {
+  it("turns a Czech confirmation into a tracked Order with its Items and Source", async () => {
+    const { core } = coreWith("cz-confirmation-kosmetika-lipa");
+
+    const { orders } = await core.ingest();
+
+    expect(orders).toEqual([
+      {
+        merchantName: "Kosmetika Lípa",
+        merchantOrderNumber: "KL-204871",
+        status: "Placed",
+        placedAt: "2026-11-18",
+        items: [
+          { name: "Regenerační maska na vlasy s arganovým olejem 200 ml", quantity: 1 },
+          { name: "Šampon pro suché vlasy 250 ml", quantity: 2 },
+        ],
+        source: { messageId: "cz-confirmation-kosmetika-lipa" },
+      },
+    ]);
+  });
+
+  it("tracks Czech and English confirmations from the same mailbox", async () => {
+    const { core } = coreWith("cz-confirmation-kosmetika-lipa", "en-confirmation-pinecraft-books");
+
+    const { orders } = await core.ingest();
+
+    expect(orders.map((o) => [o.merchantName, o.merchantOrderNumber, o.items])).toEqual([
+      [
+        "Kosmetika Lípa",
+        "KL-204871",
+        [
+          { name: "Regenerační maska na vlasy s arganovým olejem 200 ml", quantity: 1 },
+          { name: "Šampon pro suché vlasy 250 ml", quantity: 2 },
+        ],
+      ],
+      [
+        "Pinecraft Books",
+        "PB-88213",
+        [{ name: "A Field Guide to Central European Mushrooms (paperback)", quantity: 1 }],
+      ],
+    ]);
+    expect(orders[1]?.source).toEqual({ messageId: "en-confirmation-pinecraft-books" });
+  });
+
+  it("stores extracted fields and the message id, never the email body", async () => {
+    const { core, repository } = coreWith("cz-confirmation-kosmetika-lipa");
+
+    await core.ingest();
+
+    const stored = JSON.stringify(await repository.listOrders());
+    expect(stored).not.toContain("Dobrý den");
+    expect(stored).not.toContain("zaplaceno kartou");
+    expect(stored).not.toContain("707 Kč");
+  });
+});

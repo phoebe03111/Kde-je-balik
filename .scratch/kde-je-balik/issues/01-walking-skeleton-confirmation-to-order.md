@@ -6,12 +6,14 @@
 
 **Status:** ready-for-agent
 
-- [ ] `ingest` accepts mail messages from an injected mail source and returns the tracked records
-- [ ] A Czech and an English merchant confirmation each produce one Order with merchant name, merchant order number and Items, named as the merchant names them
-- [ ] Every stored fact carries a Source (message identifier); no email body is stored
-- [ ] Mail source, LLM client and repository are interfaces injected into the core; an in-memory repository and a recorded-response LLM client exist
-- [ ] A handful of synthetic fixture emails (no real personal content) live with the tests
-- [ ] Deterministic tests assert only on what `ingest` returns and what the repository holds, never on prompts or internal calls
-- [ ] One command runs the deterministic tests
+- [x] `ingest` accepts mail messages from an injected mail source and returns the tracked records
+- [x] A Czech and an English merchant confirmation each produce one Order with merchant name, merchant order number and Items, named as the merchant names them
+- [x] Every stored fact carries a Source (message identifier); no email body is stored
+- [x] Mail source, LLM client and repository are interfaces injected into the core; an in-memory repository and a recorded-response LLM client exist
+- [x] A handful of synthetic fixture emails (no real personal content) live with the tests
+- [x] Deterministic tests assert only on what `ingest` returns and what the repository holds, never on prompts or internal calls
+- [x] One command runs the deterministic tests
 
 ## Comments
+
+**2026-12-02:** Implemented on branch `ticket/01-walking-skeleton`. Three deterministic tests through `ingest` (Czech confirmation, Czech + English mailbox, no email body stored); `pnpm test` runs them. The live `AnthropicLlmClient` (Claude Opus 5.5, structured outputs, server-side refusal fallback) typechecks but has not been run: no API key was available. The fixture recordings are hand-written until they can be recorded live.

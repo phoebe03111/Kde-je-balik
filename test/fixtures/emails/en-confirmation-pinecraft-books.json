@@ -1,0 +1,7 @@
+{
+  "id": "en-confirmation-pinecraft-books",
+  "from": "orders@pinecraft-books.example",
+  "subject": "Your Pinecraft Books order #PB-88213 is confirmed",
+  "receivedAt": "2026-11-20T18:02:00+00:00",
+  "body": "Hi there,\n\nThanks for shopping with Pinecraft Books! We've received your order.\n\nOrder number: PB-88213\nOrder date: 20 November 2026\n\nItems\n- A Field Guide to Central European Mushrooms (paperback) x1 — EUR 24.90\n\nShipping to: pickup point (PPL ParcelShop)\nTotal paid: EUR 29.80\n\nWe'll email you again once your order ships.\n\nThe Pinecraft Books team"
+}

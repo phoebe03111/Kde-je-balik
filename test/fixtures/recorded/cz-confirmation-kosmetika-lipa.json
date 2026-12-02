@@ -1,0 +1,10 @@
+{
+  "kind": "order_confirmation",
+  "merchantName": "Kosmetika Lípa",
+  "merchantOrderNumber": "KL-204871",
+  "orderedAt": "2026-11-18",
+  "items": [
+    { "name": "Regenerační maska na vlasy s arganovým olejem 200 ml", "quantity": 1 },
+    { "name": "Šampon pro suché vlasy 250 ml", "quantity": 2 }
+  ]
+}

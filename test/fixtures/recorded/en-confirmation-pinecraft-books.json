@@ -1,0 +1,9 @@
+{
+  "kind": "order_confirmation",
+  "merchantName": "Pinecraft Books",
+  "merchantOrderNumber": "PB-88213",
+  "orderedAt": "2026-11-20",
+  "items": [
+    { "name": "A Field Guide to Central European Mushrooms (paperback)", "quantity": 1 }
+  ]
+}

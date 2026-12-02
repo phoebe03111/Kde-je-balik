@@ -1,0 +1,7 @@
+{
+  "id": "cz-confirmation-kosmetika-lipa",
+  "from": "objednavky@kosmetika-lipa.example",
+  "subject": "Potvrzení objednávky č. KL-204871",
+  "receivedAt": "2026-11-18T09:14:00+01:00",
+  "body": "Dobrý den,\n\nděkujeme za Vaši objednávku v e-shopu Kosmetika Lípa.\n\nČíslo objednávky: KL-204871\nDatum: 18. 11. 2026\n\nObjednané zboží:\n1× Regenerační maska na vlasy s arganovým olejem 200 ml — 329 Kč\n2× Šampon pro suché vlasy 250 ml — 2× 189 Kč\n\nZpůsob doručení: Výdejní místo Zásilkovna\nCelkem k úhradě: 707 Kč (zaplaceno kartou)\n\nO odeslání zásilky Vás budeme informovat e-mailem.\n\nS pozdravem\ntým Kosmetika Lípa"
+}

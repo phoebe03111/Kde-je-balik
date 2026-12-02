@@ -11,5 +11,7 @@
 - [ ] One command runs the eval against the live model and prints per-category scores for: carrier and tracking id extraction and normalisation; status classification; Handoff linking; duplicate emails; transactional vs noise; physical vs grocery; out-of-order events; prompt-injection emails; secret redaction; Czech and English
 - [ ] Baseline scores are recorded in the repo with the date and model used
 - [ ] The two weakest categories are named alongside the baseline
+- [ ] The hand-written recordings used by the deterministic tests (added in 01, and any added in 02–03) are replaced with real responses recorded from the live LLM client, and the deterministic tests still pass. If a real response differs from the hand-written one, fix the test fixture or the core, not the recording
+- [ ] One command re-records the deterministic-test recordings from the live LLM client, for use after a prompt or model change
 
 ## Comments
