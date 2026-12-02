@@ -1,0 +1,7 @@
+{
+  "id": "en-merchant-delivered-pinecraft",
+  "from": "orders@pinecraft-books.example",
+  "subject": "Your order #PB-88213 has been delivered",
+  "receivedAt": "2026-11-23T12:00:00+00:00",
+  "body": "Hi there,\n\nYour order PB-88213 has been delivered. We hope you enjoy your new book!\n\nLeave us a review?\n\nThe Pinecraft Books team"
+}

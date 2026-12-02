@@ -1,0 +1,7 @@
+{
+  "id": "cz-handoff-kosmetika-lipa-1",
+  "from": "objednavky@kosmetika-lipa.example",
+  "subject": "Objednávka KL-204871 byla odeslána",
+  "receivedAt": "2026-11-19T14:32:00+01:00",
+  "body": "Dobrý den,\n\nVaše objednávka č. KL-204871 byla dnes předána dopravci Zásilkovna.\n\nČíslo zásilky: Z 482 1937 605\n\nZbytek objednávky odešleme, jakmile bude skladem.\n\nS pozdravem\ntým Kosmetika Lípa"
+}

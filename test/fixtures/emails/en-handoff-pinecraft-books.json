@@ -1,0 +1,7 @@
+{
+  "id": "en-handoff-pinecraft-books",
+  "from": "orders@pinecraft-books.example",
+  "subject": "Your Pinecraft Books order #PB-88213 has shipped",
+  "receivedAt": "2026-11-21T16:05:00+00:00",
+  "body": "Hi there,\n\nGood news: order PB-88213 is on its way.\n\nCarrier: PPL\nTracking number: 4071 2233 998\nEstimated delivery: 24 November 2026\n\nThe Pinecraft Books team"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "cz-handoff-kosmetika-lipa-2",
+  "from": "objednavky@kosmetika-lipa.example",
+  "subject": "Druhá část objednávky KL-204871 byla odeslána",
+  "receivedAt": "2026-11-21T10:05:00+01:00",
+  "body": "Dobrý den,\n\nodeslali jsme zbývající část Vaší objednávky č. KL-204871 (Šampon pro suché vlasy 250 ml, 2 ks).\n\nDopravce: Zásilkovna\nČíslo zásilky: Z-482-1940-218\n\nS pozdravem\ntým Kosmetika Lípa"
+}

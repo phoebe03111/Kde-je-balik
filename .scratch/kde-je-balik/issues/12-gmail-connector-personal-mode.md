@@ -16,3 +16,11 @@ Open decisions to settle before this is ready for an agent: the Gmail auth appro
 - [ ] Re-running ingestion is idempotent
 
 ## Comments
+
+**2026-12-02 · decision: images in emails (from the 02 session):**
+
+- The Gmail mail source turns each message into the text-only `body` that `MailMessage` already has. Prefer the `text/plain` part; when there is none, convert `text/html` to text, keeping `<img>` alt text and link text.
+- No network requests while converting: remote images (logos, product photos, tracking pixels) are never fetched. Fetching one tells the sender the email was opened, which breaks the read-only promise.
+- Images are not sent to the LLM (no vision). It costs more, sends more personal data out, and an image can carry a prompt injection that is harder to check than text.
+- When a key fact (tracking number, order number) exists only inside an image, the extraction leaves it null and the email goes to the Review queue. It is never guessed.
+- Revisit vision only if the ticket 04 eval shows image-only emails are common and missed.

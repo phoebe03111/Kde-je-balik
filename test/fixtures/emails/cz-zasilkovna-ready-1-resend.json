@@ -1,0 +1,7 @@
+{
+  "id": "cz-zasilkovna-ready-1-resend",
+  "from": "info@zasilkovna.example",
+  "subject": "Zásilka Z4821937605 je připravena k vyzvednutí",
+  "receivedAt": "2026-11-22T09:03:00+01:00",
+  "body": "Dobrý den,\n\nzásilka Z4821937605 je od 21. 11. 2026 11:45 připravena k vyzvednutí na výdejním místě Papírnictví U Mostu.\n\nZásilku si můžete vyzvednout do 28. 11. 2026.\n\nVaše Zásilkovna"
+}

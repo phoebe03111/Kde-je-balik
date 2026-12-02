@@ -1,0 +1,7 @@
+{
+  "id": "en-ppl-out-for-delivery-pinecraft",
+  "from": "noreply@ppl.example",
+  "subject": "Your parcel 40712233998 is out for delivery",
+  "receivedAt": "2026-11-24T07:32:00+01:00",
+  "body": "Hello,\n\nyour parcel 40712233998 from Pinecraft Books is out for delivery today, 24 November 2026 (since 07:30).\nThe courier will call before arrival.\n\nPPL"
+}

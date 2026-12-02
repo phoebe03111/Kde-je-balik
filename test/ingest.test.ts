@@ -32,6 +32,8 @@ describe("ingest: merchant order confirmation", () => {
           { name: "Šampon pro suché vlasy 250 ml", quantity: 2 },
         ],
         source: { messageId: "cz-confirmation-kosmetika-lipa" },
+        parcels: [],
+        events: [],
       },
     ]);
   });
@@ -64,7 +66,7 @@ describe("ingest: merchant order confirmation", () => {
 
     await core.ingest();
 
-    const stored = JSON.stringify(await repository.listOrders());
+    const stored = JSON.stringify(await repository.listFacts());
     expect(stored).not.toContain("Dobrý den");
     expect(stored).not.toContain("zaplaceno kartou");
     expect(stored).not.toContain("707 Kč");

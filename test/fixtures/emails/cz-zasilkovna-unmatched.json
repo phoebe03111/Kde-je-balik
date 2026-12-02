@@ -1,0 +1,7 @@
+{
+  "id": "cz-zasilkovna-unmatched",
+  "from": "info@zasilkovna.example",
+  "subject": "Zásilka Z9990001112 je na cestě",
+  "receivedAt": "2026-11-22T10:00:00+01:00",
+  "body": "Dobrý den,\n\nzásilka Z9990001112 od odesílatele Obchod Neznámý je na cestě na Vámi zvolené výdejní místo.\nStav ke dni 22. 11. 2026 09:58.\n\nVaše Zásilkovna"
+}

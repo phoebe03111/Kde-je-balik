@@ -4,6 +4,15 @@
   "merchantOrderNumber": "PB-88213",
   "orderedAt": "2026-11-20",
   "items": [
-    { "name": "A Field Guide to Central European Mushrooms (paperback)", "quantity": 1 }
-  ]
+    {
+      "name": "A Field Guide to Central European Mushrooms (paperback)",
+      "quantity": 1
+    }
+  ],
+  "carrier": null,
+  "trackingNumber": null,
+  "parcelStatus": null,
+  "eventAt": null,
+  "estimatedDelivery": null,
+  "pickupDeadline": null
 }

@@ -1,0 +1,13 @@
+{
+  "kind": "carrier_update",
+  "merchantName": null,
+  "merchantOrderNumber": null,
+  "orderedAt": null,
+  "items": [],
+  "carrier": "PPL",
+  "trackingNumber": "40712233998",
+  "parcelStatus": "Delivered",
+  "eventAt": "2026-11-24T13:12:00+01:00",
+  "estimatedDelivery": null,
+  "pickupDeadline": null
+}

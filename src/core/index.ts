@@ -1,7 +1,8 @@
+import { projectOrders } from "./projection.js";
 import type { LlmClient, MailSource, Order, Repository } from "./types.js";
 
 export type * from "./types.js";
-export { ExtractionSchema, type Extraction } from "./extraction.js";
+export { ExtractionSchema, PARCEL_STATUSES, type Extraction } from "./extraction.js";
 
 export interface CoreDeps {
   mailSource: MailSource;
@@ -15,28 +16,24 @@ export interface IngestResult {
 
 export function createCore({ mailSource, llm, repository }: CoreDeps) {
   return {
-    /** Read mail from the mail source and track every confirmed Order. */
+    /**
+     * Read mail from the mail source, store one fact per new email, then
+     * rebuild every Order, Parcel and Event from all stored facts.
+     */
     async ingest(): Promise<IngestResult> {
+      const seen = new Set((await repository.listFacts()).map((f) => f.source.messageId));
       const messages = await mailSource.list();
       for (const message of messages) {
+        if (seen.has(message.id)) continue;
+        seen.add(message.id);
         const extraction = await llm.extract(message);
-        if (
-          extraction.kind !== "order_confirmation" ||
-          !extraction.merchantName ||
-          !extraction.merchantOrderNumber
-        ) {
-          continue;
-        }
-        await repository.saveOrder({
-          merchantName: extraction.merchantName,
-          merchantOrderNumber: extraction.merchantOrderNumber,
-          status: "Placed",
-          placedAt: extraction.orderedAt,
-          items: extraction.items,
+        await repository.saveFact({
           source: { messageId: message.id },
+          receivedAt: message.receivedAt,
+          extraction,
         });
       }
-      return { orders: await repository.listOrders() };
+      return { orders: projectOrders(await repository.listFacts()) };
     },
 
     /** Answer a question from tracked data only. Arrives in ticket 05. */

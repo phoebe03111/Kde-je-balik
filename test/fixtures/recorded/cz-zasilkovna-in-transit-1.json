@@ -1,0 +1,13 @@
+{
+  "kind": "carrier_update",
+  "merchantName": "Kosmetika Lípa",
+  "merchantOrderNumber": null,
+  "orderedAt": null,
+  "items": [],
+  "carrier": "Zásilkovna",
+  "trackingNumber": "Z4821937605",
+  "parcelStatus": "In transit",
+  "eventAt": "2026-11-20T07:55:00+01:00",
+  "estimatedDelivery": "2026-11-21",
+  "pickupDeadline": null
+}

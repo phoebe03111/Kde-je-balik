@@ -1,0 +1,13 @@
+{
+  "kind": "handoff",
+  "merchantName": "Pinecraft Books",
+  "merchantOrderNumber": "PB-88213",
+  "orderedAt": null,
+  "items": [],
+  "carrier": "PPL",
+  "trackingNumber": "4071 2233 998",
+  "parcelStatus": "Handed to carrier",
+  "eventAt": "2026-11-21T16:00:00+00:00",
+  "estimatedDelivery": "2026-11-24",
+  "pickupDeadline": null
+}

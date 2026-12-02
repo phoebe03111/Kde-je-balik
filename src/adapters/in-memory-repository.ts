@@ -1,13 +1,13 @@
-import type { Order, Repository } from "../core/types.js";
+import type { Fact, Repository } from "../core/types.js";
 
 export class InMemoryRepository implements Repository {
-  private orders: Order[] = [];
+  private facts = new Map<string, Fact>();
 
-  async saveOrder(order: Order): Promise<void> {
-    this.orders.push(structuredClone(order));
+  async saveFact(fact: Fact): Promise<void> {
+    this.facts.set(fact.source.messageId, structuredClone(fact));
   }
 
-  async listOrders(): Promise<Order[]> {
-    return structuredClone(this.orders);
+  async listFacts(): Promise<Fact[]> {
+    return structuredClone([...this.facts.values()]);
   }
 }

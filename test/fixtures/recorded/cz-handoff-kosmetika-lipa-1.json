@@ -1,0 +1,13 @@
+{
+  "kind": "handoff",
+  "merchantName": "Kosmetika Lípa",
+  "merchantOrderNumber": "KL-204871",
+  "orderedAt": null,
+  "items": [],
+  "carrier": "Zásilkovna",
+  "trackingNumber": "Z 482 1937 605",
+  "parcelStatus": "Handed to carrier",
+  "eventAt": "2026-11-19T14:30:00+01:00",
+  "estimatedDelivery": null,
+  "pickupDeadline": null
+}

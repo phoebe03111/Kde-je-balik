@@ -1,0 +1,7 @@
+{
+  "id": "cz-ppl-exception-after-delivered-pinecraft",
+  "from": "noreply@ppl.example",
+  "subject": "Zásilku 40712233998 se nepodařilo doručit",
+  "receivedAt": "2026-11-24T18:05:00+01:00",
+  "body": "Dobrý den,\n\nzásilku 40712233998 se 24. 11. 2026 v 18:00 nepodařilo doručit. Kurýr Vás nezastihl na adrese.\n\nPPL"
+}

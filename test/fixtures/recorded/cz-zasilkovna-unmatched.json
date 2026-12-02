@@ -1,0 +1,13 @@
+{
+  "kind": "carrier_update",
+  "merchantName": "Obchod Neznámý",
+  "merchantOrderNumber": null,
+  "orderedAt": null,
+  "items": [],
+  "carrier": "Zásilkovna",
+  "trackingNumber": "Z9990001112",
+  "parcelStatus": "In transit",
+  "eventAt": "2026-11-22T09:58:00+01:00",
+  "estimatedDelivery": null,
+  "pickupDeadline": null
+}

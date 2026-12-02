@@ -1,0 +1,123 @@
+import type { Fact, Order, OrderEvent, Parcel, ParcelEvent, ParcelStatus } from "./types.js";
+
+/** Once a Parcel reaches one of these, no later Event changes its status. */
+const TERMINAL_PARCEL_STATUSES: ReadonlySet<ParcelStatus> = new Set(["Delivered"]);
+
+/** Strip spaces and dashes, uppercase: "z 482-1937" and "Z4821937" are the same Parcel. */
+export function normaliseTrackingNumber(raw: string): string {
+  return raw.replace(/[\s-]/g, "").toUpperCase();
+}
+
+/** When the fact happened: the email's own event time, else when it arrived. */
+function factTime(fact: Fact): string {
+  return fact.extraction.eventAt ?? fact.receivedAt;
+}
+
+/**
+ * A total order over facts that does not depend on arrival order:
+ * event time, then received time, then message id.
+ */
+function compareFacts(a: Fact, b: Fact): number {
+  return (
+    Date.parse(factTime(a)) - Date.parse(factTime(b)) ||
+    Date.parse(a.receivedAt) - Date.parse(b.receivedAt) ||
+    a.source.messageId.localeCompare(b.source.messageId)
+  );
+}
+
+interface ParcelDraft {
+  parcel: Parcel;
+  orderNumber: string;
+  eventKeys: Set<string>;
+}
+
+/**
+ * Rebuild every Order, Parcel and Event from all stored facts. Pure: the same
+ * facts in any order give the same result. Facts that match nothing (a Handoff
+ * for an unknown Order, a carrier update for an unknown Parcel) are left out;
+ * ticket 09 turns them into Unmatched parcels.
+ */
+export function projectOrders(facts: Fact[]): Order[] {
+  const sorted = [...facts].sort(compareFacts);
+  const orders = new Map<string, Order>();
+  const orderEventKeys = new Set<string>();
+  const parcels = new Map<string, ParcelDraft>();
+
+  // 1. Orders from merchant confirmations. A repeated confirmation keeps the earliest.
+  for (const fact of sorted) {
+    const { kind, merchantName, merchantOrderNumber, orderedAt, items } = fact.extraction;
+    if (kind !== "order_confirmation" || !merchantName || !merchantOrderNumber) continue;
+    if (orders.has(merchantOrderNumber)) continue;
+    orders.set(merchantOrderNumber, {
+      merchantName,
+      merchantOrderNumber,
+      status: "Placed",
+      placedAt: orderedAt,
+      items,
+      source: fact.source,
+      parcels: [],
+      events: [],
+    });
+  }
+
+  // 2. Parcels from Handoff emails, linked to their Order by merchant order number.
+  for (const fact of sorted) {
+    const { kind, merchantOrderNumber, trackingNumber, carrier } = fact.extraction;
+    if (kind !== "handoff" || !merchantOrderNumber || !trackingNumber) continue;
+    const order = orders.get(merchantOrderNumber);
+    const tracking = normaliseTrackingNumber(trackingNumber);
+    if (!order || parcels.has(tracking)) continue;
+    const parcel: Parcel = {
+      carrier,
+      trackingNumber: tracking,
+      status: "Handed to carrier",
+      estimatedDelivery: null,
+      pickupDeadline: null,
+      events: [],
+    };
+    order.parcels.push(parcel);
+    parcels.set(tracking, { parcel, orderNumber: merchantOrderNumber, eventKeys: new Set() });
+  }
+
+  // 3. Events, applied in timestamp order.
+  for (const fact of sorted) {
+    const x = fact.extraction;
+    const at = factTime(fact);
+
+    if (x.kind === "merchant_delivered") {
+      const order = x.merchantOrderNumber ? orders.get(x.merchantOrderNumber) : undefined;
+      const key = `${x.merchantOrderNumber}|${Date.parse(at)}`;
+      if (!order || orderEventKeys.has(key)) continue;
+      orderEventKeys.add(key);
+      const event: OrderEvent = { kind: "merchant_delivered", at, source: fact.source };
+      order.events.push(event);
+      continue;
+    }
+
+    if ((x.kind !== "handoff" && x.kind !== "carrier_update") || !x.trackingNumber) continue;
+    const draft = parcels.get(normaliseTrackingNumber(x.trackingNumber));
+    if (!draft) continue;
+    if (x.kind === "handoff" && x.merchantOrderNumber !== draft.orderNumber) continue;
+
+    const status: ParcelStatus | null = x.kind === "handoff" ? "Handed to carrier" : x.parcelStatus;
+    if (!status) continue;
+
+    // The same notification sent twice (under different message ids) is one Event.
+    const key = `${status}|${Date.parse(at)}`;
+    if (draft.eventKeys.has(key)) continue;
+    draft.eventKeys.add(key);
+
+    const { parcel } = draft;
+    const event: ParcelEvent = { status, at, source: fact.source };
+    parcel.events.push(event);
+    parcel.carrier ??= x.carrier;
+
+    // A terminal status is never regressed; later Events still show on the timeline.
+    if (TERMINAL_PARCEL_STATUSES.has(parcel.status)) continue;
+    parcel.status = status;
+    if (x.estimatedDelivery) parcel.estimatedDelivery = x.estimatedDelivery;
+    if (x.pickupDeadline) parcel.pickupDeadline = x.pickupDeadline;
+  }
+
+  return [...orders.values()];
+}
