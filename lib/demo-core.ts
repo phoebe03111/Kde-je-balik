@@ -49,11 +49,17 @@ async function createDemoCore(): Promise<Core> {
   return core;
 }
 
-// One core per server process. Kept on globalThis so dev-mode reloads do not
-// reseed it and drop the Collected ticks.
-const holder = globalThis as typeof globalThis & { __demoCore?: Promise<Core> };
+// One core per server process. Kept on globalThis so dev-mode reloads of the
+// page do not reseed it and drop the Collected ticks. A reload of the core's
+// own code makes a new `createCore`, and then the core is rebuilt: the old one
+// would lack whatever the new code added.
+const holder = globalThis as typeof globalThis & {
+  __demoCore?: { core: Promise<Core>; builtBy: typeof createCore };
+};
 
 export function demoCore(): Promise<Core> {
-  holder.__demoCore ??= createDemoCore();
-  return holder.__demoCore;
+  if (holder.__demoCore?.builtBy !== createCore) {
+    holder.__demoCore = { core: createDemoCore(), builtBy: createCore };
+  }
+  return holder.__demoCore.core;
 }

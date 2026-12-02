@@ -489,3 +489,29 @@ h4 {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
 }
+
+/* Follow-up highlights: Orders that need attention. Shown on the page only. */
+.order.flagged {
+  border-color: #d97706;
+  box-shadow: inset 4px 0 0 #d97706;
+}
+.flag-label {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #7a4b00;
+}
+.deadline-soon {
+  background: #fde68a;
+  color: #713f12;
+}
+.stuck {
+  font-size: 13px;
+  font-weight: 600;
+  color: #7f1d1d;
+  background: #fee2e2;
+  border-radius: 8px;
+  padding: 8px 12px;
+}

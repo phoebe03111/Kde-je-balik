@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isOpen, summarise, type Order, type OrderSummary, type Source } from "../src/core/index";
+import { isOpen, summarise, type FollowUpReason, type Order, type OrderSummary, type Source } from "../src/core/index";
 import { orderAnchor } from "../lib/ask-result";
 import { canAsk, DEMO_NOW, demoCore } from "../lib/demo-core";
 import { formatDate, formatDateTime } from "../lib/format";
@@ -38,10 +38,14 @@ const STAGE: Record<Status, number> = {
 interface Row {
   order: Order;
   summary: OrderSummary;
+  /** Why the Order needs attention; empty when it does not. */
+  followUps: FollowUpReason[];
 }
 
+/** Orders that need attention first, then by status. */
 function byPressing(a: Row, b: Row): number {
   return (
+    Number(b.followUps.length > 0) - Number(a.followUps.length > 0) ||
     RANK.indexOf(a.summary.status) - RANK.indexOf(b.summary.status) ||
     (a.summary.deadline ?? "9999").localeCompare(b.summary.deadline ?? "9999") ||
     a.order.merchantName.localeCompare(b.order.merchantName)
@@ -76,8 +80,12 @@ function statusNote({ order, summary }: Row): string {
 }
 
 export default async function Page() {
-  const orders = await (await demoCore()).orders();
-  const rows = orders.map((order) => ({ order, summary: summarise(order) })).sort(byPressing);
+  const core = await demoCore();
+  const orders = await core.orders();
+  const followUps = new Map((await core.followUps()).map((f) => [f.merchantOrderNumber, f.reasons]));
+  const rows = orders
+    .map((order) => ({ order, summary: summarise(order), followUps: followUps.get(order.merchantOrderNumber) ?? [] }))
+    .sort(byPressing);
   const count = (...statuses: Status[]) => rows.filter((r) => statuses.includes(r.summary.status)).length;
 
   const stats = [
@@ -122,7 +130,9 @@ export default async function Page() {
 }
 
 function OrderCard({ row }: { row: Row }) {
-  const { order, summary } = row;
+  const { order, summary, followUps } = row;
+  const deadlineSoon = followUps.find((r) => r.kind === "deadline_soon");
+  const stuck = followUps.filter((r) => r.kind === "stuck");
   const stage = STAGE[summary.status];
   const canTick = order.collectedAt !== null || order.parcels.some((p) => p.status === "Ready for pickup");
   const carriers = [...new Set(order.parcels.map((p) => p.carrier).filter((c) => c !== null))];
@@ -135,7 +145,11 @@ function OrderCard({ row }: { row: Row }) {
     .join(", ");
 
   return (
-    <article id={orderAnchor(order.merchantOrderNumber)} className="card order">
+    <article
+      id={orderAnchor(order.merchantOrderNumber)}
+      className={followUps.length > 0 ? "card order flagged" : "card order"}
+    >
+      {followUps.length > 0 && <div className="flag-label">Needs attention</div>}
       <div className="order-main">
         <div className="order-what">
           <h3>{order.merchantName}</h3>
@@ -155,7 +169,17 @@ function OrderCard({ row }: { row: Row }) {
               <div key={i} className={i <= stage ? "step on" : "step"} />
             ))}
           </div>
-          {summary.deadline && <div className="deadline">Collect by {formatDate(summary.deadline)}</div>}
+          {summary.deadline && (
+            <div className={deadlineSoon ? "deadline deadline-soon" : "deadline"}>
+              Collect by {formatDate(summary.deadline)}
+              {deadlineSoon && ` · ${daysLeftText(deadlineSoon.daysLeft)}`}
+            </div>
+          )}
+          {stuck.map((r) => (
+            <div key={r.trackingNumber} className="stuck">
+              {stuckText(r, order.parcels.length > 1)}
+            </div>
+          ))}
         </div>
 
         <div className="order-actions">
@@ -172,6 +196,19 @@ function OrderCard({ row }: { row: Row }) {
       </details>
     </article>
   );
+}
+
+function daysLeftText(daysLeft: number): string {
+  if (daysLeft > 1) return `${daysLeft} days left`;
+  if (daysLeft === 1) return "1 day left";
+  if (daysLeft === 0) return "last day today";
+  return daysLeft === -1 ? "deadline passed yesterday" : `deadline passed ${-daysLeft} days ago`;
+}
+
+function stuckText(r: Extract<FollowUpReason, { kind: "stuck" }>, nameParcel: boolean): string {
+  const which = nameParcel ? `Parcel ${r.trackingNumber}: n` : "N";
+  const since = r.lastEventAt ? `since ${formatDateTime(r.lastEventAt)}` : "yet";
+  return `${which}o carrier update ${since}. It was due ${formatDate(r.estimatedDelivery)}.`;
 }
 
 function Timeline({ order }: { order: Order }) {

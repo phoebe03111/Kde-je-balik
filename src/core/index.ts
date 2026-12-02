@@ -1,3 +1,10 @@
+import {
+  DEFAULT_FOLLOW_UP_THRESHOLDS,
+  followUpReasons,
+  localDate,
+  type FollowUp,
+  type FollowUpThresholds,
+} from "./follow-up";
 import { projectOrders } from "./projection";
 import { AnswerDraftSchema, groundAnswer, readOnlyTools, type Answer, type QaAgent } from "./qa";
 import { sanitiseExtraction } from "./sanitise";
@@ -5,6 +12,13 @@ import type { LlmClient, MailMessage, MailSource, Order, Repository } from "./ty
 
 export type * from "./types";
 export { ExtractionSchema, PARCEL_STATUSES, type Extraction, type ParcelReport } from "./extraction";
+export {
+  DEFAULT_FOLLOW_UP_THRESHOLDS,
+  followUpReasons,
+  type FollowUp,
+  type FollowUpReason,
+  type FollowUpThresholds,
+} from "./follow-up";
 export {
   AnswerDraftSchema,
   isOpen,
@@ -30,6 +44,8 @@ export interface CoreDeps {
   now?: () => Date;
   /** The person's IANA time zone, which decides what "today" is. */
   timeZone?: string;
+  /** When Orders are flagged for follow-up; defaults to 2 days before a pickup deadline and 3 days stuck. */
+  followUp?: Partial<FollowUpThresholds>;
 }
 
 export interface IngestResult {
@@ -43,7 +59,9 @@ export function createCore({
   qa,
   now = () => new Date(),
   timeZone = "Europe/Prague",
+  followUp,
 }: CoreDeps) {
+  const thresholds: FollowUpThresholds = { ...DEFAULT_FOLLOW_UP_THRESHOLDS, ...followUp };
   const loadOrders = async () => projectOrders(await repository.listFacts(), await repository.listCollected());
 
   return {
@@ -71,6 +89,19 @@ export function createCore({
     /** Every tracked Order, as the last ingest and the person's ticks left it. */
     async orders(): Promise<Order[]> {
       return loadOrders();
+    },
+
+    /**
+     * Orders that need the person's attention now, and why: a pickup deadline
+     * close or passed, or a Parcel quiet well past its estimated delivery.
+     * Shown on the page only; nothing is sent anywhere.
+     */
+    async followUps(): Promise<FollowUp[]> {
+      const today = localDate(now(), timeZone);
+      return (await loadOrders()).flatMap((order) => {
+        const reasons = followUpReasons(order, today, timeZone, thresholds);
+        return reasons.length > 0 ? [{ merchantOrderNumber: order.merchantOrderNumber, reasons }] : [];
+      });
     },
 
     /**
@@ -104,8 +135,7 @@ export function createCore({
       const { draft } = await qa.answer({
         question,
         now: at.toISOString(),
-        // en-CA formats a date as YYYY-MM-DD.
-        today: at.toLocaleDateString("en-CA", { timeZone }),
+        today: localDate(at, timeZone),
         timeZone,
         tools: readOnlyTools(loadOrders),
       });

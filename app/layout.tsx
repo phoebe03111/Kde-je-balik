@@ -10,7 +10,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      {/* Browser extensions add classes to <body> before React loads; ignore those attributes only. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
