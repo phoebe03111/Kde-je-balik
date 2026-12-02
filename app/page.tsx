@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { isOpen, summarise, type Order, type OrderSummary, type Source } from "../src/core/index";
-import { demoCore } from "../lib/demo-core";
+import { orderAnchor } from "../lib/ask-result";
+import { canAsk, DEMO_NOW, demoCore } from "../lib/demo-core";
 import { formatDate, formatDateTime } from "../lib/format";
+import { AskBox } from "./ask-box";
 import { CollectedTick } from "./collected-tick";
 
 // Collected ticks change the data, so the page is rendered per request.
@@ -89,8 +91,10 @@ export default async function Page() {
     <main className="page">
       <header className="masthead">
         <h1>Parcels</h1>
-        <p className="muted">Tracking {rows.length} orders. Demo mode with invented emails.</p>
+        <p className="muted">Tracking {rows.length} orders. Demo mode with invented emails, as of {formatDateTime(DEMO_NOW.toISOString())}.</p>
       </header>
+
+      <AskBox enabled={canAsk()} />
 
       <section aria-label="Summary" className="stats">
         {stats.map((s) => (
@@ -131,7 +135,7 @@ function OrderCard({ row }: { row: Row }) {
     .join(", ");
 
   return (
-    <article className="card order">
+    <article id={orderAnchor(order.merchantOrderNumber)} className="card order">
       <div className="order-main">
         <div className="order-what">
           <h3>{order.merchantName}</h3>

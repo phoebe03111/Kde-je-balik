@@ -91,3 +91,10 @@ Rules:
 - Fix: the projection fills a missing `nameEnglish` with the name as written. Rejected: re-ingesting on every schema change (costs a model call per email in Personal mode) and versioning facts (not needed for one optional field).
 - Verified by: `test/collected.test.ts` "shows an Item's name as written when its fact has no English name"; it fails without the fallback.
 - Learned: stored facts are older than the code that reads them, so a new extraction field needs a default where facts are read.
+
+## 2026-12-02 · ticket 07 · the Q&A agent looped on an Order with two Parcels
+- Symptom: on the Demo-mode page, "Where is my hair mask?" answered correctly once, then failed the next time with `QaFailedError: No answer after 8 turns`. A probe of 4 live runs of the same question: 1 failed, and the successful ones took up to 6 tool calls, most of them `get_order` on the same Order again and again.
+- Cause: the hair mask's Order has two Parcels, and tracked data does not record which Parcel holds which Item. The agent kept calling `get_order` on the same Order, apparently looking for that link, until it ran out of turns. The eval's recorded runs had all stopped in time, so neither the eval nor the replayed tests showed it.
+- Fix: the system prompt now says tool results do not change between calls, and that an Order's Items are not assigned to its Parcels, so give each Parcel's status instead. The adapter also offers no tools on the last turn (`tool_choice: none`), so a long run ends in an answer, not an error. Rejected: raising the turn limit, which only makes the loop more expensive.
+- Verified by: the same probe, 6 of 6 answered (mostly one `list_orders` call); input tokens fell from about 22k to about 5k a question. Q&A eval still 100% in every category, 300k → 230k input tokens (`evals/runs/2026-12-02T1413-claude-sonnet-5-5-qa.json`).
+- Learned: a 100% eval on single runs can hide a loop that only happens on some runs; asking the same question several times found it.

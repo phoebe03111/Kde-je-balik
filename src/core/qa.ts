@@ -168,7 +168,7 @@ function toolView(order: Order, withTimeline: boolean) {
 /** The read-only tools over tracked Orders. There are no write tools. */
 export function readOnlyTools(loadOrders: () => Promise<Order[]>): QaTool[] {
   const listInput = z.object({
-    which: z.enum(["open", "all"]).describe("open: Orders not yet fully Delivered. all: every tracked Order."),
+    which: z.enum(["open", "all"]).describe("open: Orders not yet Collected or fully Delivered. all: every tracked Order."),
   });
   const getInput = z.object({
     merchantOrderNumber: z.string().describe("The merchant order number, exactly as list_orders returns it."),
