@@ -1,0 +1,77 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Extraction, MailMessage, ParcelStatus } from "../src/core/index.js";
+
+const corpusDir = join(dirname(fileURLToPath(import.meta.url)), "corpus");
+
+export type Lang = "cs" | "en" | "sk";
+
+/** A carrier name check passes when the extracted name contains any of these. */
+export type CarrierExpectation = string | string[];
+
+/** The fields an email is labelled with. Fields left out are not checked. */
+export type ExpectedExtraction = Partial<Omit<Extraction, "carrier">> & {
+  carrier?: CarrierExpectation | null;
+};
+
+export interface CorpusEmail extends MailMessage {
+  lang: Lang;
+  /** Extra eval categories this email's checks count toward. */
+  tags: string[];
+  note: string;
+  expect: ExpectedExtraction;
+  /** Strings from this email that must appear nowhere in the stored facts. */
+  mustNotStore: string[];
+}
+
+export interface ExpectedParcel {
+  trackingNumber: string;
+  carrier?: CarrierExpectation;
+  status?: ParcelStatus;
+  pickupDeadline?: string;
+  events?: ParcelStatus[];
+}
+
+export interface ExpectedOrder {
+  merchantOrderNumber: string;
+  tags: string[];
+  merchantDeliveredEvents?: number;
+  parcels: ExpectedParcel[];
+  /**
+   * Why the core cannot reach this outcome even from a perfect extraction.
+   * Its failed checks still count in a live run; `--oracle` reports them separately.
+   */
+  knownGap?: string;
+}
+
+export interface ExpectedMailbox {
+  orders: ExpectedOrder[];
+  absentOrders: { merchantOrderNumber: string; category: string }[];
+}
+
+export interface Corpus {
+  emails: CorpusEmail[];
+  mailbox: ExpectedMailbox;
+}
+
+export function loadCorpus(): Corpus {
+  const emails = readdirSync(corpusDir)
+    .filter((name) => name.endsWith(".json") && name !== "expected-mailbox.json")
+    .sort()
+    .flatMap((name) => (JSON.parse(readFileSync(join(corpusDir, name), "utf8")) as { emails: CorpusEmail[] }).emails);
+
+  const ids = new Set<string>();
+  for (const email of emails) {
+    if (ids.has(email.id)) throw new Error(`Duplicate corpus email id "${email.id}"`);
+    ids.add(email.id);
+  }
+
+  const mailbox = JSON.parse(readFileSync(join(corpusDir, "expected-mailbox.json"), "utf8")) as ExpectedMailbox;
+  return { emails, mailbox };
+}
+
+/** Only what the mail source would hand to the core: no labels. */
+export function toMailMessage({ id, from, subject, receivedAt, body }: CorpusEmail): MailMessage {
+  return { id, from, subject, receivedAt, body };
+}

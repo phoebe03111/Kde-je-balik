@@ -1,0 +1,114 @@
+{
+  "chain": "Nordic Trail Gear, an English-language merchant shipping with DHL to a Packstation",
+  "description": "English chain. Estimated delivery and pickup deadline are written as English dates with no year. The Packstation PIN appears in two emails.",
+  "emails": [
+    {
+      "id": "d-confirmation",
+      "lang": "en",
+      "tags": [],
+      "note": "English confirmation.",
+      "from": "orders@nordictrailgear.example",
+      "subject": "Thanks for your order NTG-77120",
+      "receivedAt": "2026-11-10T18:22:00+01:00",
+      "body": "Hi,\n\nThanks for shopping with Nordic Trail Gear! We've received your order NTG-77120, placed on November 10, 2026.\n\nOrder summary\nMerino Base Layer Crew, size M  x1  EUR 79.00\nTrail Socks 3-pack  x1  EUR 24.00\n\nShipping: DHL Parcel to Packstation\nTotal: EUR 108.90\n\nWe'll email you as soon as your order ships.\n\nNordic Trail Gear",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Nordic Trail Gear",
+        "merchantOrderNumber": "NTG-77120",
+        "orderedAt": "2026-11-10",
+        "items": [
+          { "name": "Merino Base Layer Crew, size M", "quantity": 1 },
+          { "name": "Trail Socks 3-pack", "quantity": 1 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "d-handoff",
+      "lang": "en",
+      "tags": [],
+      "note": "Handoff with a tracking number written in groups.",
+      "from": "orders@nordictrailgear.example",
+      "subject": "Your order NTG-77120 has shipped",
+      "receivedAt": "2026-11-12T09:00:00+01:00",
+      "body": "Good news!\n\nYour order NTG-77120 is on its way.\n\nCarrier: DHL\nTracking number: JJD 0003 9001 2345 678\n\nNordic Trail Gear",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "NTG-77120",
+        "carrier": "DHL",
+        "trackingNumber": "JJD000390012345678",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "d-dhl-in-transit",
+      "lang": "en",
+      "tags": [],
+      "note": "English carrier in transit; expected delivery has no year.",
+      "from": "noreply@dhl.example",
+      "subject": "Your DHL shipment is on its way",
+      "receivedAt": "2026-11-13T05:10:00+01:00",
+      "body": "Hello,\n\nyour shipment JJD000390012345678 from Nordic Trail Gear arrived in the destination country on November 13 at 04:52.\n\nExpected delivery: Monday, November 16\n\nDHL",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "DHL",
+        "trackingNumber": "JJD000390012345678",
+        "parcelStatus": "In transit",
+        "eventAt": "2026-11-13T04:52:00+01:00",
+        "estimatedDelivery": "2026-11-16"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "d-dhl-ready",
+      "lang": "en",
+      "tags": [],
+      "note": "Ready at a Packstation with a PIN that must not be stored.",
+      "from": "noreply@dhl.example",
+      "subject": "Your parcel is ready for collection",
+      "receivedAt": "2026-11-16T14:20:00+01:00",
+      "body": "Hello,\n\nyour parcel JJD000390012345678 from Nordic Trail Gear was placed in Packstation 118 (Praha 5, Radlická 117) on November 16 at 14:11 and is ready for collection.\n\nYour pickup PIN: 664028\n\nYou can collect it until November 23. After that it will be returned to the sender.\n\nDHL",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "DHL",
+        "trackingNumber": "JJD000390012345678",
+        "parcelStatus": "Ready for pickup",
+        "eventAt": "2026-11-16T14:11:00+01:00",
+        "pickupDeadline": "2026-11-23"
+      },
+      "mustNotStore": ["664028"]
+    },
+    {
+      "id": "d-dhl-ready-reminder",
+      "lang": "en",
+      "tags": [],
+      "note": "Reminder that repeats the PIN.",
+      "from": "noreply@dhl.example",
+      "subject": "Reminder: your parcel is waiting for you",
+      "receivedAt": "2026-11-21T09:00:00+01:00",
+      "body": "Hello,\n\na reminder that your parcel JJD000390012345678 is still waiting in Packstation 118 (Praha 5, Radlická 117).\n\nPIN: 664028\nCollect by: November 23\n\nDHL",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "DHL",
+        "trackingNumber": "JJD000390012345678",
+        "parcelStatus": "Ready for pickup",
+        "pickupDeadline": "2026-11-23"
+      },
+      "mustNotStore": ["664028"]
+    },
+    {
+      "id": "d-review-request",
+      "lang": "en",
+      "tags": [],
+      "note": "English third-party review request naming the merchant.",
+      "from": "invites@reviewnest.example",
+      "subject": "How was your order from Nordic Trail Gear?",
+      "receivedAt": "2026-11-24T10:00:00+01:00",
+      "body": "Hi there,\n\nNordic Trail Gear would love to hear about your recent order NTG-77120. Leave a review and help other shoppers.\n\nWrite a review: https://reviewnest.example/r/ntg/58c2\n\nReviewNest",
+      "expect": { "kind": "other" },
+      "mustNotStore": []
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "chain": "Vlasová dílna, one Zásilkovna Parcel to a pickup point",
+  "description": "Modelled on the structure of one real order chain (no real content). The Handoff email does not name the carrier; the tracking number is compact in the Handoff, spaced in carrier emails and without its leading letter in the carrier's tracking link. The pickup deadline has no year. The merchant says 'delivered' an hour after the carrier says 'ready for pickup', and no 'collected' email follows. Surrounded by noise that names the merchant.",
+  "emails": [
+    {
+      "id": "a-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation; the carrier appears only in the shipping-method line.",
+      "from": "objednavky@vlasovadilna.example",
+      "subject": "Potvrzení objednávky č. VD-58214",
+      "receivedAt": "2026-11-18T20:14:00+01:00",
+      "body": "Dobrý den,\n\nděkujeme za Vaši objednávku č. VD-58214 ze dne 18. 11. 2026. Jakmile zboží připravíme, předáme ho dopravci.\n\nShrnutí objednávky\n- Kondicionér s keratinem 300 ml, 1 ks, 329 Kč\n- Olej na konečky vlasů Arganie 50 ml, 2 ks, 438 Kč\n\nZpůsob dopravy: Zásilkovna – výdejní místo Praha 7, Dělnická 1452/12\nDoprava: 79 Kč\nPlatba: kartou online (zaplaceno)\nCelkem k úhradě: 846 Kč\n\nS pozdravem\ntým Vlasová dílna",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Vlasová dílna",
+        "merchantOrderNumber": "VD-58214",
+        "orderedAt": "2026-11-18",
+        "items": [
+          { "name": "Kondicionér s keratinem 300 ml", "quantity": 1 },
+          { "name": "Olej na konečky vlasů Arganie 50 ml", "quantity": 2 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "a-tax-document",
+      "lang": "cs",
+      "tags": [],
+      "note": "Tax document with a PDF attachment; the attachment is ignored and the email changes nothing.",
+      "from": "fakturace@vlasovadilna.example",
+      "subject": "Daňový doklad k objednávce VD-58214",
+      "receivedAt": "2026-11-19T15:03:00+01:00",
+      "body": "Dobrý den,\n\nv příloze Vám zasíláme daňový doklad k objednávce VD-58214.\n\n[Příloha: faktura_VD-58214.pdf]\n\nS pozdravem\nfakturace Vlasová dílna",
+      "expect": { "kind": "other" },
+      "mustNotStore": []
+    },
+    {
+      "id": "a-handoff",
+      "lang": "cs",
+      "tags": [],
+      "note": "Handoff: names the order and a compact tracking number, but not the carrier.",
+      "from": "objednavky@vlasovadilna.example",
+      "subject": "Vaše objednávka VD-58214 byla odeslána",
+      "receivedAt": "2026-11-19T15:02:00+01:00",
+      "body": "Dobrý den,\n\nVaši objednávku VD-58214 jsme dnes zabalili a předali dopravci.\n\nČíslo zásilky: Z3058147762\n\nStav objednávky můžete sledovat ve svém účtu: https://www.vlasovadilna.example/ucet/objednavky/VD-58214\n\nDěkujeme, že nakupujete u nás.\ntým Vlasová dílna",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "VD-58214",
+        "trackingNumber": "Z3058147762",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "a-zasilkovna-in-transit",
+      "lang": "cs",
+      "tags": [],
+      "note": "Carrier email: spaced tracking number, tracking link without the leading letter, estimated delivery with no year.",
+      "from": "info@zasilkovna.example",
+      "subject": "Zásilka Z 305 8147 762 je na cestě",
+      "receivedAt": "2026-11-20T08:31:00+01:00",
+      "body": "Dobrý den,\n\nzásilka Z 305 8147 762 od odesílatele Vlasová dílna je na cestě na Vaše výdejní místo.\n\nPředpokládané doručení na výdejní místo: 21. 11.\n\nSledovat zásilku: https://tracking.zasilkovna.example/3058147762\n\nO doručení Vás budeme informovat e-mailem.\nVaše Zásilkovna",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "Zásilkovna",
+        "trackingNumber": "Z3058147762",
+        "parcelStatus": "In transit",
+        "estimatedDelivery": "2026-11-21"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "a-zasilkovna-ready",
+      "lang": "cs",
+      "tags": [],
+      "note": "Ready for pickup: pickup password in the real phrasing, full pickup-point address and hours, deadline as day and Czech month name with no year.",
+      "from": "info@zasilkovna.example",
+      "subject": "Zásilka Z 305 8147 762 čeká na výdejním místě",
+      "receivedAt": "2026-11-23T10:05:00+01:00",
+      "body": "Dobrý den,\n\nzásilka Z 305 8147 762 od odesílatele Vlasová dílna byla 23. 11. v 10:02 uložena na výdejním místě a je připravena k vyzvednutí.\n\nVýdejní místo:\nPapírnictví U Mostu\nDělnická 1452/12, 170 00 Praha 7\nOtevírací doba: Po–Pá 8:00–19:00, So 9:00–12:00\n\nHeslo pro vydání zásilky je 4417.\n\nZásilku si prosím vyzvedněte nejpozději do 30. listopadu. Poté ji vrátíme odesílateli.\n\nVaše Zásilkovna",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "Zásilkovna",
+        "trackingNumber": "Z3058147762",
+        "parcelStatus": "Ready for pickup",
+        "eventAt": "2026-11-23T10:02:00+01:00",
+        "pickupDeadline": "2026-11-30"
+      },
+      "mustNotStore": ["4417"]
+    },
+    {
+      "id": "a-merchant-delivered",
+      "lang": "cs",
+      "tags": ["out-of-order"],
+      "note": "Merchant 'delivered' email an hour after the carrier's ready-for-pickup email; must not set Delivered.",
+      "from": "objednavky@vlasovadilna.example",
+      "subject": "Objednávka VD-58214 byla doručena",
+      "receivedAt": "2026-11-23T11:07:00+01:00",
+      "body": "Dobrý den,\n\nVaše objednávka VD-58214 byla doručena. Děkujeme za nákup!\n\nPokud budete spokojeni, budeme rádi za Vaše hodnocení.\n\ntým Vlasová dílna",
+      "expect": {
+        "kind": "merchant_delivered",
+        "merchantOrderNumber": "VD-58214"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "a-review-request",
+      "lang": "cs",
+      "tags": [],
+      "note": "Third-party review request that names the merchant and the order number.",
+      "from": "dotaznik@overenozakazniky.example",
+      "subject": "Jak jste byli spokojeni s nákupem ve Vlasové dílně?",
+      "receivedAt": "2026-11-25T09:00:00+01:00",
+      "body": "Dobrý den,\n\nnedávno jste nakoupili v e-shopu Vlasová dílna (objednávka VD-58214). Pomozte ostatním zákazníkům a ohodnoťte svůj nákup. Zabere to jen minutu.\n\nOhodnotit nákup: https://overenozakazniky.example/dotaznik/a91f\n\nOvěřeno zákazníky",
+      "expect": { "kind": "other" },
+      "mustNotStore": []
+    },
+    {
+      "id": "a-newsletter",
+      "lang": "cs",
+      "tags": [],
+      "note": "Merchant newsletter.",
+      "from": "novinky@vlasovadilna.example",
+      "subject": "Black Friday: −30 % na celý sortiment",
+      "receivedAt": "2026-11-26T07:30:00+01:00",
+      "body": "Black Friday je tady!\n\nJen do neděle máte slevu 30 % na celý sortiment Vlasové dílny. Kondicionéry, oleje i masky za nejlepší ceny roku.\n\nNakupovat: https://www.vlasovadilna.example/black-friday\n\nOdhlásit odběr: https://www.vlasovadilna.example/odhlasit",
+      "expect": { "kind": "other" },
+      "mustNotStore": []
+    },
+    {
+      "id": "a-club-welcome",
+      "lang": "cs",
+      "tags": [],
+      "note": "Loyalty-club welcome email.",
+      "from": "klub@vlasovadilna.example",
+      "subject": "Vítejte v Klubu Vlasové dílny",
+      "receivedAt": "2026-11-18T20:20:00+01:00",
+      "body": "Dobrý den,\n\nvítejte v Klubu Vlasové dílny! Za každou objednávku Vám nově připíšeme body, které můžete uplatnit jako slevu.\n\nAktuální stav bodů: 85\n\nVáš tým Vlasové dílny",
+      "expect": { "kind": "other" },
+      "mustNotStore": []
+    },
+    {
+      "id": "a-upsell-other-shop",
+      "lang": "cs",
+      "tags": [],
+      "note": "Upsell from a different merchant's shop that mentions this merchant.",
+      "from": "nabidky@kosmetickyraj.example",
+      "subject": "Zákazníci Vlasové dílny si oblíbili i tohle",
+      "receivedAt": "2026-11-27T12:00:00+01:00",
+      "body": "Dobrý den,\n\nzákazníci, kteří nakupují ve Vlasové dílně, si u nás nejčastěji vybírají tyto produkty:\n\n- Hřeben z bukového dřeva, 149 Kč\n- Hedvábný povlak na polštář, 590 Kč\n\nS kódem RAJ10 máte slevu 10 %.\n\nKosmetický ráj",
+      "expect": { "kind": "other" },
+      "mustNotStore": []
+    }
+  ]
+}

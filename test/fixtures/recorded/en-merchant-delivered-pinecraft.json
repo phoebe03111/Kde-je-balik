@@ -8,7 +8,7 @@
   "carrier": null,
   "trackingNumber": null,
   "parcelStatus": null,
-  "eventAt": "2026-11-23T12:00:00+00:00",
+  "eventAt": null,
   "estimatedDelivery": null,
   "pickupDeadline": null
 }

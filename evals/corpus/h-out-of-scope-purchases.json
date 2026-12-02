@@ -1,0 +1,66 @@
+{
+  "chain": "Purchases that are not tracked: groceries, food delivery, digital goods",
+  "description": "Each is a real order confirmation, but not of physical goods to wait for. None may become an Order.",
+  "emails": [
+    {
+      "id": "h-grocery-cs",
+      "lang": "cs",
+      "tags": [],
+      "note": "Grocery delivery confirmation.",
+      "from": "objednavky@kosikcerstve.example",
+      "subject": "Objednávka KC-889104 potvrzena",
+      "receivedAt": "2026-11-21T19:02:00+01:00",
+      "body": "Dobrý den,\n\nVaše objednávka KC-889104 je potvrzená. Doručíme ji zítra mezi 17:00 a 19:00.\n\nMléko polotučné 1 l – 2 ks\nRohlík tukový – 6 ks\nJablka Gala 1 kg – 1 ks\nPrací gel 1,5 l – 1 ks\n\nCelkem: 412 Kč\n\nKošík Čerstvě",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "groceries_or_food"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "h-grocery-en",
+      "lang": "en",
+      "tags": [],
+      "note": "English grocery delivery confirmation.",
+      "from": "hello@freshcart.example",
+      "subject": "Your FreshCart order FC-30219 is confirmed",
+      "receivedAt": "2026-11-14T08:15:00+01:00",
+      "body": "Hi!\n\nYour grocery order FC-30219 is confirmed for delivery tomorrow, 10:00–12:00.\n\nBananas 1 kg\nGreek yogurt 4-pack\nSourdough loaf\nOat milk 1 l x2\n\nTotal: CZK 356\n\nFreshCart",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "groceries_or_food"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "h-food-delivery",
+      "lang": "cs",
+      "tags": [],
+      "note": "Restaurant food delivery order confirmation.",
+      "from": "objednavky@jidlohned.example",
+      "subject": "Objednávka přijata – Pho Saigon",
+      "receivedAt": "2026-11-19T18:40:00+01:00",
+      "body": "Ahoj,\n\ntvoje objednávka JH-5512093 z restaurace Pho Saigon byla přijata.\n\n1× Pho bo\n1× Závitky nem (4 ks)\n\nOdhadovaný čas doručení: 19:15–19:30\n\nJídlo Hned",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "groceries_or_food"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "h-concert-tickets",
+      "lang": "cs",
+      "tags": [],
+      "note": "Concert ticket purchase delivered as PDF tickets.",
+      "from": "prodej@vstupenkypraha.example",
+      "subject": "Vaše vstupenky – objednávka VP-702188",
+      "receivedAt": "2026-11-11T12:30:00+01:00",
+      "body": "Dobrý den,\n\nděkujeme za nákup. Objednávka VP-702188:\n\n2× Vstupenka – Koncert Podzimní jazz, Lucerna, 12. 12. 2026, sektor B\n\nVstupenky najdete v příloze jako PDF. Na koncert je stačí ukázat v telefonu.\n\n[Příloha: vstupenky_VP-702188.pdf]\n\nVstupenky Praha",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "services_or_digital"
+      },
+      "mustNotStore": []
+    }
+  ]
+}

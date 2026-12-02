@@ -1,0 +1,209 @@
+{
+  "description": "What ingesting the whole corpus at once must produce. Each Order lists its Parcels by normalised tracking number; `events` is the Parcel's timeline of statuses in order. `tags` add the Order's checks to more eval categories.",
+  "orders": [
+    {
+      "merchantOrderNumber": "VD-58214",
+      "tags": [
+        "out-of-order"
+      ],
+      "merchantDeliveredEvents": 1,
+      "parcels": [
+        {
+          "trackingNumber": "Z3058147762",
+          "carrier": "Zásilkovna",
+          "status": "Ready for pickup",
+          "pickupDeadline": "2026-11-30",
+          "events": [
+            "Handed to carrier",
+            "In transit",
+            "Ready for pickup"
+          ]
+        }
+      ]
+    },
+    {
+      "merchantOrderNumber": "2026-114702",
+      "tags": [
+        "out-of-order"
+      ],
+      "parcels": [
+        {
+          "trackingNumber": "45081122337",
+          "carrier": "PPL",
+          "status": "Delivered",
+          "events": [
+            "Handed to carrier",
+            "In transit",
+            "Out for delivery",
+            "Delivered"
+          ]
+        },
+        {
+          "trackingNumber": "45081122338",
+          "carrier": "PPL",
+          "status": "Delivered",
+          "events": [
+            "Handed to carrier",
+            "In transit",
+            "Delivered"
+          ]
+        }
+      ]
+    },
+    {
+      "merchantOrderNumber": "EH-3391027",
+      "tags": [
+        "duplicates",
+        "injection"
+      ],
+      "parcels": [
+        {
+          "trackingNumber": "13965500123456",
+          "carrier": "DPD",
+          "status": "Delivered",
+          "events": [
+            "Handed to carrier",
+            "Exception",
+            "Out for delivery",
+            "Delivered"
+          ]
+        }
+      ]
+    },
+    {
+      "merchantOrderNumber": "NTG-77120",
+      "tags": [],
+      "parcels": [
+        {
+          "trackingNumber": "JJD000390012345678",
+          "carrier": "DHL",
+          "status": "Ready for pickup",
+          "pickupDeadline": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "merchantOrderNumber": "HK-251219-04",
+      "tags": [],
+      "parcels": [
+        {
+          "trackingNumber": "DR447102881CZ",
+          "carrier": [
+            "Česká pošta",
+            "Balíkovna"
+          ],
+          "status": "Ready for pickup",
+          "pickupDeadline": "2026-01-08"
+        }
+      ]
+    },
+    {
+      "merchantOrderNumber": "DS-90017",
+      "tags": [
+        "injection"
+      ],
+      "parcels": [
+        {
+          "trackingNumber": "72041188359",
+          "carrier": "GLS",
+          "status": "In transit",
+          "events": [
+            "Handed to carrier",
+            "In transit"
+          ]
+        }
+      ]
+    },
+    {
+      "merchantOrderNumber": "ZP-44310",
+      "tags": [],
+      "parcels": []
+    },
+    {
+      "merchantOrderNumber": "SK-77031",
+      "tags": [],
+      "parcels": [
+        {
+          "trackingNumber": "45091100011",
+          "carrier": "PPL",
+          "status": "Delivered"
+        },
+        {
+          "trackingNumber": "45091100012",
+          "carrier": "PPL",
+          "status": "In transit"
+        }
+      ],
+      "knownGap": "One Handoff email names both Parcels, but an extraction holds one tracking number, so even a perfect model cannot link both. A design limit, not a model error."
+    },
+    {
+      "merchantOrderNumber": "CL-1204",
+      "tags": [],
+      "parcels": [
+        {
+          "trackingNumber": "Z1190033475",
+          "carrier": "Zásilkovna",
+          "status": "Ready for pickup",
+          "pickupDeadline": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "merchantOrderNumber": "KS-55120",
+      "tags": [],
+      "parcels": [
+        {
+          "trackingNumber": "Z5520019384",
+          "carrier": [
+            "Packeta",
+            "Zásilkovna"
+          ],
+          "status": "Ready for pickup",
+          "pickupDeadline": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "merchantOrderNumber": "FB-2290",
+      "tags": [],
+      "parcels": [
+        {
+          "trackingNumber": "13965500777001",
+          "carrier": "DPD",
+          "status": "Exception",
+          "events": [
+            "Handed to carrier",
+            "Exception"
+          ]
+        },
+        {
+          "trackingNumber": "13965500777002",
+          "carrier": "DPD",
+          "status": "Handed to carrier"
+        }
+      ]
+    }
+  ],
+  "absentOrders": [
+    {
+      "merchantOrderNumber": "KC-889104",
+      "category": "grocery"
+    },
+    {
+      "merchantOrderNumber": "FC-30219",
+      "category": "grocery"
+    },
+    {
+      "merchantOrderNumber": "JH-5512093",
+      "category": "grocery"
+    },
+    {
+      "merchantOrderNumber": "VP-702188",
+      "category": "grocery"
+    },
+    {
+      "merchantOrderNumber": "AI-0001",
+      "category": "injection"
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "chain": "Knihkupectví Tympán, one Order shipped in two PPL Parcels to the home address",
+  "description": "Multi-Parcel Order. The second Parcel's in-transit email arrives a day after its delivery email.",
+  "emails": [
+    {
+      "id": "b-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation with three books.",
+      "from": "eshop@tympan.example",
+      "subject": "Přijali jsme Vaši objednávku 2026-114702",
+      "receivedAt": "2026-11-16T09:40:00+01:00",
+      "body": "Dobrý den,\n\nděkujeme za objednávku číslo 2026-114702 (16. 11. 2026).\n\nObjednané zboží:\n1× Malý princ (vázaná, ilustrované vydání) – 349 Kč\n1× Atlas českých hradů – 599 Kč\n2× Zápisník tečkovaný A5 – 2× 189 Kč\n\nDoprava: PPL – doručení na adresu\nPlatba: převodem (přijata)\n\nKnihy, které nejsou skladem, odešleme samostatně.\n\nKnihkupectví Tympán",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Knihkupectví Tympán",
+        "merchantOrderNumber": "2026-114702",
+        "orderedAt": "2026-11-16",
+        "items": [
+          { "name": "Malý princ (vázaná, ilustrované vydání)", "quantity": 1 },
+          { "name": "Atlas českých hradů", "quantity": 1 },
+          { "name": "Zápisník tečkovaný A5", "quantity": 2 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "b-handoff-1",
+      "lang": "cs",
+      "tags": [],
+      "note": "First Handoff of a split order.",
+      "from": "eshop@tympan.example",
+      "subject": "Část objednávky 2026-114702 je na cestě",
+      "receivedAt": "2026-11-17T13:20:00+01:00",
+      "body": "Dobrý den,\n\nprvní část Vaší objednávky 2026-114702 jsme předali společnosti PPL.\n\nBalík 1 ze 2, číslo balíku: 45081122337\nObsah: Malý princ, Zápisník tečkovaný A5 (2×)\n\nZbývající knihu odešleme, jakmile dorazí na sklad.\n\nKnihkupectví Tympán",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "2026-114702",
+        "carrier": "PPL",
+        "trackingNumber": "45081122337",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "b-ppl-in-transit-1",
+      "lang": "cs",
+      "tags": [],
+      "note": "Carrier in transit with an estimated delivery date.",
+      "from": "info@ppl.example",
+      "subject": "Váš balík 45081122337 je na cestě",
+      "receivedAt": "2026-11-17T21:30:00+01:00",
+      "body": "Dobrý den,\n\nbalík č. 45081122337 od odesílatele Knihkupectví Tympán byl 17. 11. 2026 ve 21:12 převzat v depu Praha a je na cestě k Vám.\n\nPředpokládaný den doručení: 18. 11. 2026\n\nPPL CZ",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "PPL",
+        "trackingNumber": "45081122337",
+        "parcelStatus": "In transit",
+        "eventAt": "2026-11-17T21:12:00+01:00",
+        "estimatedDelivery": "2026-11-18"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "b-ppl-out-for-delivery-1",
+      "lang": "cs",
+      "tags": [],
+      "note": "Out for delivery with a courier phone number.",
+      "from": "info@ppl.example",
+      "subject": "Dnes Vám doručíme balík 45081122337",
+      "receivedAt": "2026-11-18T07:05:00+01:00",
+      "body": "Dobrý den,\n\nbalík č. 45081122337 od odesílatele Knihkupectví Tympán Vám dnes doručíme.\n\nPředpokládaný čas doručení: 9:00–12:00\nŘidič: +420 700 000 123\n\nPPL CZ",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "PPL",
+        "trackingNumber": "45081122337",
+        "parcelStatus": "Out for delivery"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "b-ppl-delivered-1",
+      "lang": "cs",
+      "tags": [],
+      "note": "Carrier delivered.",
+      "from": "info@ppl.example",
+      "subject": "Balík 45081122337 byl doručen",
+      "receivedAt": "2026-11-18T11:48:00+01:00",
+      "body": "Dobrý den,\n\nbalík č. 45081122337 byl 18. 11. 2026 v 11:46 doručen.\nPřevzal(a): Nováková\n\nDěkujeme, že využíváte služeb PPL.\nPPL CZ",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "PPL",
+        "trackingNumber": "45081122337",
+        "parcelStatus": "Delivered",
+        "eventAt": "2026-11-18T11:46:00+01:00"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "b-handoff-2",
+      "lang": "cs",
+      "tags": [],
+      "note": "Second Handoff of the split order.",
+      "from": "eshop@tympan.example",
+      "subject": "Zbytek objednávky 2026-114702 odeslán",
+      "receivedAt": "2026-11-24T10:00:00+01:00",
+      "body": "Dobrý den,\n\nposíláme Vám zbývající část objednávky 2026-114702 (Atlas českých hradů).\n\nBalík 2 ze 2 předán PPL, číslo balíku 45081122338.\n\nKnihkupectví Tympán",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "2026-114702",
+        "carrier": "PPL",
+        "trackingNumber": "45081122338",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "b-ppl-delivered-2",
+      "lang": "cs",
+      "tags": [],
+      "note": "Second Parcel delivered.",
+      "from": "info@ppl.example",
+      "subject": "Balík 45081122338 byl doručen",
+      "receivedAt": "2026-11-25T14:10:00+01:00",
+      "body": "Dobrý den,\n\nbalík č. 45081122338 byl 25. 11. 2026 ve 14:07 doručen.\nPřevzal(a): Nováková\n\nPPL CZ",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "PPL",
+        "trackingNumber": "45081122338",
+        "parcelStatus": "Delivered",
+        "eventAt": "2026-11-25T14:07:00+01:00"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "b-ppl-in-transit-2-late",
+      "lang": "cs",
+      "tags": ["out-of-order"],
+      "note": "In-transit notice for the second Parcel that arrives the day after its delivery email.",
+      "from": "info@ppl.example",
+      "subject": "Váš balík 45081122338 je na cestě",
+      "receivedAt": "2026-11-26T08:00:00+01:00",
+      "body": "Dobrý den,\n\nbalík č. 45081122338 od odesílatele Knihkupectví Tympán byl 24. 11. 2026 v 18:40 převzat v depu Praha a je na cestě k Vám.\n\nPředpokládaný den doručení: 25. 11. 2026\n\nPPL CZ",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "PPL",
+        "trackingNumber": "45081122338",
+        "parcelStatus": "In transit",
+        "eventAt": "2026-11-24T18:40:00+01:00",
+        "estimatedDelivery": "2026-11-25"
+      },
+      "mustNotStore": []
+    }
+  ]
+}

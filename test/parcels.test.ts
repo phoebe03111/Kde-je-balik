@@ -68,7 +68,8 @@ describe("ingest: Handoff emails link Parcels to Orders", () => {
         events: [
           {
             status: "Handed to carrier",
-            at: "2026-11-19T14:30:00+01:00",
+            // The email gives no time of day, so the Event is dated when the email arrived.
+            at: "2026-11-19T14:32:00+01:00",
             source: { messageId: "cz-handoff-kosmetika-lipa-1" },
           },
         ],

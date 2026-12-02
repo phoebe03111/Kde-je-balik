@@ -3,7 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ExtractionSchema, type Extraction } from "../core/extraction.js";
 import type { LlmClient, MailMessage } from "../core/types.js";
 
-const MODEL = "claude-opus-5-5";
+export const DEFAULT_MODEL = "claude-sonnet-5-5";
 
 const SYSTEM_PROMPT = `You extract structured facts from one email for a parcel-tracking app.
 The person shops from Czech and international merchants; emails may be in Czech or English.
@@ -23,13 +23,24 @@ For a handoff email, set parcelStatus to "Handed to carrier". For a carrier emai
 eventAt is when the reported thing happened according to the email, not when the email was sent, unless the email gives no other time.
 Leave a field null when the email does not state it. Leave items empty unless the email is an order confirmation.`;
 
+/** The model answered, but with no usable extraction (a refusal, or output off the schema). */
+export class ExtractionFailedError extends Error {
+  override name = "ExtractionFailedError";
+}
+
 /** Live LLM client: Claude with structured outputs. Used in evals and the app, not in deterministic tests. */
 export class AnthropicLlmClient implements LlmClient {
-  constructor(private readonly client: Anthropic = new Anthropic()) {}
+  /** Tokens used so far, and which models served the requests (a refusal fallback can change it). */
+  readonly usage = { inputTokens: 0, outputTokens: 0, servedBy: new Set<string>() };
+
+  constructor(
+    readonly model: string = DEFAULT_MODEL,
+    private readonly client: Anthropic = new Anthropic(),
+  ) {}
 
   async extract(message: MailMessage): Promise<Extraction> {
     const response = await this.client.beta.messages.parse({
-      model: MODEL,
+      model: this.model,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -43,11 +54,15 @@ export class AnthropicLlmClient implements LlmClient {
       output_config: { format: zodOutputFormat(ExtractionSchema) },
     });
 
+    this.usage.inputTokens += response.usage.input_tokens;
+    this.usage.outputTokens += response.usage.output_tokens;
+    this.usage.servedBy.add(response.model);
+
     if (response.stop_reason === "refusal") {
-      throw new Error(`Extraction refused for message "${message.id}"`);
+      throw new ExtractionFailedError(`Extraction refused for message "${message.id}"`);
     }
     if (!response.parsed_output) {
-      throw new Error(`Extraction did not match the schema for message "${message.id}"`);
+      throw new ExtractionFailedError(`Extraction did not match the schema for message "${message.id}"`);
     }
     return response.parsed_output;
   }

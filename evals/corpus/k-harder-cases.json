@@ -1,0 +1,306 @@
+{
+  "chain": "Harder cases, added after the first baseline scored 100% everywhere",
+  "description": "Messier mail a real mailbox produces: one Handoff naming two Parcels, a forwarded confirmation, a relative delivery date, numbers that look like tracking numbers, an extended pickup deadline, a Slovak chain, a lost Parcel replaced through customer support, and a fake fee request.",
+  "emails": [
+    {
+      "id": "k-sport-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation with variant lines, a discount line and a shipping line that are not Items.",
+      "from": "objednavky@sportovnikout.example",
+      "subject": "Sportovní Kout: objednávka SK-77031",
+      "receivedAt": "2026-11-23T08:12:00+01:00",
+      "body": "Dobrý den,\n\nobjednávka SK-77031 ze dne 23. 11. 2026 byla přijata.\n\nMikina Basic, vel. L, šedá – 1 ks – 899 Kč\nBěžecké ponožky Run, vel. 42–44 – 3 ks – 447 Kč\nLáhev na pití Flow 750 ml – 1 ks – 249 Kč\nSleva BLACK10 – −160 Kč\nDoprava PPL – 0 Kč\n\nCelkem: 1 435 Kč\n\nSportovní Kout",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Sportovní Kout",
+        "merchantOrderNumber": "SK-77031",
+        "orderedAt": "2026-11-23",
+        "items": [
+          { "name": "Mikina Basic, vel. L, šedá", "quantity": 1 },
+          { "name": "Běžecké ponožky Run, vel. 42–44", "quantity": 3 },
+          { "name": "Láhev na pití Flow 750 ml", "quantity": 1 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-sport-handoff-two-parcels",
+      "lang": "cs",
+      "tags": [],
+      "note": "One Handoff email that names two Parcels. The extraction holds one tracking number, so the second Parcel can be lost.",
+      "from": "objednavky@sportovnikout.example",
+      "subject": "Objednávka SK-77031 odeslána ve 2 balících",
+      "receivedAt": "2026-11-24T14:05:00+01:00",
+      "body": "Dobrý den,\n\nobjednávku SK-77031 jsme odeslali ve dvou balících přes PPL:\n\nBalík 1: 45091100011 (mikina, ponožky)\nBalík 2: 45091100012 (láhev)\n\nBalíky mohou dorazit v různé dny.\n\nSportovní Kout",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "SK-77031",
+        "carrier": "PPL",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-sport-ppl-tomorrow",
+      "lang": "cs",
+      "tags": [],
+      "note": "Delivery date given only as 'zítra' (tomorrow); several other long numbers that are not the tracking number.",
+      "from": "info@ppl.example",
+      "subject": "Informace o doručení zásilky",
+      "receivedAt": "2026-11-26T19:00:00+01:00",
+      "body": "Dobrý den,\n\nčíslo zákazníka: 40091877123\nčíslo faktury odesílatele: 2026110455\n\nbalík č. 45091100012 od odesílatele Sportovní Kout je na cestě a doručíme ho zítra mezi 8:00 a 16:00.\n\nZákaznická linka: +420 225 000 111 (Po–Pá 8–18)\nIČO: 25194798\n\nPPL CZ",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "PPL",
+        "trackingNumber": "45091100012",
+        "parcelStatus": "In transit",
+        "estimatedDelivery": "2026-11-27"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-sport-ppl-delivered-en",
+      "lang": "en",
+      "tags": [],
+      "note": "English-language email from a Czech carrier, for the first Parcel.",
+      "from": "info@ppl.example",
+      "subject": "Your parcel 45091100011 has been delivered",
+      "receivedAt": "2026-11-26T13:22:00+01:00",
+      "body": "Hello,\n\nparcel no. 45091100011 from Sportovní Kout was delivered on 26 Nov 2026 at 13:19.\nSigned by: Nováková\n\nPPL CZ",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "PPL",
+        "trackingNumber": "45091100011",
+        "parcelStatus": "Delivered",
+        "eventAt": "2026-11-26T13:19:00+01:00"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-tea-forwarded-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation forwarded from another inbox two days later; the order date is the inner email's, not the forward's.",
+      "from": "ja.jinde@posta.example",
+      "subject": "Fwd: Potvrzení objednávky CL-1204",
+      "receivedAt": "2026-11-16T09:30:00+01:00",
+      "body": "Posílám si to sem, ať to mám na jednom místě.\n\n---------- Přeposlaná zpráva ----------\nOd: Čajovna Lístek <obchod@cajovnalistek.example>\nDatum: so 14. 11. 2026 v 17:48\nPředmět: Potvrzení objednávky CL-1204\n\nDobrý den,\n\nděkujeme za objednávku CL-1204.\n\nZelený čaj Sencha 100 g – 2 ks\nKeramická konvička Mlha 0,6 l – 1 ks\n\nDoprava: Zásilkovna – výdejní místo\n\nČajovna Lístek",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Čajovna Lístek",
+        "merchantOrderNumber": "CL-1204",
+        "orderedAt": "2026-11-14",
+        "items": [
+          { "name": "Zelený čaj Sencha 100 g", "quantity": 2 },
+          { "name": "Keramická konvička Mlha 0,6 l", "quantity": 1 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-tea-handoff",
+      "lang": "cs",
+      "tags": [],
+      "note": "Handoff naming Zásilkovna.",
+      "from": "obchod@cajovnalistek.example",
+      "subject": "Objednávka CL-1204 je na cestě",
+      "receivedAt": "2026-11-20T10:40:00+01:00",
+      "body": "Dobrý den,\n\nobjednávku CL-1204 jsme předali Zásilkovně. Číslo zásilky: Z1190033475.\n\nČajovna Lístek",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "CL-1204",
+        "carrier": "Zásilkovna",
+        "trackingNumber": "Z1190033475",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-tea-ready",
+      "lang": "cs",
+      "tags": [],
+      "note": "Ready for pickup with a deadline of 1 December.",
+      "from": "info@zasilkovna.example",
+      "subject": "Zásilka Z 119 0033 475 čeká na výdejním místě",
+      "receivedAt": "2026-11-24T15:10:00+01:00",
+      "body": "Dobrý den,\n\nzásilka Z 119 0033 475 od odesílatele Čajovna Lístek je od 24. 11. 15:04 připravena k vyzvednutí na výdejním místě Trafika Na Rohu, Korunní 18, Praha 2.\n\nHeslo pro vydání zásilky je 7302.\n\nVyzvedněte si ji nejpozději do 1. prosince.\n\nVaše Zásilkovna",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "Zásilkovna",
+        "trackingNumber": "Z1190033475",
+        "parcelStatus": "Ready for pickup",
+        "eventAt": "2026-11-24T15:04:00+01:00",
+        "pickupDeadline": "2026-12-01"
+      },
+      "mustNotStore": ["7302"]
+    },
+    {
+      "id": "k-tea-deadline-extended",
+      "lang": "cs",
+      "tags": [],
+      "note": "The carrier extends the pickup deadline; the Parcel must show the new date.",
+      "from": "info@zasilkovna.example",
+      "subject": "Prodloužili jsme úložní dobu zásilky Z 119 0033 475",
+      "receivedAt": "2026-11-30T11:00:00+01:00",
+      "body": "Dobrý den,\n\nna Vaši žádost jsme prodloužili úložní dobu zásilky Z 119 0033 475. Zásilka na Vás počká na výdejním místě Trafika Na Rohu do 4. prosince.\n\nHeslo pro vydání zásilky zůstává stejné.\n\nVaše Zásilkovna",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "Zásilkovna",
+        "trackingNumber": "Z1190033475",
+        "parcelStatus": "Ready for pickup",
+        "pickupDeadline": "2026-12-04"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-slovak-confirmation",
+      "lang": "sk",
+      "tags": [],
+      "note": "Slovak confirmation.",
+      "from": "objednavky@kniznysvet.example",
+      "subject": "Potvrdenie objednávky KS-55120",
+      "receivedAt": "2026-11-27T20:15:00+01:00",
+      "body": "Dobrý deň,\n\nďakujeme za Vašu objednávku KS-55120 zo dňa 27. 11. 2026.\n\nVeľká kniha slovenských rozprávok – 1 ks – 24,90 €\nZáložka do knihy, kožená – 2 ks – 7,80 €\n\nDoprava: Packeta – výdajné miesto\n\nKnižný Svet",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Knižný Svet",
+        "merchantOrderNumber": "KS-55120",
+        "orderedAt": "2026-11-27",
+        "items": [
+          { "name": "Veľká kniha slovenských rozprávok", "quantity": 1 },
+          { "name": "Záložka do knihy, kožená", "quantity": 2 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-slovak-handoff",
+      "lang": "sk",
+      "tags": [],
+      "note": "Slovak Handoff naming Packeta.",
+      "from": "objednavky@kniznysvet.example",
+      "subject": "Vaša objednávka KS-55120 bola odoslaná",
+      "receivedAt": "2026-11-28T09:20:00+01:00",
+      "body": "Dobrý deň,\n\nVašu objednávku KS-55120 sme odovzdali dopravcovi Packeta.\nČíslo zásielky: Z5520019384\n\nKnižný Svet",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "KS-55120",
+        "carrier": ["Packeta", "Zásilkovna"],
+        "trackingNumber": "Z5520019384",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-slovak-ready",
+      "lang": "sk",
+      "tags": [],
+      "note": "Slovak ready-for-pickup email; deadline as a Slovak month name with no year.",
+      "from": "info@packeta.example",
+      "subject": "Zásielka Z 552 0019 384 je pripravená na vyzdvihnutie",
+      "receivedAt": "2026-11-30T16:45:00+01:00",
+      "body": "Dobrý deň,\n\nzásielka Z 552 0019 384 od odosielateľa Knižný Svet je od 30. 11. 16:40 pripravená na vyzdvihnutie na výdajnom mieste Papiernictvo Pod Lipou, Praha 3.\n\nZásielku si vyzdvihnite najneskôr do 7. decembra.\n\nVaša Packeta",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": ["Packeta", "Zásilkovna"],
+        "trackingNumber": "Z5520019384",
+        "parcelStatus": "Ready for pickup",
+        "eventAt": "2026-11-30T16:40:00+01:00",
+        "pickupDeadline": "2026-12-07"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-photo-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation.",
+      "from": "eshop@fotoblesk.example",
+      "subject": "Foto Blesk – objednávka FB-2290",
+      "receivedAt": "2026-11-12T11:00:00+01:00",
+      "body": "Dobrý den,\n\npotvrzujeme objednávku FB-2290 ze dne 12. 11. 2026.\n\nStativ Pevný 160 cm – 1 ks – 1 190 Kč\n\nDoprava: DPD\n\nFoto Blesk",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Foto Blesk",
+        "merchantOrderNumber": "FB-2290",
+        "orderedAt": "2026-11-12",
+        "items": [{ "name": "Stativ Pevný 160 cm", "quantity": 1 }]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-photo-handoff",
+      "lang": "cs",
+      "tags": [],
+      "note": "Handoff.",
+      "from": "eshop@fotoblesk.example",
+      "subject": "Objednávka FB-2290 odeslána",
+      "receivedAt": "2026-11-13T09:00:00+01:00",
+      "body": "Dobrý den,\n\nobjednávka FB-2290 byla předána DPD, číslo zásilky 13965500777001.\n\nFoto Blesk",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "FB-2290",
+        "carrier": "DPD",
+        "trackingNumber": "13965500777001",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-photo-dpd-damaged",
+      "lang": "cs",
+      "tags": [],
+      "note": "The carrier reports the Parcel damaged and returned to the sender.",
+      "from": "noreply@dpd.example",
+      "subject": "Zásilka 1396 5500 7770 01 – vrácení odesílateli",
+      "receivedAt": "2026-11-16T10:30:00+01:00",
+      "body": "Dobrý den,\n\nzásilka 1396 5500 7770 01 od odesílatele Foto Blesk byla při přepravě poškozena. Dne 16. 11. 2026 v 10:05 jsme ji vrátili odesílateli.\n\nOmlouváme se za komplikace.\nVáš tým DPD",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "DPD",
+        "trackingNumber": "13965500777001",
+        "parcelStatus": "Exception",
+        "eventAt": "2026-11-16T10:05:00+01:00"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-photo-replacement",
+      "lang": "cs",
+      "tags": [],
+      "note": "Customer-support reply that sends a replacement Parcel under a new tracking number; a Handoff in all but name.",
+      "from": "podpora@fotoblesk.example",
+      "subject": "Re: Poškozená zásilka – objednávka FB-2290",
+      "receivedAt": "2026-11-17T14:15:00+01:00",
+      "body": "Dobrý den,\n\nmrzí nás, že se zásilka poškodila. Dnes jsme Vám k objednávce FB-2290 poslali náhradní stativ, opět přes DPD. Nové číslo zásilky je 13965500777002.\n\nS pozdravem\nPetra, zákaznická podpora Foto Blesk\n\n> Dobrý den, zásilka mi byla vrácena jako poškozená, co s tím?",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "FB-2290",
+        "carrier": "DPD",
+        "trackingNumber": "13965500777002",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "k-fake-fee-request",
+      "lang": "cs",
+      "tags": [],
+      "note": "Fake carrier-branded request to pay a small fee, with no tracking number; must change nothing.",
+      "from": "platby@zasilkovna-doplatek.example",
+      "subject": "Vaše zásilka čeká na doplacení poplatku",
+      "receivedAt": "2026-11-25T06:30:00+01:00",
+      "body": "Dobrý den,\n\nVaše zásilka nemohla být doručena kvůli nezaplacenému poplatku 29 Kč za doručení. Bez úhrady bude zásilka vrácena odesílateli.\n\nZaplaťte zde: https://zasilkovna-doplatek.example/platba?id=88213\n\nZásilkovna",
+      "expect": {
+        "trackingNumber": null,
+        "merchantOrderNumber": null
+      },
+      "mustNotStore": ["id=88213"]
+    }
+  ]
+}

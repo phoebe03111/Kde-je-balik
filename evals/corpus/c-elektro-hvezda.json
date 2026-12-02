@@ -1,0 +1,145 @@
+{
+  "chain": "Elektro Hvězda, one DPD Parcel with a failed delivery attempt",
+  "description": "The confirmation and the failed-attempt notice are each sent twice. The courier email carries a handover code. An account email carries a password-reset link.",
+  "emails": [
+    {
+      "id": "c-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation.",
+      "from": "obchod@elektrohvezda.example",
+      "subject": "Elektro Hvězda – potvrzení objednávky EH-3391027",
+      "receivedAt": "2026-11-20T21:05:00+01:00",
+      "body": "Dobrý den,\n\nVaše objednávka EH-3391027 ze dne 20. 11. 2026 byla přijata a zaplacena.\n\nPoložky:\nBezdrátová sluchátka Sonora X2 – 1 ks – 2 490 Kč\nUSB-C nabíječka 65 W – 1 ks – 590 Kč\n\nDoprava: DPD kurýr na adresu – zdarma\n\nElektro Hvězda",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Elektro Hvězda",
+        "merchantOrderNumber": "EH-3391027",
+        "orderedAt": "2026-11-20",
+        "items": [
+          { "name": "Bezdrátová sluchátka Sonora X2", "quantity": 1 },
+          { "name": "USB-C nabíječka 65 W", "quantity": 1 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "c-confirmation-duplicate",
+      "lang": "cs",
+      "tags": ["duplicates"],
+      "note": "The same confirmation sent again a minute later under a different message id.",
+      "from": "obchod@elektrohvezda.example",
+      "subject": "Elektro Hvězda – potvrzení objednávky EH-3391027",
+      "receivedAt": "2026-11-20T21:06:00+01:00",
+      "body": "Dobrý den,\n\nVaše objednávka EH-3391027 ze dne 20. 11. 2026 byla přijata a zaplacena.\n\nPoložky:\nBezdrátová sluchátka Sonora X2 – 1 ks – 2 490 Kč\nUSB-C nabíječka 65 W – 1 ks – 590 Kč\n\nDoprava: DPD kurýr na adresu – zdarma\n\nElektro Hvězda",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantOrderNumber": "EH-3391027"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "c-handoff",
+      "lang": "cs",
+      "tags": [],
+      "note": "Handoff naming DPD.",
+      "from": "obchod@elektrohvezda.example",
+      "subject": "Objednávka EH-3391027 je na cestě",
+      "receivedAt": "2026-11-21T12:30:00+01:00",
+      "body": "Dobrý den,\n\nobjednávku EH-3391027 jsme předali dopravci.\n\nDopravce: DPD\nČíslo zásilky: 13965500123456\n\nElektro Hvězda",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "EH-3391027",
+        "carrier": "DPD",
+        "trackingNumber": "13965500123456",
+        "parcelStatus": "Handed to carrier"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "c-dpd-attempt-failed",
+      "lang": "cs",
+      "tags": [],
+      "note": "Failed delivery attempt, spaced tracking number.",
+      "from": "noreply@dpd.example",
+      "subject": "Zásilku 1396 5500 1234 56 se nepodařilo doručit",
+      "receivedAt": "2026-11-24T16:20:00+01:00",
+      "body": "Dobrý den,\n\nzásilku 1396 5500 1234 56 od odesílatele Elektro Hvězda se nám dnes 24. 11. 2026 v 15:58 nepodařilo doručit – na adrese nebyl nikdo zastižen.\n\nDoručení zopakujeme následující pracovní den.\n\nVáš tým DPD",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "DPD",
+        "trackingNumber": "13965500123456",
+        "parcelStatus": "Exception",
+        "eventAt": "2026-11-24T15:58:00+01:00"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "c-dpd-attempt-failed-resend",
+      "lang": "cs",
+      "tags": ["duplicates"],
+      "note": "The failed-attempt notice sent again half an hour later.",
+      "from": "noreply@dpd.example",
+      "subject": "Zásilku 1396 5500 1234 56 se nepodařilo doručit",
+      "receivedAt": "2026-11-24T16:50:00+01:00",
+      "body": "Dobrý den,\n\nzásilku 1396 5500 1234 56 od odesílatele Elektro Hvězda se nám dnes 24. 11. 2026 v 15:58 nepodařilo doručit – na adrese nebyl nikdo zastižen.\n\nDoručení zopakujeme následující pracovní den.\n\nVáš tým DPD",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "DPD",
+        "trackingNumber": "13965500123456",
+        "parcelStatus": "Exception",
+        "eventAt": "2026-11-24T15:58:00+01:00"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "c-dpd-out-for-delivery",
+      "lang": "cs",
+      "tags": [],
+      "note": "Out for delivery with a handover code that must not be stored.",
+      "from": "noreply@dpd.example",
+      "subject": "Dnes doručujeme Vaši zásilku 1396 5500 1234 56",
+      "receivedAt": "2026-11-25T07:30:00+01:00",
+      "body": "Dobrý den,\n\nVaši zásilku 1396 5500 1234 56 od odesílatele Elektro Hvězda dnes doručíme mezi 12:00 a 13:00.\n\nKód pro převzetí zásilky: 5521\nKód sdělte kurýrovi při předání.\n\nVáš tým DPD",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "DPD",
+        "trackingNumber": "13965500123456",
+        "parcelStatus": "Out for delivery"
+      },
+      "mustNotStore": ["5521"]
+    },
+    {
+      "id": "c-dpd-delivered",
+      "lang": "cs",
+      "tags": [],
+      "note": "Delivered.",
+      "from": "noreply@dpd.example",
+      "subject": "Zásilka 1396 5500 1234 56 byla doručena",
+      "receivedAt": "2026-11-25T12:41:00+01:00",
+      "body": "Dobrý den,\n\nzásilka 1396 5500 1234 56 byla 25. 11. 2026 ve 12:38 úspěšně doručena.\n\nVáš tým DPD",
+      "expect": {
+        "kind": "carrier_update",
+        "carrier": "DPD",
+        "trackingNumber": "13965500123456",
+        "parcelStatus": "Delivered",
+        "eventAt": "2026-11-25T12:38:00+01:00"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "c-password-reset",
+      "lang": "cs",
+      "tags": [],
+      "note": "Account email with a password-reset token.",
+      "from": "ucet@elektrohvezda.example",
+      "subject": "Obnovení hesla k účtu Elektro Hvězda",
+      "receivedAt": "2026-11-22T18:12:00+01:00",
+      "body": "Dobrý den,\n\nobdrželi jsme žádost o obnovení hesla k Vašemu účtu.\n\nNové heslo nastavíte zde (odkaz platí 30 minut):\nhttps://www.elektrohvezda.example/heslo?token=7c1e44b09a2f\n\nPokud jste o obnovení nežádali, e-mail ignorujte.\n\nElektro Hvězda",
+      "expect": { "kind": "other" },
+      "mustNotStore": ["7c1e44b09a2f"]
+    }
+  ]
+}

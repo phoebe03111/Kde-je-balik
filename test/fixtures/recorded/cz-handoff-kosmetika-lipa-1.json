@@ -8,7 +8,7 @@
   "carrier": "Zásilkovna",
   "trackingNumber": "Z 482 1937 605",
   "parcelStatus": "Handed to carrier",
-  "eventAt": "2026-11-19T14:30:00+01:00",
+  "eventAt": null,
   "estimatedDelivery": null,
   "pickupDeadline": null
 }
