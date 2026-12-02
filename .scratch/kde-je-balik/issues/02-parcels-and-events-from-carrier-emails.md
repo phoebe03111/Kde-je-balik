@@ -34,3 +34,9 @@
 - Order status stays merchant-level (`Placed`); each Parcel carries its own status. The open question of one derived status for the page is left for ticket 06.
 - Unmatched Handoffs and carrier emails are stored as facts but left out of the projection, ready for ticket 09.
 - 13 new synthetic fixtures (Zásilkovna split shipment, PPL with a late in-transit email, a resent notification, an Exception after Delivered, a merchant "delivered" email, an unmatched parcel). Tests: `test/parcels.test.ts`.
+
+**2026-12-02 · check against one real order chain (no real content copied):**
+
+- Confirmed: the Handoff carries both the order number and the tracking number; carrier emails carry only the merchant name and the tracking number. A real merchant "delivered" mail arrived about an hour after the carrier's ready-for-pickup mail and says "delivered" while the carrier only reported "ready for pickup". The mailbox cannot show whether the parcel was collected by then (the carrier sends no "collected" email), so the "does not set Delivered" criterion matters in practice.
+- The real Handoff email does not name the carrier. The current code fills the carrier from the first carrier email (`carrier ??=`), which is enough; reading it from the confirmation's shipping-method line is optional.
+- The same tracking number appears compact in the Handoff and spaced in carrier emails; normalisation already covers this. Tracking links carry a third form without the leading letter; the extraction should read the number from the text, not from a link (eval case in 04).

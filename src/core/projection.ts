@@ -43,10 +43,17 @@ export function projectOrders(facts: Fact[]): Order[] {
   const orderEventKeys = new Set<string>();
   const parcels = new Map<string, ParcelDraft>();
 
-  // 1. Orders from merchant confirmations. A repeated confirmation keeps the earliest.
-  for (const fact of sorted) {
-    const { kind, merchantName, merchantOrderNumber, orderedAt, items } = fact.extraction;
-    if (kind !== "order_confirmation" || !merchantName || !merchantOrderNumber) continue;
+  // 1. Orders from confirmations of physical goods. A repeated confirmation keeps the
+  // earliest received: received time comes from the mailbox, not from the email's text.
+  const byArrival = [...facts].sort(
+    (a, b) =>
+      Date.parse(a.receivedAt) - Date.parse(b.receivedAt) ||
+      a.source.messageId.localeCompare(b.source.messageId),
+  );
+  for (const fact of byArrival) {
+    const { kind, purchaseType, merchantName, merchantOrderNumber, orderedAt, items } = fact.extraction;
+    if (kind !== "order_confirmation" || purchaseType !== "physical_goods") continue;
+    if (!merchantName || !merchantOrderNumber) continue;
     if (orders.has(merchantOrderNumber)) continue;
     orders.set(merchantOrderNumber, {
       merchantName,

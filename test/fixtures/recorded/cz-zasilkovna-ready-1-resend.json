@@ -1,5 +1,6 @@
 {
   "kind": "carrier_update",
+  "purchaseType": null,
   "merchantName": null,
   "merchantOrderNumber": null,
   "orderedAt": null,

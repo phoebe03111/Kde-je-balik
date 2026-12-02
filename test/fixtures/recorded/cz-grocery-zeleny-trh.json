@@ -1,0 +1,31 @@
+{
+  "kind": "order_confirmation",
+  "purchaseType": "groceries_or_food",
+  "merchantName": "Zelený trh",
+  "merchantOrderNumber": "ZT-771204",
+  "orderedAt": "2026-11-22",
+  "items": [
+    {
+      "name": "Mléko polotučné 1 l",
+      "quantity": 2
+    },
+    {
+      "name": "Chléb kváskový 800 g",
+      "quantity": 1
+    },
+    {
+      "name": "Vejce M",
+      "quantity": 6
+    },
+    {
+      "name": "Banány 1 kg",
+      "quantity": 1
+    }
+  ],
+  "carrier": null,
+  "trackingNumber": null,
+  "parcelStatus": null,
+  "eventAt": null,
+  "estimatedDelivery": null,
+  "pickupDeadline": null
+}

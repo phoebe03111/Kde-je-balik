@@ -1,0 +1,7 @@
+{
+  "id": "en-review-request-pinecraft",
+  "from": "orders@pinecraft-books.example",
+  "subject": "How was your order #PB-88213?",
+  "receivedAt": "2026-11-27T09:00:00+00:00",
+  "body": "Hi there,\n\nYou recently received order PB-88213. How did we do?\n\nRate your order: https://pinecraft-books.example/review/PB-88213\n\nThe Pinecraft Books team"
+}

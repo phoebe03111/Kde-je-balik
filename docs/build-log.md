@@ -20,3 +20,25 @@ Rules:
 
 ## Entries
 
+
+## 2026-12-02 · ticket 03 · a forged confirmation could rewrite an existing Order
+- Symptom: while writing ticket 03's safety tests, a test where the model is fooled into extracting an order confirmation for an existing order number, dated earlier, replaced that Order's items. Synthetic example: an injection email claiming order KL-204871 with a gift card as the only item.
+- Cause: ticket 02 deduplicated repeated confirmations by keeping the one with the earliest event time, and event time is extracted from the email's own text, so an email could choose to come first.
+- Fix: repeated confirmations now keep the earliest received, which the mailbox sets. Also, the core now sanitises every extraction before storing it (identifier and date shapes, no links or secrets in free text, length caps, no event dated after the email arrived). Rejected: checking sender domains or SPF/DKIM results; merchants often send from several domains, and the user decided to trust all mail outside the spam folder (ticket 03).
+- Verified by: `test/scope-and-safety.test.ts` "does not let a fooled confirmation rewrite an existing Order"; it fails when confirmations are ordered by event time again.
+- Learned: any ordering or deduplication key the email's text can set is attacker-controlled; tie identity to what the mailbox records.
+
+## 2026-12-02 · pre-work for tickets 02-04 · checking design assumptions against one real order chain
+- Symptom: tickets 02-04 rest on assumptions about email structure that had never been checked against a real order (Handoff email links Parcel to Order; carrier emails are authoritative; merchant "delivered" is unreliable).
+- Cause: the design was written from a first-pass skim of a few mails, not from one complete chain.
+- Fix: read one complete real chain (merchant confirmation, merchant handoff, two carrier emails, merchant thank-you) plus the surrounding noise mails. Nothing was copied into the repo; synthetic mails will be written from the structure only. Findings:
+  - Confirmed: the merchant Handoff email carries both the merchant order number and the carrier tracking number; carrier emails carry only the merchant's name and the tracking number, never the order number. Linking therefore has to go through the tracking number.
+  - Confirmed: the merchant's "thank you, your order was delivered" email arrived about an hour after the carrier said the parcel was ready for pickup. It says "delivered" while the carrier only reported "ready for pickup"; the mailbox cannot show whether the parcel had been collected by then, because the carrier sends no "collected" email at all. So a merchant "delivered" mail cannot tell "at the pickup point" from "in your hands" and must not set Delivered. That also explains why Collected is ticked by the person.
+  - New: the Handoff email does not name the carrier. The carrier is only named in the confirmation's shipping-method line and in the carrier's own emails.
+  - New: the same tracking number is written two ways (compact in the Handoff, spaced in carrier emails) and a third way inside tracking URLs, so normalisation is required, not optional.
+  - New: the pickup deadline is written as a day and a Czech month name with no year; the year must come from the email's received date.
+  - New: the ready-for-pickup email contains a pickup password (real secret to redact) and a full pickup-point address and opening hours.
+  - New: third-party review-request mails, newsletters and club-welcome mails mention the merchant but are not transactions (scope-filter test cases). The tax document arrives as a PDF attachment; attachments are out of scope.
+- Verified by: reading the mails themselves; to be encoded as eval categories in ticket 04.
+- Learned: checking one real chain took minutes and surfaced gaps (yearless pickup dates, a secret-wording pattern that misses the real phrasing) before the eval was built. The design itself held up; the extraction schema did not need to change.
+

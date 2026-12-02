@@ -1,5 +1,6 @@
 {
   "kind": "carrier_update",
+  "purchaseType": null,
   "merchantName": "Kosmetika Lípa",
   "merchantOrderNumber": null,
   "orderedAt": null,

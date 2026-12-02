@@ -1,0 +1,86 @@
+import type { Extraction } from "./extraction.js";
+
+/**
+ * The extraction comes from a model that read an untrusted email, so the core
+ * does not trust it either. Before a fact is stored:
+ * - emails out of scope keep only what says why they are out of scope;
+ * - identifiers and dates must look like identifiers and dates;
+ * - free text cannot carry links, secrets or long copied passages;
+ * - an event cannot be dated after the email that reports it arrived.
+ */
+export function sanitiseExtraction(x: Extraction, receivedAt: string): Extraction {
+  const empty: Extraction = {
+    kind: "other",
+    purchaseType: null,
+    merchantName: null,
+    merchantOrderNumber: null,
+    orderedAt: null,
+    items: [],
+    carrier: null,
+    trackingNumber: null,
+    parcelStatus: null,
+    eventAt: null,
+    estimatedDelivery: null,
+    pickupDeadline: null,
+  };
+
+  if (x.kind === "other") return empty;
+
+  const merchantName = freeText(x.merchantName, 100);
+
+  if (x.kind === "order_confirmation" && x.purchaseType !== "physical_goods") {
+    return { ...empty, kind: x.kind, purchaseType: x.purchaseType, merchantName };
+  }
+
+  return {
+    kind: x.kind,
+    purchaseType: x.kind === "order_confirmation" ? x.purchaseType : null,
+    merchantName,
+    merchantOrderNumber: matching(x.merchantOrderNumber, /^[A-Za-z0-9#\-/_. ]{1,40}$/),
+    orderedAt: date(x.orderedAt),
+    items:
+      x.kind === "order_confirmation"
+        ? x.items.slice(0, 50).map((item) => ({
+            name: freeText(item.name, 200) ?? "[removed]",
+            quantity: item.quantity,
+          }))
+        : [],
+    carrier: freeText(x.carrier, 50),
+    trackingNumber: matching(x.trackingNumber, /^[A-Za-z0-9 -]{6,50}$/),
+    parcelStatus: x.kind === "carrier_update" || x.kind === "handoff" ? x.parcelStatus : null,
+    eventAt: eventTime(x.eventAt, receivedAt),
+    estimatedDelivery: date(x.estimatedDelivery),
+    pickupDeadline: date(x.pickupDeadline),
+  };
+}
+
+const LINK = /(?:https?:\/\/|www\.)\S/i;
+/**
+ * A secret keyword followed by a value, e.g. "PIN: 4821", "Kód pro vyzvednutí: 731 905",
+ * "token=abc", "Heslo pro vydání zásilky je 4821".
+ */
+const SECRET = /(?:pin|kód|kod|code|heslo|password|token|otp)[^:=\n]{0,30}(?:[:=]|\sje\s|\sis\s)\s*\S/iu;
+
+function freeText(value: string | null, maxLength: number): string | null {
+  if (value === null) return null;
+  const text = value.trim();
+  if (!text || text.length > maxLength || LINK.test(text) || SECRET.test(text)) return null;
+  return text;
+}
+
+function matching(value: string | null, pattern: RegExp): string | null {
+  if (value === null) return null;
+  const text = value.trim();
+  return pattern.test(text) ? text : null;
+}
+
+function date(value: string | null): string | null {
+  return value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+function eventTime(value: string | null, receivedAt: string): string | null {
+  if (value === null) return null;
+  const at = Date.parse(value);
+  if (!Number.isFinite(at) || at > Date.parse(receivedAt)) return null;
+  return value;
+}

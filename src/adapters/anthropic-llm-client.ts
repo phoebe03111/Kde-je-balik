@@ -15,7 +15,9 @@ Classify the email with kind:
 - "handoff": a merchant says the order was given to a carrier (it names the order number and the tracking number).
 - "carrier_update": a carrier reports on a parcel.
 - "merchant_delivered": a merchant, not a carrier, says the order was delivered.
-- "other": anything else.
+- "other": anything else, including marketing, newsletters, review requests and account emails, even when they mention an order.
+For an order confirmation, set purchaseType: "groceries_or_food" for grocery or restaurant delivery, "services_or_digital" for tickets, subscriptions or downloads, otherwise "physical_goods".
+Never copy pickup codes, PINs, passwords, login links or tokens into any field.
 Copy the merchant name, order number, product names and tracking number as written; do not translate or reformat them.
 For a handoff email, set parcelStatus to "Handed to carrier". For a carrier email, pick the parcelStatus it reports.
 eventAt is when the reported thing happened according to the email, not when the email was sent, unless the email gives no other time.

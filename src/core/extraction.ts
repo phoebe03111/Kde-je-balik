@@ -25,8 +25,14 @@ export const ExtractionSchema = z.object({
         "handoff: a merchant saying the order was given to a carrier; it names both the merchant order number and the carrier tracking number.",
         "carrier_update: a carrier (e.g. Zásilkovna, PPL, DPD, Česká pošta, GLS) reporting on a parcel.",
         "merchant_delivered: a merchant (not a carrier) saying the order was delivered.",
-        "other: anything else.",
+        "other: anything else, including marketing, newsletters, review requests and account emails.",
       ].join(" "),
+    ),
+  purchaseType: z
+    .enum(["physical_goods", "groceries_or_food", "services_or_digital"])
+    .nullable()
+    .describe(
+      "For an order confirmation only: physical_goods (shipped goods), groceries_or_food (grocery or restaurant delivery), services_or_digital (tickets, subscriptions, downloads). Null for every other kind.",
     ),
   merchantName: z.string().nullable().describe("The merchant's name as the merchant writes it."),
   merchantOrderNumber: z.string().nullable().describe("The merchant's order number, exactly as written."),

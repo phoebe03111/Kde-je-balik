@@ -1,5 +1,6 @@
 {
   "kind": "merchant_delivered",
+  "purchaseType": null,
   "merchantName": "Pinecraft Books",
   "merchantOrderNumber": "PB-88213",
   "orderedAt": null,

@@ -1,4 +1,5 @@
 import { projectOrders } from "./projection.js";
+import { sanitiseExtraction } from "./sanitise.js";
 import type { LlmClient, MailSource, Order, Repository } from "./types.js";
 
 export type * from "./types.js";
@@ -26,7 +27,8 @@ export function createCore({ mailSource, llm, repository }: CoreDeps) {
       for (const message of messages) {
         if (seen.has(message.id)) continue;
         seen.add(message.id);
-        const extraction = await llm.extract(message);
+        // The email is untrusted data: it only ever becomes one sanitised fact about itself.
+        const extraction = sanitiseExtraction(await llm.extract(message), message.receivedAt);
         await repository.saveFact({
           source: { messageId: message.id },
           receivedAt: message.receivedAt,

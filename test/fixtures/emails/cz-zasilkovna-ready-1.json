@@ -3,5 +3,5 @@
   "from": "info@zasilkovna.example",
   "subject": "Zásilka Z4821937605 je připravena k vyzvednutí",
   "receivedAt": "2026-11-21T11:47:00+01:00",
-  "body": "Dobrý den,\n\nzásilka Z4821937605 je od 21. 11. 2026 11:45 připravena k vyzvednutí na výdejním místě Papírnictví U Mostu.\n\nZásilku si můžete vyzvednout do 28. 11. 2026.\n\nVaše Zásilkovna"
+  "body": "Dobrý den,\n\nzásilka Z4821937605 je od 21. 11. 2026 11:45 připravena k vyzvednutí na výdejním místě Papírnictví U Mostu.\n\nZásilku si můžete vyzvednout do 28. 11. 2026.\nKód pro vyzvednutí: 731 905\n\nStav zásilky a historii najdete po přihlášení: https://zasilkovna.example/prihlaseni?token=f3a9c1e07b\n\nVaše Zásilkovna"
 }

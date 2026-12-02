@@ -9,6 +9,7 @@
 Open decisions to settle before this is ready for an agent: the Gmail auth approach (and OAuth consent status), and the backfill window.
 
 - [ ] A Gmail mail source adapter reads messages with read-only scope only
+- [ ] Messages in Spam (and Trash) are never read; mail outside spam is trusted to come from its sender (see the trust assumption in ticket 03)
 - [ ] Personal mode uses its own Supabase project and runs only locally / privately
 - [ ] Each Source in Personal mode opens the original email in Gmail
 - [ ] Only the agreed backfill window is ingested on first run

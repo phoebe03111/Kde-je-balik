@@ -16,3 +16,15 @@
 - [ ] One command re-records the deterministic-test recordings from the live LLM client, for use after a prompt or model change
 
 ## Comments
+
+**2026-12-02 · cases to include, taken from one real order chain (structure only, no real content):**
+
+Build the synthetic corpus so these real behaviours are covered by name:
+
+- Handoff email with the tracking number written compact, then carrier emails with it spaced, and a tracking link that carries the number without its leading letter (the model must read the number from the text).
+- Handoff email that does not name the carrier; the carrier appears only in the confirmation's shipping-method line and in later carrier emails.
+- Ready-for-pickup email whose deadline is a day and a Czech month name with no year (`30. listopadu`). Include one that crosses the new year (email in December, deadline in January). The system prompt does not yet tell the model to infer the year from the received date; this category will probably expose it, and is a good candidate for a first fix and a before/after score.
+- Ready-for-pickup email that contains a pickup password in the real phrasing ("Heslo pro vydání zásilky je …") plus a full pickup-point address and opening hours; the password must not be stored.
+- Merchant "thank you, your order was delivered" email sent about an hour after the carrier's ready-for-pickup email, with no carrier "collected" email at all; Delivered must not be set from it.
+- Noise that mentions the merchant: third-party review requests, newsletters, loyalty-club welcome, upsell mails from a different merchant's shop.
+- A merchant mail with a PDF tax document attached (attachment is ignored).

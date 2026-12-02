@@ -1,0 +1,7 @@
+{
+  "id": "cz-grocery-zeleny-trh",
+  "from": "objednavky@zeleny-trh.example",
+  "subject": "Potvrzení objednávky ZT-771204 – doručení zítra 8:00–10:00",
+  "receivedAt": "2026-11-22T19:40:00+01:00",
+  "body": "Dobrý den,\n\nděkujeme za objednávku č. ZT-771204.\n\nDoručení: 23. 11. 2026, 8:00–10:00, vlastní rozvoz Zelený trh\n\n2× Mléko polotučné 1 l\n1× Chléb kváskový 800 g\n6× Vejce M\n1× Banány 1 kg\n\nCelkem: 412 Kč\n\nZelený trh"
+}

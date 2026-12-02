@@ -1,5 +1,6 @@
 {
   "kind": "order_confirmation",
+  "purchaseType": "physical_goods",
   "merchantName": "Kosmetika Lípa",
   "merchantOrderNumber": "KL-204871",
   "orderedAt": "2026-11-18",

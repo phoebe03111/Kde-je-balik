@@ -1,0 +1,7 @@
+{
+  "id": "en-food-delivery-forkly",
+  "from": "receipts@forkly.example",
+  "subject": "Your Forkly order from Pho Saigon is on its way",
+  "receivedAt": "2026-11-23T19:05:00+01:00",
+  "body": "Hi,\n\nYour order #FK-30918 from Pho Saigon has been confirmed and a rider is on the way.\n\n1x Pho bo\n2x Spring rolls\n\nEstimated arrival: 19:35\nTotal: 389 CZK\n\nForkly"
+}
