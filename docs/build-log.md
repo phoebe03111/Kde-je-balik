@@ -77,3 +77,17 @@ Rules:
 - Fix: the test and the eval question now look for the claim itself: "all parcels are/were delivered", or "is/was delivered" not preceded by "ne-". The recording was not changed.
 - Verified by: `pnpm test` (37 passed); the pattern was checked against four sample sentences (two claims, one negation, one delivery date).
 - Learned: a text check on an LLM reply should match the claim, not a keyword; in Czech, negation is a prefix on the verb.
+
+## 2026-12-02 · ticket 06 · Next.js could not build the core with NodeNext `.js` imports
+- Symptom: adding the Next.js page, `next build` failed either way. With the repo's `moduleResolution: NodeNext`, Turbopack compiled but TypeScript reported `Cannot find module 'next/link'`; writing `next/link.js` then failed with "'Link' cannot be used as a JSX component". With `moduleResolution: Bundler`, TypeScript passed but Turbopack failed with `Can't resolve './qa.js'` inside `src/core`.
+- Cause: two tools reading one tsconfig differently. Under NodeNext, TypeScript treats the files as Node ESM; `next` has no `exports` map and ships CommonJS, so its subpaths need an extension and their default export comes through as the module object. Turbopack maps a `.js` import to a `.ts` file only when the tsconfig says NodeNext.
+- Fix: the repo now uses `module: ESNext`, `moduleResolution: Bundler` and extensionless relative imports everywhere (src, test, evals, scripts, app). tsx and Vitest resolve extensionless imports, so `pnpm test`, `pnpm eval` and `pnpm record` run unchanged. Rejected: a separate `package.json` with `"type": "commonjs"` under `app/` (CommonJS files importing the ESM core), and `next build --webpack` with `extensionAlias` (fixes bundling but not the `next/*` types).
+- Verified by: `pnpm typecheck`, `pnpm test` (46 passed), `pnpm build`; the eval corpus still loads through tsx.
+- Learned: when a framework joins a TypeScript repo, its bundler and the type checker both read tsconfig, so pick the resolution mode the framework expects before writing code against it.
+
+## 2026-12-02 · ticket 06 · Item names showed as "undefined" after adding English names
+- Symptom: after Items gained `nameEnglish`, the running dev server showed ", undefined (×2)" where the Item names should be.
+- Cause: the Demo-mode core is kept on `globalThis`, so it survives hot reloads and keeps the facts it ingested when the server started. Those facts came from the old extraction schema, without `nameEnglish`; the new page code read the missing field. Any stored fact outlives a schema change the same way, and the Postgres repository (ticket 10) will keep facts for months.
+- Fix: the projection fills a missing `nameEnglish` with the name as written. Rejected: re-ingesting on every schema change (costs a model call per email in Personal mode) and versioning facts (not needed for one optional field).
+- Verified by: `test/collected.test.ts` "shows an Item's name as written when its fact has no English name"; it fails without the fallback.
+- Learned: stored facts are older than the code that reads them, so a new extraction field needs a default where facts are read.

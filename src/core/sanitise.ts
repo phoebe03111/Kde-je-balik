@@ -1,4 +1,4 @@
-import type { Extraction, ParcelReport } from "./extraction.js";
+import type { Extraction, ParcelReport } from "./extraction";
 
 /** More Parcel entries than this in one email are dropped. */
 const MAX_PARCELS_PER_EMAIL = 20;
@@ -41,6 +41,7 @@ export function sanitiseExtraction(x: Extraction, receivedAt: string): Extractio
       x.kind === "order_confirmation"
         ? x.items.slice(0, 50).map((item) => ({
             name: freeText(item.name, 200) ?? "[removed]",
+            nameEnglish: freeText(item.nameEnglish, 200) ?? freeText(item.name, 200) ?? "[removed]",
             quantity: item.quantity,
           }))
         : [],

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createCore, type Order, type Repository } from "../src/core/index.js";
-import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
-import { RecordedLlmClient } from "../src/adapters/recorded-llm-client.js";
-import { StaticMailSource } from "../src/adapters/static-mail-source.js";
-import { loadEmails, loadRecordings } from "./fixtures/load.js";
+import { createCore, type Order, type Repository } from "../src/core/index";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository";
+import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
+import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { loadEmails, loadRecordings } from "./fixtures/load";
 
 const KOSMETIKA_LIPA = [
   "cz-confirmation-kosmetika-lipa",

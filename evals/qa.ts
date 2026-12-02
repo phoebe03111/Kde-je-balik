@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
-import { StaticMailSource } from "../src/adapters/static-mail-source.js";
-import { createCore, type Answer, type AnswerDraft, type Order, type QaAgent } from "../src/core/index.js";
-import { loadCorpus, oracleExtraction, toMailMessage, type Lang } from "./corpus.js";
-import type { CategoryScore } from "./score.js";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository";
+import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { createCore, type Answer, type AnswerDraft, type Order, type QaAgent } from "../src/core/index";
+import { loadCorpus, oracleExtraction, toMailMessage, type Lang } from "./corpus";
+import type { CategoryScore } from "./score";
 
 /** Q&A eval categories, in the order they are printed. */
 export const QA_CATEGORIES = {

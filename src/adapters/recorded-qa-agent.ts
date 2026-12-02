@@ -1,4 +1,4 @@
-import { AnswerDraftSchema, type QaAgent, type QaRequest, type QaResult, type QaToolCall } from "../core/index.js";
+import { AnswerDraftSchema, type QaAgent, type QaRequest, type QaResult, type QaToolCall } from "../core/index";
 
 /** What a live Q&A run did for one question: the tools it called and the answer it gave. */
 export interface QaRecording {

@@ -1,5 +1,5 @@
-import { ExtractionSchema, type Extraction } from "../core/extraction.js";
-import type { LlmClient, MailMessage } from "../core/types.js";
+import { ExtractionSchema, type Extraction } from "../core/extraction";
+import type { LlmClient, MailMessage } from "../core/types";
 
 /**
  * Replays recorded extractions keyed by message id, so tests are fast,

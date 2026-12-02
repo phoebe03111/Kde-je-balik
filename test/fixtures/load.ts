@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { QaRecording } from "../../src/adapters/recorded-qa-agent.js";
+import type { QaRecording } from "../../src/adapters/recorded-qa-agent";
 
 const here = dirname(fileURLToPath(import.meta.url));
 

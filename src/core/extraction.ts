@@ -67,6 +67,11 @@ export const ExtractionSchema = z.object({
     .array(
       z.object({
         name: z.string().describe("Product line name as the merchant writes it, without price."),
+        nameEnglish: z
+          .string()
+          .describe(
+            "The same product name in English: translated if written in another language, unchanged if already English. Keep brand and product-line names as written.",
+          ),
         quantity: z.number().int(),
       }),
     )

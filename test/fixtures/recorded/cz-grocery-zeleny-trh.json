@@ -7,18 +7,22 @@
   "items": [
     {
       "name": "Mléko polotučné 1 l",
+      "nameEnglish": "Semi-skimmed milk 1 l",
       "quantity": 2
     },
     {
       "name": "Chléb kváskový 800 g",
+      "nameEnglish": "Sourdough bread 800 g",
       "quantity": 1
     },
     {
       "name": "Vejce M",
+      "nameEnglish": "Eggs M",
       "quantity": 6
     },
     {
       "name": "Banány 1 kg",
+      "nameEnglish": "Bananas 1 kg",
       "quantity": 1
     }
   ],

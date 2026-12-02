@@ -1,4 +1,4 @@
-import type { Fact, Order, OrderEvent, Parcel, ParcelEvent, ParcelStatus } from "./types.js";
+import type { CollectedMark, Fact, Order, OrderEvent, Parcel, ParcelEvent, ParcelStatus } from "./types";
 
 /** Once a Parcel reaches one of these, no later Event changes its status. */
 const TERMINAL_PARCEL_STATUSES: ReadonlySet<ParcelStatus> = new Set(["Delivered"]);
@@ -32,12 +32,12 @@ interface ParcelDraft {
 }
 
 /**
- * Rebuild every Order, Parcel and Event from all stored facts. Pure: the same
- * facts in any order give the same result. Facts that match nothing (a Handoff
+ * Rebuild every Order, Parcel and Event from all stored facts, then apply the
+ * person's Collected ticks. Pure: the same facts in any order give the same result. Facts that match nothing (a Handoff
  * for an unknown Order, a carrier update for an unknown Parcel) are left out;
  * ticket 09 turns them into Unmatched parcels.
  */
-export function projectOrders(facts: Fact[]): Order[] {
+export function projectOrders(facts: Fact[], collected: CollectedMark[] = []): Order[] {
   const sorted = [...facts].sort(compareFacts);
   const orders = new Map<string, Order>();
   const orderEventKeys = new Set<string>();
@@ -60,10 +60,12 @@ export function projectOrders(facts: Fact[]): Order[] {
       merchantOrderNumber,
       status: "Placed",
       placedAt: orderedAt,
-      items,
+      // Facts stored before Items had an English name fall back to the name as written.
+      items: items.map((item) => ({ ...item, nameEnglish: item.nameEnglish ?? item.name })),
       source: fact.source,
       parcels: [],
       events: [],
+      collectedAt: null,
     });
   }
 
@@ -132,6 +134,12 @@ export function projectOrders(facts: Fact[]): Order[] {
       if (report.estimatedDelivery) parcel.estimatedDelivery = report.estimatedDelivery;
       if (report.pickupDeadline) parcel.pickupDeadline = report.pickupDeadline;
     }
+  }
+
+  // 4. Collected comes only from the person, never from an email.
+  for (const { merchantOrderNumber, at } of collected) {
+    const order = orders.get(merchantOrderNumber);
+    if (order) order.collectedAt = at;
   }
 
   return [...orders.values()];

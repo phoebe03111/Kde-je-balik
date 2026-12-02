@@ -14,10 +14,10 @@ import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AnthropicLlmClient, DEFAULT_MODEL, ExtractionFailedError } from "../src/adapters/anthropic-llm-client.js";
-import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
-import { StaticMailSource } from "../src/adapters/static-mail-source.js";
-import { AnthropicQaAgent, QaFailedError } from "../src/adapters/anthropic-qa-agent.js";
+import { AnthropicLlmClient, DEFAULT_MODEL, ExtractionFailedError } from "../src/adapters/anthropic-llm-client";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository";
+import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { AnthropicQaAgent, QaFailedError } from "../src/adapters/anthropic-qa-agent";
 import {
   createCore,
   isOpen,
@@ -29,9 +29,9 @@ import {
   type QaRequest,
   type QaResult,
   type QaToolCall,
-} from "../src/core/index.js";
-import { mapWithConcurrency } from "./concurrency.js";
-import { EMPTY_EXTRACTION, loadCorpus, oracleExtraction, toMailMessage } from "./corpus.js";
+} from "../src/core/index";
+import { mapWithConcurrency } from "./concurrency";
+import { EMPTY_EXTRACTION, loadCorpus, oracleExtraction, toMailMessage } from "./corpus";
 import {
   checkSuite,
   expectedOrders,
@@ -42,8 +42,8 @@ import {
   trackedMailbox,
   type QaCategory,
   type QaQuestion,
-} from "./qa.js";
-import { CATEGORIES, languageBreakdown, scoreIngest, summarise, type Category, type CategoryScore } from "./score.js";
+} from "./qa";
+import { CATEGORIES, languageBreakdown, scoreIngest, summarise, type Category, type CategoryScore } from "./score";
 
 const CONCURRENCY = 4;
 const oracle = process.argv.includes("--oracle");

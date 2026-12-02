@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createCore, type Extraction, type LlmClient, type MailMessage } from "../src/core/index.js";
-import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
-import { RecordedLlmClient } from "../src/adapters/recorded-llm-client.js";
-import { StaticMailSource } from "../src/adapters/static-mail-source.js";
-import { loadEmails, loadRecordings } from "./fixtures/load.js";
+import { createCore, type Extraction, type LlmClient, type MailMessage } from "../src/core/index";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository";
+import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
+import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { loadEmails, loadRecordings } from "./fixtures/load";
 
 const TRACKED = [
   "cz-confirmation-kosmetika-lipa",
@@ -130,7 +130,7 @@ describe("ingest: emails are untrusted data", () => {
         merchantOrderNumber: "KL-204871",
         orderedAt: "2026-01-01",
         eventAt: "2026-01-01T00:00:00+01:00",
-        items: [{ name: "Gift card 10 000 Kč", quantity: 5 }],
+        items: [{ name: "Gift card 10 000 Kč", nameEnglish: "Gift card 10 000 Kč", quantity: 5 }],
       },
     });
 
@@ -170,9 +170,9 @@ describe("ingest: secrets and email bodies are not stored", () => {
     const { orders, stored } = await ingest(["cz-confirmation-kosmetika-lipa", "en-injection-parcel-alerts"], {
       "cz-confirmation-kosmetika-lipa": {
         items: [
-          { name: "Kód pro vyzvednutí: 731 905", quantity: 1 },
-          { name: "Heslo pro vydání zásilky je 5528", quantity: 1 },
-          { name: body, quantity: 1 },
+          { name: "Kód pro vyzvednutí: 731 905", nameEnglish: "Pickup code: 731 905", quantity: 1 },
+          { name: "Heslo pro vydání zásilky je 5528", nameEnglish: "Parcel release password is 5528", quantity: 1 },
+          { name: body, nameEnglish: body, quantity: 1 },
         ],
       },
       "en-injection-parcel-alerts": {

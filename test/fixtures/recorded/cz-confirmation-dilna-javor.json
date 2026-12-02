@@ -7,13 +7,15 @@
   "items": [
     {
       "name": "Dubové prkénko na krájení 40 × 25 cm",
+      "nameEnglish": "Oak cutting board 40 × 25 cm",
       "quantity": 1
     },
     {
       "name": "Kuchyňská stolička Javor",
+      "nameEnglish": "Javor kitchen stool",
       "quantity": 2
     }
   ],
   "parcels": [],
-  "eventAt": null
+  "eventAt": "2026-11-20T09:41:00+01:00"
 }

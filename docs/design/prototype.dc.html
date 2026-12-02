@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parcels</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#F6F7F9;color:#111827}
+a{color:#0F766E}a:hover{color:#115E59}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="max-width:1040px;margin:0 auto;padding:32px 24px 64px;display:flex;flex-direction:column;gap:28px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.01em">Parcels</h1>
+<div style="font-size:14px;color:#4B5563">Tracking {{ orderCount }} orders. Read-only view of your Gmail. Prototype with sample data.</div>
+</div>
+
+<div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<label for="ask" style="font-size:14px;font-weight:600">Ask about any parcel</label>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<input id="ask" type="text" value="{{ q }}" onChange="{{ onType }}" placeholder="e.g. Where is my kitchen order?" style="flex:1 1 320px;min-height:44px;box-sizing:border-box;padding:0 14px;font-size:15px;border:1px solid #9CA3AF;border-radius:8px;background:#fff;color:#111827">
+<button type="button" onClick="{{ onAsk }}" style="min-height:44px;padding:0 22px;font-size:15px;font-weight:600;border:0;border-radius:8px;background:#0F766E;color:#fff;cursor:pointer">Ask</button>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="4">
+<button type="button" onClick="{{ c.pick }}" style="min-height:36px;padding:0 14px;font-size:13px;border:1px solid #D1D5DB;border-radius:999px;background:#F9FAFB;color:#1F2937;cursor:pointer">{{ c.text }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ hasAnswer }}" hint-placeholder-val="{{ true }}">
+<div style="border-left:4px solid #0F766E;background:#F0FDFA;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;color:#4B5563">You asked: {{ askedText }}</div>
+<div style="font-size:15px;line-height:1.5">{{ answerText }}</div>
+<div style="font-size:12px;color:#4B5563">{{ answerSource }} <a href="#">Open original email</a></div>
+</div>
+</sc-if>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<div style="flex:1 1 200px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:16px">
+<div style="font-size:12px;color:#4B5563">Ready for pickup</div><div style="font-size:28px;font-weight:700">{{ nPickup }}</div></div>
+<div style="flex:1 1 200px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:16px">
+<div style="font-size:12px;color:#4B5563">Out for delivery</div><div style="font-size:28px;font-weight:700">{{ nDelivery }}</div></div>
+<div style="flex:1 1 200px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:16px">
+<div style="font-size:12px;color:#4B5563">On the way or waiting</div><div style="font-size:28px;font-weight:700">{{ nTransit }}</div></div>
+<div style="flex:1 1 200px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:16px">
+<div style="font-size:12px;color:#4B5563">Finished (collected or refunded)</div><div style="font-size:28px;font-weight:700">{{ nDone }}</div></div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px;font-weight:600">Orders</h2>
+<sc-for list="{{ orders }}" as="o" hint-placeholder-count="3">
+<div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start">
+<div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:16px;font-weight:600">{{ o.shop }}</div>
+<div style="font-size:14px;color:#374151">{{ o.items }}</div>
+<div style="font-size:12px;color:#4B5563">{{ o.carrier }}</div>
+</div>
+<div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:{{ o.pillBg }};color:{{ o.pillFg }}">{{ o.label }}</span>
+<span style="font-size:13px;color:#374151">{{ o.note }}</span>
+</div>
+<div style="display:flex;gap:4px">
+<sc-for list="{{ o.steps }}" as="s" hint-placeholder-count="5"><div style="{{ s.style }}"></div></sc-for>
+</div>
+<sc-if value="{{ o.urgent }}" hint-placeholder-val="{{ false }}">
+<div style="font-size:13px;font-weight:600;color:#7A4B00;background:#FEF3C7;border-radius:8px;padding:8px 12px">Collect by Fri 4 Dec · 2 days left</div>
+</sc-if>
+</div>
+<div style="flex:0 1 190px;display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+<sc-if value="{{ o.showCheck }}" hint-placeholder-val="{{ false }}">
+<label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;cursor:pointer">
+<input type="checkbox" checked="{{ o.collected }}" onChange="{{ o.toggle }}" style="width:20px;height:20px;accent-color:#0F766E">
+Mark as collected</label>
+</sc-if>
+<a href="#" style="font-size:13px;min-height:24px">Open original email</a>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<h2 style="margin:0;font-size:18px;font-weight:600">Needs your decision ({{ queueCount }})</h2>
+<div style="font-size:14px;color:#4B5563">Edge cases the agent is not sure about. Nothing here is tracked until you decide.</div>
+</div>
+<sc-if value="{{ queueEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px dashed #9CA3AF;border-radius:12px;padding:20px;font-size:14px;color:#374151">All clear. Nothing waiting for your decision.</div>
+</sc-if>
+<sc-for list="{{ queue }}" as="r" hint-placeholder-count="3">
+<div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center">
+<div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:4px">
+<div style="font-size:15px;font-weight:600">{{ r.title }}</div>
+<div style="font-size:13px;color:#374151">{{ r.reason }}</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<button type="button" onClick="{{ r.track }}" style="min-height:44px;padding:0 18px;font-size:14px;font-weight:600;border:0;border-radius:8px;background:#0F766E;color:#fff;cursor:pointer">{{ r.trackText }}</button>
+<button type="button" onClick="{{ r.remove }}" style="min-height:44px;padding:0 18px;font-size:14px;font-weight:600;border:1px solid #9CA3AF;border-radius:8px;background:#fff;color:#1F2937;cursor:pointer">Remove</button>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="font-size:12px;color:#4B5563">Sample data. The agent only reads email and never sends, cancels or changes anything.</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { collected: { o3: true }, removed: {}, added: [], q: '', asked: '', answer: null };
+  }
+
+  baseOrders() {
+    return [
+      { id: 'o1', shop: 'Nordic Home', items: 'Ceramic bowl set, linen throw', carrier: 'Packeta · pickup point', stage: 3, label: 'Ready for pickup', pickup: true, urgent: true, note: 'Waiting at the pickup point' },
+      { id: 'o2', shop: 'Kitchen Plus', items: 'Chopping board set (4 items)', carrier: 'GLS · home delivery', stage: 3, label: 'Out for delivery', pickup: false, note: 'Expected today' },
+      { id: 'o3', shop: 'Home & Hair', items: 'Hair dryer', carrier: 'Packeta · pickup point', stage: 3, label: 'Ready for pickup', pickup: true, urgent: false, note: 'Picked up' },
+      { id: 'o4', shop: 'Linen Co', items: 'Duvet cover', carrier: 'PPL · home delivery', stage: 2, label: 'In transit', pickup: false, note: 'Estimated Fri 4 Dec' },
+      { id: 'o5', shop: 'Lamp Studio', items: 'Table lamp', carrier: 'Carrier label created', stage: 1, label: 'Handed to carrier', pickup: false, note: 'No carrier scan yet' }
+    ];
+  }
+
+  baseQueue() {
+    return [
+      { id: 'q1', title: 'Studio Lumen: payment pending', reason: 'Order email says the order is reserved until a bank transfer arrives. Not a confirmed order yet.', trackText: 'Track this order', addShop: 'Studio Lumen', addItems: 'Reserved order', addLabel: 'Awaiting payment', addStage: 0 },
+      { id: 'q2', title: 'Cookware Co: refunded', reason: 'The shop cancelled the order and sent a refund notice.', trackText: 'Keep as refunded', addShop: 'Cookware Co', addItems: 'Order cancelled by shop', addLabel: 'Refunded', addStage: 0 },
+      { id: 'q3', title: 'Unmatched parcel from MarketSeller', reason: 'A Packeta email mentions this sender but no order confirmation was found.', trackText: 'Track this parcel', addShop: 'MarketSeller', addItems: 'No order email found', addLabel: 'In transit', addStage: 2 }
+    ];
+  }
+
+  palette(label) {
+    var map = {
+      'Ready for pickup': ['#FEF3C7', '#7A4B00'],
+      'Out for delivery': ['#DBEAFE', '#1E3A8A'],
+      'In transit': ['#E5E7EB', '#1F2937'],
+      'Handed to carrier': ['#EDE9FE', '#4C1D95'],
+      'Awaiting payment': ['#FCE7F3', '#831843'],
+      'Refunded': ['#E5E7EB', '#1F2937'],
+      'Collected': ['#DCFCE7', '#14532D']
+    };
+    return map[label] || ['#E5E7EB', '#1F2937'];
+  }
+
+  answerFor(text) {
+    var t = (text || '').toLowerCase();
+    var s = this.state;
+    if (t.indexOf('cancel') >= 0 || t.indexOf('change') >= 0) {
+      return { text: 'I can not cancel or change orders. I can only read your tracked orders and emails.', source: 'No email needed.' };
+    }
+    if (t.indexOf('pickup') >= 0 || t.indexOf('collect') >= 0 || t.indexOf('waiting') >= 0) {
+      if (s.collected.o1) { return { text: 'Nothing is waiting for pickup. Your last pickup parcel is marked as collected.', source: 'Based on your own checkbox.' }; }
+      return { text: 'One parcel is waiting: Nordic Home, at a Packeta pickup point. You can collect it until Fri 4 Dec, which is 2 days left. It is not marked as collected yet.', source: 'Source: 1 carrier email.' };
+    }
+    if (t.indexOf('kitchen') >= 0 || t.indexOf('board') >= 0 || t.indexOf('gls') >= 0) {
+      return { text: 'Kitchen Plus is out for delivery with GLS and is expected today. The shop handed it to the carrier earlier this week.', source: 'Source: 2 emails (shop and carrier).' };
+    }
+    if (t.indexOf('lamp') >= 0) {
+      return { text: 'Lamp Studio handed the parcel to the carrier, but there is no carrier scan yet.', source: 'Source: 1 shop email.' };
+    }
+    return { text: 'I can not find a tracked order that matches that, and nothing in the decision list matches either. I will not guess.', source: 'Searched: tracked orders and decision list.' };
+  }
+
+  renderVals() {
+    var self = this;
+    var s = this.state;
+    var base = this.baseOrders().map(function (o) {
+      var collected = !!s.collected[o.id];
+      var stage = o.stage;
+      var label = o.label;
+      var note = o.note;
+      var urgent = o.urgent;
+      if (o.pickup) {
+        if (collected) { stage = 4; label = 'Collected'; note = 'Marked collected by you'; urgent = false; }
+        else { note = 'Waiting at the pickup point'; }
+      }
+      return { id: o.id, shop: o.shop, items: o.items, carrier: o.carrier, stage: stage, label: label, note: note, urgent: urgent, pickup: o.pickup, collected: collected };
+    });
+    var extra = s.added.map(function (a, i) {
+      return { id: 'x' + i, shop: a.addShop, items: a.addItems, carrier: 'Added by you', stage: a.addStage, label: a.addLabel, note: 'You chose to track this', urgent: false, pickup: false, collected: false };
+    });
+    var all = base.concat(extra);
+    var orders = all.map(function (o) {
+      var pal = self.palette(o.label);
+      var steps = [0, 1, 2, 3, 4].map(function (i) {
+        var on = i <= o.stage;
+        return { style: 'flex:1;height:6px;border-radius:3px;background:' + (on ? '#0F766E' : '#D1D5DB') };
+      });
+      return {
+        shop: o.shop, items: o.items, carrier: o.carrier, label: o.label, note: o.note,
+        pillBg: pal[0], pillFg: pal[1], steps: steps, urgent: o.urgent,
+        showCheck: o.pickup && (o.stage >= 3), collected: o.collected,
+        toggle: function () {
+          var c = Object.assign({}, self.state.collected);
+          c[o.id] = !c[o.id];
+          self.setState({ collected: c });
+        }
+      };
+    });
+    var count = function (labels) { return all.filter(function (o) { return labels.indexOf(o.label) >= 0; }).length; };
+    var queue = this.baseQueue().filter(function (r) { return !s.removed[r.id]; }).map(function (r) {
+      return {
+        title: r.title, reason: r.reason, trackText: r.trackText,
+        track: function () {
+          var rm = Object.assign({}, self.state.removed); rm[r.id] = true;
+          self.setState({ removed: rm, added: self.state.added.concat([r]) });
+        },
+        remove: function () {
+          var rm = Object.assign({}, self.state.removed); rm[r.id] = true;
+          self.setState({ removed: rm });
+        }
+      };
+    });
+    var texts = ['What is waiting for pickup?', 'Where is the kitchen order?', 'Did I order a blender?', 'Cancel my lamp order'];
+    var chips = texts.map(function (x) {
+      return { text: x, pick: function () { self.setState({ q: x, asked: x, answer: self.answerFor(x) }); } };
+    });
+    var ans = s.answer;
+    return {
+      orderCount: all.length,
+      q: s.q,
+      onType: function (e) { self.setState({ q: e.target.value }); },
+      onAsk: function () { if (self.state.q.trim()) { self.setState({ asked: self.state.q, answer: self.answerFor(self.state.q) }); } },
+      chips: chips,
+      hasAnswer: !!ans,
+      askedText: s.asked,
+      answerText: ans ? ans.text : '',
+      answerSource: ans ? ans.source : '',
+      nPickup: count(['Ready for pickup']),
+      nDelivery: count(['Out for delivery']),
+      nTransit: count(['In transit', 'Handed to carrier', 'Awaiting payment']),
+      nDone: count(['Collected', 'Refunded']),
+      orders: orders,
+      queue: queue,
+      queueCount: queue.length,
+      queueEmpty: queue.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

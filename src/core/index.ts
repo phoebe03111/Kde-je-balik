@@ -1,13 +1,14 @@
-import { projectOrders } from "./projection.js";
-import { AnswerDraftSchema, groundAnswer, readOnlyTools, type Answer, type QaAgent } from "./qa.js";
-import { sanitiseExtraction } from "./sanitise.js";
-import type { LlmClient, MailSource, Order, Repository } from "./types.js";
+import { projectOrders } from "./projection";
+import { AnswerDraftSchema, groundAnswer, readOnlyTools, type Answer, type QaAgent } from "./qa";
+import { sanitiseExtraction } from "./sanitise";
+import type { LlmClient, MailMessage, MailSource, Order, Repository } from "./types";
 
-export type * from "./types.js";
-export { ExtractionSchema, PARCEL_STATUSES, type Extraction, type ParcelReport } from "./extraction.js";
+export type * from "./types";
+export { ExtractionSchema, PARCEL_STATUSES, type Extraction, type ParcelReport } from "./extraction";
 export {
   AnswerDraftSchema,
   isOpen,
+  summarise,
   type Answer,
   type AnswerDraft,
   type OrderSummary,
@@ -17,7 +18,7 @@ export {
   type QaResult,
   type QaTool,
   type QaToolCall,
-} from "./qa.js";
+} from "./qa";
 
 export interface CoreDeps {
   mailSource: MailSource;
@@ -43,7 +44,7 @@ export function createCore({
   now = () => new Date(),
   timeZone = "Europe/Prague",
 }: CoreDeps) {
-  const loadOrders = async () => projectOrders(await repository.listFacts());
+  const loadOrders = async () => projectOrders(await repository.listFacts(), await repository.listCollected());
 
   return {
     /**
@@ -65,6 +66,31 @@ export function createCore({
         });
       }
       return { orders: await loadOrders() };
+    },
+
+    /** Every tracked Order, as the last ingest and the person's ticks left it. */
+    async orders(): Promise<Order[]> {
+      return loadOrders();
+    },
+
+    /**
+     * The person ticks (or unticks) an Order as Collected. This is the only
+     * way an Order becomes Collected; no email can set it.
+     */
+    async setCollected(merchantOrderNumber: string, collected: boolean): Promise<void> {
+      const tracked = (await loadOrders()).some((o) => o.merchantOrderNumber === merchantOrderNumber);
+      if (!tracked) throw new Error(`No tracked Order ${merchantOrderNumber}`);
+      await repository.setCollected({ merchantOrderNumber, at: collected ? now().toISOString() : null });
+    },
+
+    /**
+     * The email behind a Source, for the Demo-mode viewer. Only an email that a
+     * stored fact came from can be read, never an arbitrary message id.
+     */
+    async source(messageId: string): Promise<MailMessage | null> {
+      const facts = await repository.listFacts();
+      if (!facts.some((f) => f.source.messageId === messageId)) return null;
+      return mailSource.get(messageId);
     },
 
     /**

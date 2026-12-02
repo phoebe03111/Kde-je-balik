@@ -1,0 +1,307 @@
+/* Design reference: the "Parcel Tracker – UI prototype" canvas. */
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --border: #e5e7eb;
+  --text: #111827;
+  --text-2: #374151;
+  --muted: #4b5563;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+a:hover {
+  color: var(--accent-hover);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+}
+
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.masthead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.masthead h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.masthead p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 13px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.stat {
+  flex: 1 1 180px;
+  padding: 16px;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stack h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.empty {
+  margin: 0;
+  padding: 20px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.order {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.order-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  align-items: flex-start;
+}
+.order-what {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.order-what h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.items {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.order-status {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.note {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.steps {
+  display: flex;
+  gap: 4px;
+}
+.step {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #d1d5db;
+}
+.step.on {
+  background: var(--accent);
+}
+.footnote {
+  margin: 0;
+  font-size: 12px;
+}
+.order-actions {
+  flex: 0 1 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.deadline {
+  font-size: 13px;
+  font-weight: 600;
+  color: #7a4b00;
+  background: #fef3c7;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.tick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tick input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #1f2937;
+}
+.pill-ready-for-pickup {
+  background: #fef3c7;
+  color: #7a4b00;
+}
+.pill-out-for-delivery {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+.pill-handed-to-carrier {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+.pill-exception {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+.pill-collected,
+.pill-delivered {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.timeline > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  min-height: 24px;
+}
+.timeline-body {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.timeline-body h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+.events {
+  margin: 0;
+  padding: 0 0 0 14px;
+  list-style: none;
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.events li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 14px;
+  align-items: baseline;
+}
+.events .when {
+  min-width: 150px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.events .what {
+  flex: 1 1 200px;
+}
+
+.email {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.email p {
+  margin: 0;
+}
+.email-subject {
+  font-size: 20px;
+  font-weight: 600;
+}
+.email-meta {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  font-size: 14px;
+}
+.email-meta dt {
+  color: var(--muted);
+}
+.email-meta dd {
+  margin: 0;
+}
+.email-body {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

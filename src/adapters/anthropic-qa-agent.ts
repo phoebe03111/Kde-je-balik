@@ -1,8 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { AnswerDraftSchema, type QaAgent, type QaRequest, type QaResult, type QaToolCall } from "../core/index.js";
-import { DEFAULT_MODEL } from "./anthropic-llm-client.js";
+import { AnswerDraftSchema, type QaAgent, type QaRequest, type QaResult, type QaToolCall } from "../core/index";
+import { DEFAULT_MODEL } from "./anthropic-llm-client";
 
 /** A question needing more model turns than this is stopped rather than left to loop. */
 const MAX_TURNS = 8;

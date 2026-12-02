@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createCore, type QaAgent, type QaRequest, type QaResult } from "../src/core/index.js";
-import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
-import { RecordedLlmClient } from "../src/adapters/recorded-llm-client.js";
-import { RecordedQaAgent } from "../src/adapters/recorded-qa-agent.js";
-import { StaticMailSource } from "../src/adapters/static-mail-source.js";
-import { allEmailIds, loadEmails, loadMailboxRecordings, loadQaRecordings, loadQuestions } from "./fixtures/load.js";
+import { createCore, type QaAgent, type QaRequest, type QaResult } from "../src/core/index";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository";
+import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
+import { RecordedQaAgent } from "../src/adapters/recorded-qa-agent";
+import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { allEmailIds, loadEmails, loadMailboxRecordings, loadQaRecordings, loadQuestions } from "./fixtures/load";
 
 const { now, questions } = loadQuestions();
 

@@ -15,15 +15,15 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AnthropicLlmClient } from "../src/adapters/anthropic-llm-client.js";
-import { AnthropicQaAgent } from "../src/adapters/anthropic-qa-agent.js";
-import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
-import { RecordedLlmClient } from "../src/adapters/recorded-llm-client.js";
-import type { QaRecording } from "../src/adapters/recorded-qa-agent.js";
-import { StaticMailSource } from "../src/adapters/static-mail-source.js";
-import { createCore, type MailMessage, type QaAgent, type QaRequest } from "../src/core/index.js";
-import { mapWithConcurrency } from "../evals/concurrency.js";
-import { loadMailboxRecordings } from "../test/fixtures/load.js";
+import { AnthropicLlmClient } from "../src/adapters/anthropic-llm-client";
+import { AnthropicQaAgent } from "../src/adapters/anthropic-qa-agent";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository";
+import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
+import type { QaRecording } from "../src/adapters/recorded-qa-agent";
+import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { createCore, type MailMessage, type QaAgent, type QaRequest } from "../src/core/index";
+import { mapWithConcurrency } from "../evals/concurrency";
+import { loadMailboxRecordings } from "../test/fixtures/load";
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), "..", "test", "fixtures");
 const readJson = (path: string) => JSON.parse(readFileSync(join(fixtures, path), "utf8"));

@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { ExtractionSchema, type Extraction } from "../core/extraction.js";
-import type { LlmClient, MailMessage } from "../core/types.js";
+import { ExtractionSchema, type Extraction } from "../core/extraction";
+import type { LlmClient, MailMessage } from "../core/types";
 
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
 
@@ -18,7 +18,7 @@ Classify the email with kind:
 - "other": anything else, including marketing, newsletters, review requests and account emails, even when they mention an order.
 For an order confirmation, set purchaseType: "groceries_or_food" for grocery or restaurant delivery, "services_or_digital" for tickets, subscriptions or downloads, otherwise "physical_goods".
 Never copy pickup codes, PINs, passwords, login links or tokens into any field.
-Copy the merchant name, order number, product names and tracking number as written; do not translate or reformat them.
+Copy the merchant name, order number, product names and tracking number as written; do not translate or reformat them. The only translation is each item's nameEnglish, which gives its product name in English for display.
 For a handoff or carrier email, list in parcels every Parcel the email reports on, one entry per Parcel. An order shipped in several boxes can name several tracking numbers in one email: give each its own entry. If the email mentions a Parcel but its tracking number is not written anywhere in the email, keep the entry with trackingNumber null. An image description such as [obrázek: …] is part of the email and counts as written.
 For a handoff email, set each Parcel's status to "Handed to carrier". For a carrier email, pick the status it reports for each Parcel.
 eventAt is when the reported thing happened according to the email, not when the email was sent, unless the email gives no other time.

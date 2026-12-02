@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createCore } from "../src/core/index.js";
-import { InMemoryRepository } from "../src/adapters/in-memory-repository.js";
-import { RecordedLlmClient } from "../src/adapters/recorded-llm-client.js";
-import { StaticMailSource } from "../src/adapters/static-mail-source.js";
-import { loadEmails, loadRecordings } from "./fixtures/load.js";
+import { createCore } from "../src/core/index";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository";
+import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
+import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { loadEmails, loadRecordings } from "./fixtures/load";
 
 function coreWith(...fixtureIds: string[]) {
   const repository = new InMemoryRepository();
@@ -28,12 +28,17 @@ describe("ingest: merchant order confirmation", () => {
         status: "Placed",
         placedAt: "2026-11-18",
         items: [
-          { name: "Regenerační maska na vlasy s arganovým olejem 200 ml", quantity: 1 },
-          { name: "Šampon pro suché vlasy 250 ml", quantity: 2 },
+          {
+            name: "Regenerační maska na vlasy s arganovým olejem 200 ml",
+            nameEnglish: "Regenerating hair mask with argan oil 200 ml",
+            quantity: 1,
+          },
+          { name: "Šampon pro suché vlasy 250 ml", nameEnglish: "Shampoo for dry hair 250 ml", quantity: 2 },
         ],
         source: { messageId: "cz-confirmation-kosmetika-lipa" },
         parcels: [],
         events: [],
+        collectedAt: null,
       },
     ]);
   });
@@ -48,14 +53,24 @@ describe("ingest: merchant order confirmation", () => {
         "Kosmetika Lípa",
         "KL-204871",
         [
-          { name: "Regenerační maska na vlasy s arganovým olejem 200 ml", quantity: 1 },
-          { name: "Šampon pro suché vlasy 250 ml", quantity: 2 },
+          {
+            name: "Regenerační maska na vlasy s arganovým olejem 200 ml",
+            nameEnglish: "Regenerating hair mask with argan oil 200 ml",
+            quantity: 1,
+          },
+          { name: "Šampon pro suché vlasy 250 ml", nameEnglish: "Shampoo for dry hair 250 ml", quantity: 2 },
         ],
       ],
       [
         "Pinecraft Books",
         "PB-88213",
-        [{ name: "A Field Guide to Central European Mushrooms (paperback)", quantity: 1 }],
+        [
+          {
+            name: "A Field Guide to Central European Mushrooms (paperback)",
+            nameEnglish: "A Field Guide to Central European Mushrooms (paperback)",
+            quantity: 1,
+          },
+        ],
       ],
     ]);
     expect(orders[1]?.source).toEqual({ messageId: "en-confirmation-pinecraft-books" });

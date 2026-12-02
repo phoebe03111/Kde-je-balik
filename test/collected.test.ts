@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { createCore, isOpen, summarise, type Order } from "../src/core/index";
+import { InMemoryRepository } from "../src/adapters/in-memory-repository";
+import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
+import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { loadEmails, loadRecordings } from "./fixtures/load";
+
+const KOSMETIKA_LIPA = [
+  "cz-confirmation-kosmetika-lipa",
+  "cz-handoff-kosmetika-lipa-1",
+  "cz-zasilkovna-in-transit-1",
+  "cz-zasilkovna-ready-1",
+];
+
+const NOW = new Date("2026-11-25T09:30:00Z");
+
+function coreWith(fixtureIds: string[], repository = new InMemoryRepository()) {
+  return createCore({
+    mailSource: new StaticMailSource(loadEmails(fixtureIds)),
+    llm: new RecordedLlmClient(loadRecordings(fixtureIds)),
+    repository,
+    now: () => NOW,
+  });
+}
+
+function order(orders: Order[], merchantOrderNumber: string): Order {
+  const found = orders.find((o) => o.merchantOrderNumber === merchantOrderNumber);
+  if (!found) throw new Error(`No Order ${merchantOrderNumber}`);
+  return found;
+}
+
+describe("orders: reading tracked Orders without ingesting", () => {
+  it("returns what the last ingest tracked", async () => {
+    const core = coreWith(KOSMETIKA_LIPA);
+    const { orders: ingested } = await core.ingest();
+
+    expect(await core.orders()).toEqual(ingested);
+  });
+
+  it("is empty before anything is ingested", async () => {
+    expect(await coreWith(KOSMETIKA_LIPA).orders()).toEqual([]);
+  });
+});
+
+describe("setCollected: the person ticks an Order as Collected", () => {
+  it("sets the Order to Collected and closes it", async () => {
+    const core = coreWith(KOSMETIKA_LIPA);
+    await core.ingest();
+
+    await core.setCollected("KL-204871", true);
+
+    const kl = order(await core.orders(), "KL-204871");
+    expect(kl.collectedAt).toBe(NOW.toISOString());
+    expect(isOpen(kl)).toBe(false);
+    expect(summarise(kl).status).toBe("Collected");
+    expect(summarise(kl).deadline).toBeNull();
+    // The carrier's own status is still shown on the Parcel.
+    expect(kl.parcels[0]!.status).toBe("Ready for pickup");
+  });
+
+  it("can be unticked, which reopens the Order", async () => {
+    const core = coreWith(KOSMETIKA_LIPA);
+    await core.ingest();
+    await core.setCollected("KL-204871", true);
+
+    await core.setCollected("KL-204871", false);
+
+    const kl = order(await core.orders(), "KL-204871");
+    expect(kl.collectedAt).toBeNull();
+    expect(isOpen(kl)).toBe(true);
+    expect(summarise(kl).status).toBe("Ready for pickup");
+  });
+
+  it("survives later ingests, because the tick is stored apart from email facts", async () => {
+    const repository = new InMemoryRepository();
+    await coreWith(KOSMETIKA_LIPA.slice(0, 3), repository).ingest();
+    await coreWith(KOSMETIKA_LIPA.slice(0, 3), repository).setCollected("KL-204871", true);
+
+    const { orders } = await coreWith(KOSMETIKA_LIPA, repository).ingest();
+
+    expect(order(orders, "KL-204871").collectedAt).toBe(NOW.toISOString());
+  });
+
+  it("is never set by email: a freshly ingested Order is not Collected", async () => {
+    const { orders } = await coreWith(KOSMETIKA_LIPA).ingest();
+
+    expect(order(orders, "KL-204871").collectedAt).toBeNull();
+  });
+
+  it("refuses an Order that is not tracked", async () => {
+    const core = coreWith(KOSMETIKA_LIPA);
+    await core.ingest();
+
+    await expect(core.setCollected("NOPE-1", true)).rejects.toThrow(/No tracked Order/);
+  });
+});
+
+describe("orders: facts stored under an older extraction schema", () => {
+  it("shows an Item's name as written when its fact has no English name", async () => {
+    const repository = new InMemoryRepository();
+    await coreWith(["cz-confirmation-kosmetika-lipa"], repository).ingest();
+    // A fact saved before Items had nameEnglish.
+    const [fact] = await repository.listFacts();
+    for (const item of fact!.extraction.items) delete (item as { nameEnglish?: string }).nameEnglish;
+    await repository.saveFact(fact!);
+
+    const kl = order(await coreWith([], repository).orders(), "KL-204871");
+
+    expect(kl.items.map((i) => i.nameEnglish)).toEqual([
+      "Regenerační maska na vlasy s arganovým olejem 200 ml",
+      "Šampon pro suché vlasy 250 ml",
+    ]);
+  });
+});
+
+describe("source: the email behind a fact", () => {
+  it("returns the email a stored fact came from", async () => {
+    const core = coreWith(KOSMETIKA_LIPA);
+    await core.ingest();
+
+    const email = await core.source("cz-zasilkovna-ready-1");
+
+    expect(email).toMatchObject({ id: "cz-zasilkovna-ready-1" });
+    expect(email!.body.length).toBeGreaterThan(0);
+  });
+
+  it("returns nothing for a message that is not a stored Source", async () => {
+    const core = coreWith(KOSMETIKA_LIPA);
+    await core.ingest();
+
+    expect(await core.source("cz-grocery-zeleny-trh")).toBeNull();
+    expect(await core.source("../../etc/passwd")).toBeNull();
+  });
+});

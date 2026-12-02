@@ -7,10 +7,12 @@
   "items": [
     {
       "name": "Regenerační maska na vlasy s arganovým olejem 200 ml",
+      "nameEnglish": "Regenerating hair mask with argan oil 200 ml",
       "quantity": 1
     },
     {
       "name": "Šampon pro suché vlasy 250 ml",
+      "nameEnglish": "Shampoo for dry hair 250 ml",
       "quantity": 2
     }
   ],

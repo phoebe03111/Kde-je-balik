@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Order, Parcel, ParcelStatus, Source } from "./types.js";
+import type { Order, Parcel, ParcelStatus, Source } from "./types";
 
 /**
  * What the Q&A agent decides. It names Orders only by merchant order number;
@@ -38,9 +38,12 @@ export interface OrderSummary {
   merchantName: string;
   merchantOrderNumber: string;
   items: string[];
-  /** "Placed" until a Parcel exists; otherwise the most pressing Parcel status (see `orderStatus`). */
-  status: ParcelStatus | "Placed";
-  /** The earliest pickup deadline of a Parcel that is Ready for pickup. */
+  /**
+   * "Collected" once the person ticked it; else "Placed" until a Parcel exists;
+   * otherwise the most pressing Parcel status (see `orderStatus`).
+   */
+  status: ParcelStatus | "Placed" | "Collected";
+  /** The earliest pickup deadline of a Parcel that is Ready for pickup; null once Collected. */
   deadline: string | null;
   parcels: ParcelSummary[];
   source: Source;
@@ -97,17 +100,23 @@ const STATUS_PRIORITY: ParcelStatus[] = [
   "Delivered",
 ];
 
-/** An Order is open until every one of its Parcels is Delivered. An Order with no Parcel is open. */
+/**
+ * An Order is open until the person ticks it Collected or every one of its
+ * Parcels is Delivered. An Order with no Parcel is open.
+ */
 export function isOpen(order: Order): boolean {
+  if (order.collectedAt) return false;
   return order.parcels.length === 0 || order.parcels.some((p) => p.status !== "Delivered");
 }
 
 function orderStatus(order: Order): OrderSummary["status"] {
+  if (order.collectedAt) return "Collected";
   if (order.parcels.length === 0) return "Placed";
   return STATUS_PRIORITY.find((s) => order.parcels.some((p) => p.status === s))!;
 }
 
 function deadline(order: Order): string | null {
+  if (order.collectedAt) return null;
   const deadlines = order.parcels
     .filter((p) => p.status === "Ready for pickup" && p.pickupDeadline)
     .map((p) => p.pickupDeadline!)
@@ -143,7 +152,7 @@ function toolView(order: Order, withTimeline: boolean) {
     merchantOrderNumber: order.merchantOrderNumber,
     merchantName: order.merchantName,
     placedAt: order.placedAt,
-    items: order.items,
+    items: order.items.map(({ name, quantity }) => ({ name, quantity })),
     open: isOpen(order),
     status: orderStatus(order),
     pickupDeadline: deadline(order),

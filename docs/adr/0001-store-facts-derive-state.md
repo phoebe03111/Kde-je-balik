@@ -22,6 +22,7 @@ Rules inside the projection:
 - Duplicates collapse on (tracking number, status, event time); the earliest-received email is kept as the Source.
 - A merchant's "delivered" email becomes an Order-level Event and never sets Parcel status.
 - Facts that match nothing (a Handoff for an unknown Order, a carrier email for an unknown Parcel) are left out of the projection, but stay stored for the Review queue.
+- Collected is not a fact from email. The person's tick is stored apart from facts, as a mark per merchant order number, and applied last in the projection, so re-ingesting never clears it and no email can set it. A Collected Order is closed; its Parcels keep the carrier's own status (added in ticket 06).
 
 ## Consequences
 

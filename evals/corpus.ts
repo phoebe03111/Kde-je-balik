@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Extraction, MailMessage, ParcelReport, ParcelStatus } from "../src/core/index.js";
+import type { Extraction, MailMessage, ParcelReport, ParcelStatus } from "../src/core/index";
 
 const corpusDir = join(dirname(fileURLToPath(import.meta.url)), "corpus");
 
@@ -102,10 +102,12 @@ export const EMPTY_EXTRACTION: Extraction = {
 
 /** A perfect model: the email's labels, null everywhere else. */
 export function oracleExtraction(email: CorpusEmail): Extraction {
-  const { parcels = [], ...rest } = email.expect;
+  const { parcels = [], items, ...rest } = email.expect;
   return {
     ...EMPTY_EXTRACTION,
     ...rest,
+    // Labels name Items as written; a perfect model would give an English name too.
+    ...(items ? { items: items.map((i) => ({ ...i, nameEnglish: i.nameEnglish ?? i.name })) } : {}),
     parcels: parcels.map(({ carrier, ...p }) => ({
       trackingNumber: null,
       status: null,

@@ -1,6 +1,6 @@
-import type { Extraction, Fact, Order } from "../src/core/index.js";
-import { normaliseTrackingNumber } from "../src/core/projection.js";
-import type { CarrierExpectation, Corpus, CorpusEmail, ExpectedExtraction, ExpectedParcelReport, Lang } from "./corpus.js";
+import type { Extraction, Fact, Order } from "../src/core/index";
+import { normaliseTrackingNumber } from "../src/core/projection";
+import type { CarrierExpectation, Corpus, CorpusEmail, ExpectedExtraction, ExpectedParcelReport, Lang } from "./corpus";
 
 /** Ingestion eval categories, in the order they are printed. */
 export const CATEGORIES = {
