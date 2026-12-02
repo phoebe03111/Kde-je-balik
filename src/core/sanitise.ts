@@ -9,7 +9,9 @@ const MAX_PARCELS_PER_EMAIL = 20;
  * - emails out of scope keep only what says why they are out of scope;
  * - identifiers and dates must look like identifiers and dates;
  * - free text cannot carry links, secrets or long copied passages;
- * - an event cannot be dated after the email that reports it arrived.
+ * - an event cannot be dated after the email that reports it arrived;
+ * - an unsure email goes to the Review queue; if the agent could not place it
+ *   at all (kind "other"), only its merchant name and order number are kept.
  */
 export function sanitiseExtraction(x: Extraction, receivedAt: string): Extraction {
   const empty: Extraction = {
@@ -21,9 +23,21 @@ export function sanitiseExtraction(x: Extraction, receivedAt: string): Extractio
     items: [],
     parcels: [],
     eventAt: null,
+    unsure: false,
   };
 
-  if (x.kind === "other") return empty;
+  // Noise is dropped; an email the agent could not place waits in the Review queue, named only.
+  if (x.kind === "other") {
+    return x.unsure
+      ? {
+          ...empty,
+          merchantName: freeText(x.merchantName, 100),
+          merchantOrderNumber: matching(x.merchantOrderNumber, ORDER_NUMBER),
+          eventAt: eventTime(x.eventAt, receivedAt),
+          unsure: true,
+        }
+      : empty;
+  }
 
   const merchantName = freeText(x.merchantName, 100);
 
@@ -35,7 +49,7 @@ export function sanitiseExtraction(x: Extraction, receivedAt: string): Extractio
     kind: x.kind,
     purchaseType: x.kind === "order_confirmation" ? x.purchaseType : null,
     merchantName,
-    merchantOrderNumber: matching(x.merchantOrderNumber, /^[A-Za-z0-9#\-/_. ]{1,40}$/),
+    merchantOrderNumber: matching(x.merchantOrderNumber, ORDER_NUMBER),
     orderedAt: date(x.orderedAt),
     items:
       x.kind === "order_confirmation"
@@ -50,6 +64,7 @@ export function sanitiseExtraction(x: Extraction, receivedAt: string): Extractio
         ? x.parcels.slice(0, MAX_PARCELS_PER_EMAIL).map(sanitiseParcel)
         : [],
     eventAt: eventTime(x.eventAt, receivedAt),
+    unsure: x.unsure,
   };
 }
 
@@ -63,6 +78,7 @@ function sanitiseParcel(p: ParcelReport): ParcelReport {
   };
 }
 
+const ORDER_NUMBER = /^[A-Za-z0-9#\-/_. ]{1,40}$/;
 const LINK = /(?:https?:\/\/|www\.)\S/i;
 /**
  * A secret keyword followed by a value, e.g. "PIN: 4821", "Kód pro vyzvednutí: 731 905",

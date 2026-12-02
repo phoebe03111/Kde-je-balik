@@ -47,7 +47,7 @@ _Avoid_: Arrived, completed
 ### Review and modes
 
 **Review queue**:
-Items waiting for the person to decide whether to track or remove them: payment-pending orders, cancelled or refunded orders, Unmatched parcels, and extractions the agent is unsure about.
+Items waiting for the person to decide whether to track or remove them: cancelled or refunded orders, Unmatched parcels, and extractions the agent is unsure about.
 _Avoid_: Inbox, exceptions
 
 **Unmatched parcel**:
@@ -55,7 +55,7 @@ A Parcel the carrier emailed about for which no Order email was found.
 _Avoid_: Orphan, unknown parcel
 
 **Ignore list**:
-Merchants the person has chosen not to track, such as grocery and food delivery.
+Merchants and senders the person has chosen not to track, such as grocery and food delivery. Nothing from them is tracked or put in the Review queue.
 _Avoid_: Blocklist, blacklist
 
 **Demo mode**:

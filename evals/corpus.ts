@@ -98,6 +98,7 @@ export const EMPTY_EXTRACTION: Extraction = {
   items: [],
   parcels: [],
   eventAt: null,
+  unsure: false,
 };
 
 /** A perfect model: the email's labels, null everywhere else. */

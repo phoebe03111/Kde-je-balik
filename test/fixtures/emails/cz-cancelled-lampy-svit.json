@@ -1,0 +1,7 @@
+{
+  "id": "cz-cancelled-lampy-svit",
+  "from": "eshop@lampy-svit.example",
+  "subject": "Objednávka LS-30917 byla stornována",
+  "receivedAt": "2026-11-21T10:12:00+01:00",
+  "body": "Dobrý den,\n\nomlouváme se, ale Vaši objednávku LS-30917 jsme museli stornovat. Stolní lampa Svit Mini už není u dodavatele skladem.\n\nČástku 1 749 Kč Vám vrátíme na kartu do 5 pracovních dnů.\n\nS pozdravem\nTým Lampy Svit"
+}

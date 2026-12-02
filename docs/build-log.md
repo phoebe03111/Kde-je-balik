@@ -112,3 +112,10 @@ Rules:
 - Fix: the cache also stores the `createCore` that built it. A reload of the core makes a new `createCore`, and the core is rebuilt (Collected ticks reset); a reload of the page alone keeps it. Rejected: dropping the cache, which loses ticks on every edit.
 - Verified by: the running dev server served the page with the follow-up highlights after the edit, with no restart and no new errors in its log.
 - Learned: a cache that outlives hot reload must be keyed by the code that built it.
+
+## 2026-12-02 · ticket 09 · an Order put on hold made its own Parcel look unmatched
+- Symptom: while writing ticket 09's tests, marking a confirmation as unsure (so its Order waits in the Review queue) also put that Order's Handoff into the queue as an Unmatched parcel. The test that tracked "the first queue item" then tracked the Parcel on its own, not the confirmation, and got an Order with no Items.
+- Cause: not a core bug. With the confirmation held back, the Handoff really does name an Order the core does not track, so the Parcel is unmatched until the person decides. The test assumed the queue held one item.
+- Fix: the tests now pick queue items by reason, and expect the Unmatched parcel. Tracking the confirmation then links the Handoff on its own, and the Unmatched parcel leaves the queue. Rejected: hiding Unmatched parcels whose Handoff names an unsure Order. That would be a second, hidden rule for something the queue already shows honestly.
+- Verified by: `test/review-queue.test.ts` "holds an email the agent was unsure about…" and "tracks an email the agent was unsure about as if it were sure"; ingestion eval `runs/2026-12-02T1658-claude-sonnet-5-5.json` (no expected Order lost to the new fields; one unrelated injection-label miss, see `evals/history.md`).
+- Learned: when the queue is derived, holding back one fact can move what depends on it into the queue too. Tests should name the item they act on, not rely on its position.

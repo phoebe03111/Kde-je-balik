@@ -1,0 +1,11 @@
+{
+  "kind": "order_cancelled",
+  "purchaseType": null,
+  "merchantName": "Lampy Svit",
+  "merchantOrderNumber": "LS-30917",
+  "orderedAt": null,
+  "items": [],
+  "parcels": [],
+  "eventAt": null,
+  "unsure": false
+}

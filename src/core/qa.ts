@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Order, Parcel, ParcelStatus, Source } from "./types";
+import type { Order, OrderStatus, Parcel, ParcelStatus, Source } from "./types";
 
 /**
  * What the Q&A agent decides. It names Orders only by merchant order number;
@@ -39,10 +39,11 @@ export interface OrderSummary {
   merchantOrderNumber: string;
   items: string[];
   /**
-   * "Collected" once the person ticked it; else "Placed" until a Parcel exists;
-   * otherwise the most pressing Parcel status (see `orderStatus`).
+   * "Cancelled" or "Refunded" when the merchant says so and the person kept
+   * tracking it; else "Collected" once the person ticked it; else "Placed"
+   * until a Parcel exists; otherwise the most pressing Parcel status (see `orderStatus`).
    */
-  status: ParcelStatus | "Placed" | "Collected";
+  status: ParcelStatus | OrderStatus | "Collected";
   /** The earliest pickup deadline of a Parcel that is Ready for pickup; null once Collected. */
   deadline: string | null;
   parcels: ParcelSummary[];
@@ -101,22 +102,23 @@ const STATUS_PRIORITY: ParcelStatus[] = [
 ];
 
 /**
- * An Order is open until the person ticks it Collected or every one of its
- * Parcels is Delivered. An Order with no Parcel is open.
+ * An Order is open until the person ticks it Collected, every one of its
+ * Parcels is Delivered, or it is cancelled or refunded. An Order with no Parcel is open.
  */
 export function isOpen(order: Order): boolean {
-  if (order.collectedAt) return false;
+  if (order.collectedAt || order.status !== "Placed") return false;
   return order.parcels.length === 0 || order.parcels.some((p) => p.status !== "Delivered");
 }
 
 function orderStatus(order: Order): OrderSummary["status"] {
+  if (order.status !== "Placed") return order.status;
   if (order.collectedAt) return "Collected";
   if (order.parcels.length === 0) return "Placed";
   return STATUS_PRIORITY.find((s) => order.parcels.some((p) => p.status === s))!;
 }
 
 function deadline(order: Order): string | null {
-  if (order.collectedAt) return null;
+  if (!isOpen(order)) return null;
   const deadlines = order.parcels
     .filter((p) => p.status === "Ready for pickup" && p.pickupDeadline)
     .map((p) => p.pickupDeadline!)
@@ -168,7 +170,7 @@ function toolView(order: Order, withTimeline: boolean) {
 /** The read-only tools over tracked Orders. There are no write tools. */
 export function readOnlyTools(loadOrders: () => Promise<Order[]>): QaTool[] {
   const listInput = z.object({
-    which: z.enum(["open", "all"]).describe("open: Orders not yet Collected or fully Delivered. all: every tracked Order."),
+    which: z.enum(["open", "all"]).describe("open: Orders not yet Collected, fully Delivered, cancelled or refunded. all: every tracked Order."),
   });
   const getInput = z.object({
     merchantOrderNumber: z.string().describe("The merchant order number, exactly as list_orders returns it."),

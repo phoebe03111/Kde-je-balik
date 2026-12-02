@@ -5,12 +5,22 @@ import {
   type FollowUp,
   type FollowUpThresholds,
 } from "./follow-up";
-import { projectOrders } from "./projection";
+import { project, UNKNOWN_MERCHANT } from "./projection";
 import { AnswerDraftSchema, groundAnswer, readOnlyTools, type Answer, type QaAgent } from "./qa";
 import { sanitiseExtraction } from "./sanitise";
-import type { LlmClient, MailMessage, MailSource, Order, Repository } from "./types";
+import type {
+  IgnoreEntry,
+  LlmClient,
+  MailMessage,
+  MailSource,
+  Order,
+  Repository,
+  ReviewAction,
+  ReviewItem,
+} from "./types";
 
 export type * from "./types";
+export { UNKNOWN_MERCHANT };
 export { ExtractionSchema, PARCEL_STATUSES, type Extraction, type ParcelReport } from "./extraction";
 export {
   DEFAULT_FOLLOW_UP_THRESHOLDS,
@@ -52,6 +62,12 @@ export interface IngestResult {
   orders: Order[];
 }
 
+/** The sender's address, lowercase: "Shop <Orders@Shop.example>" is "orders@shop.example". */
+function senderAddress(from: string): string | null {
+  const address = (/<([^>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
+  return address.includes("@") ? address : null;
+}
+
 export function createCore({
   mailSource,
   llm,
@@ -62,19 +78,40 @@ export function createCore({
   followUp,
 }: CoreDeps) {
   const thresholds: FollowUpThresholds = { ...DEFAULT_FOLLOW_UP_THRESHOLDS, ...followUp };
-  const loadOrders = async () => projectOrders(await repository.listFacts(), await repository.listCollected());
+  const load = async () =>
+    project(await repository.listFacts(), {
+      collected: await repository.listCollected(),
+      decisions: await repository.listDecisions(),
+      ignored: await repository.listIgnored(),
+    });
+  const loadOrders = async () => (await load()).orders;
+  const findReviewItem = async (itemId: string): Promise<ReviewItem> => {
+    const item = (await load()).reviewQueue.find((i) => i.id === itemId);
+    if (!item) throw new Error(`No Review queue item ${itemId}`);
+    return item;
+  };
+  const senderOf = async (messageId: string): Promise<string | null> => {
+    const message = await mailSource.get(messageId);
+    return message ? senderAddress(message.from) : null;
+  };
 
   return {
     /**
      * Read mail from the mail source, store one fact per new email, then
-     * rebuild every Order, Parcel and Event from all stored facts.
+     * rebuild every Order, Parcel and Event from all stored facts. Email from a
+     * sender on the Ignore list is skipped: it is not read by the model or stored.
      */
     async ingest(): Promise<IngestResult> {
       const seen = new Set((await repository.listFacts()).map((f) => f.source.messageId));
+      const ignoredSenders = new Set(
+        (await repository.listIgnored()).filter((e) => e.kind === "sender").map((e) => e.value),
+      );
       const messages = await mailSource.list();
       for (const message of messages) {
         if (seen.has(message.id)) continue;
         seen.add(message.id);
+        const sender = senderAddress(message.from);
+        if (sender && ignoredSenders.has(sender)) continue;
         // The email is untrusted data: it only ever becomes one sanitised fact about itself.
         const extraction = sanitiseExtraction(await llm.extract(message), message.receivedAt);
         await repository.saveFact({
@@ -89,6 +126,66 @@ export function createCore({
     /** Every tracked Order, as the last ingest and the person's ticks left it. */
     async orders(): Promise<Order[]> {
       return loadOrders();
+    },
+
+    /**
+     * Items waiting for the person's decision, newest first: Unmatched parcels,
+     * cancelled or refunded Orders, and emails the agent was
+     * unsure about. None of them is tracked until the person says so.
+     */
+    async reviewQueue(): Promise<ReviewItem[]> {
+      return (await load()).reviewQueue;
+    },
+
+    /**
+     * The person's decision on a Review queue item: track it, remove it (it
+     * does not come back), or attach an Unmatched parcel to a tracked Order.
+     */
+    async resolveReview(itemId: string, decision: ReviewAction): Promise<void> {
+      const item = await findReviewItem(itemId);
+      if (decision.action === "track" && item.kind === "other") {
+        throw new Error("The agent could not place this email, so there is nothing to track");
+      }
+      if (decision.action === "attach") {
+        if (item.reason !== "unmatched_parcel") throw new Error("Only an Unmatched parcel can be attached to an Order");
+        const tracked = (await loadOrders()).some((o) => o.merchantOrderNumber === decision.merchantOrderNumber);
+        if (!tracked) throw new Error(`No tracked Order ${decision.merchantOrderNumber}`);
+      }
+      await repository.saveDecision({ ...decision, itemId: item.id, at: now().toISOString() });
+    },
+
+    /**
+     * Add the sender or the merchant of a Review queue item to the Ignore list.
+     * A merchant is left out everywhere from now on, Orders included. A sender's
+     * later emails are skipped at ingest, and its items waiting in the Review
+     * queue are removed; Orders the person already tracks stay.
+     */
+    async ignore(itemId: string, by: IgnoreEntry["kind"]): Promise<IgnoreEntry> {
+      const item = await findReviewItem(itemId);
+      if (by === "merchant") {
+        if (!item.merchantName || item.merchantName === UNKNOWN_MERCHANT) {
+          throw new Error("This item names no merchant to ignore");
+        }
+        const entry: IgnoreEntry = { kind: "merchant", value: item.merchantName };
+        await repository.addIgnored(entry);
+        return entry;
+      }
+
+      const sender = await senderOf(item.sources[0]!.messageId);
+      if (!sender) throw new Error("The sender of this item is unknown");
+      const entry: IgnoreEntry = { kind: "sender", value: sender };
+      await repository.addIgnored(entry);
+      const at = now().toISOString();
+      for (const other of (await load()).reviewQueue) {
+        const senders = await Promise.all(other.sources.map((s) => senderOf(s.messageId)));
+        if (senders.includes(sender)) await repository.saveDecision({ itemId: other.id, action: "remove", at });
+      }
+      return entry;
+    },
+
+    /** The Ignore list. */
+    async ignoreList(): Promise<IgnoreEntry[]> {
+      return repository.listIgnored();
     },
 
     /**

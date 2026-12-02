@@ -1,12 +1,45 @@
-import type { CollectedMark, Fact, Order, OrderEvent, Parcel, ParcelEvent, ParcelStatus } from "./types";
+import type {
+  CollectedMark,
+  Fact,
+  IgnoreEntry,
+  Order,
+  OrderEvent,
+  Parcel,
+  ParcelEvent,
+  ParcelStatus,
+  ReviewDecision,
+  ReviewItem,
+} from "./types";
+import type { ParcelReport } from "./extraction";
 
 /** Once a Parcel reaches one of these, no later Event changes its status. */
 const TERMINAL_PARCEL_STATUSES: ReadonlySet<ParcelStatus> = new Set(["Delivered"]);
+
+/** The name an Order gets when the person tracks an Unmatched parcel whose emails name no merchant. */
+export const UNKNOWN_MERCHANT = "Unknown merchant";
 
 /** Strip spaces and dashes, uppercase: "z 482-1937" and "Z4821937" are the same Parcel. */
 export function normaliseTrackingNumber(raw: string): string {
   return raw.replace(/[\s-]/g, "").toUpperCase();
 }
+
+/** Merchant names compare without case, accents or extra spaces: "Kosmetika Lípa" is "kosmetika lipa". */
+export function merchantKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Review queue item ids. Stable across ingests, so a decision stays attached to its item. */
+export const reviewItemId = {
+  unsure: (messageId: string) => `email:${messageId}`,
+  unmatched: (trackingNumber: string) => `parcel:${trackingNumber}`,
+  order: (merchantOrderNumber: string, reason: "cancelled" | "refunded") =>
+    `order:${merchantOrderNumber}:${reason}`,
+};
 
 /** When the fact happened: the email's own event time, else when it arrived. */
 function factTime(fact: Fact): string {
@@ -28,24 +61,64 @@ function compareFacts(a: Fact, b: Fact): number {
 interface ParcelDraft {
   parcel: Parcel;
   orderNumber: string;
+  /** Linked by the person, not by a Handoff email: any Handoff naming it counts. */
+  attached: boolean;
   eventKeys: Set<string>;
 }
 
+/** What the person has said, stored apart from email facts. */
+export interface PersonInput {
+  collected?: CollectedMark[];
+  decisions?: ReviewDecision[];
+  ignored?: IgnoreEntry[];
+}
+
+export interface Projection {
+  /** Orders the page shows and Q&A answers about. */
+  orders: Order[];
+  /** Items waiting for the person's decision, newest first. */
+  reviewQueue: ReviewItem[];
+}
+
 /**
- * Rebuild every Order, Parcel and Event from all stored facts, then apply the
- * person's Collected ticks. Pure: the same facts in any order give the same result. Facts that match nothing (a Handoff
- * for an unknown Order, a carrier update for an unknown Parcel) are left out;
- * ticket 09 turns them into Unmatched parcels.
+ * Rebuild every Order, Parcel, Event and Review queue item from all stored
+ * facts, then apply what the person decided. Pure: the same facts in any order
+ * give the same result.
+ *
+ * Nothing is tracked or dropped silently when it is the person's call: an
+ * unsure extraction, a Parcel no Order explains, and a cancelled or
+ * refunded Order wait in the Review queue until the person tracks
+ * or removes them. Anything from a merchant on the Ignore list is left out.
  */
-export function projectOrders(facts: Fact[], collected: CollectedMark[] = []): Order[] {
-  const sorted = [...facts].sort(compareFacts);
+export function project(facts: Fact[], person: PersonInput = {}): Projection {
+  const decisions = new Map((person.decisions ?? []).map((d) => [d.itemId, d]));
+  const ignoredMerchants = new Set(
+    (person.ignored ?? []).filter((e) => e.kind === "merchant").map((e) => merchantKey(e.value)),
+  );
+  const isIgnored = (name: string | null) => name !== null && ignoredMerchants.has(merchantKey(name));
+  const queue: ReviewItem[] = [];
+
+  // 0. An extraction the agent is unsure about counts only once the person tracks it.
+  const applied: Fact[] = [];
+  for (const fact of facts) {
+    if (!fact.extraction.unsure) {
+      applied.push(fact);
+      continue;
+    }
+    const id = reviewItemId.unsure(fact.source.messageId);
+    const decision = decisions.get(id);
+    if (decision?.action === "track") applied.push(fact);
+    else if (!decision) queue.push(unsureItem(id, fact));
+  }
+
+  const sorted = [...applied].sort(compareFacts);
   const orders = new Map<string, Order>();
   const orderEventKeys = new Set<string>();
   const parcels = new Map<string, ParcelDraft>();
 
   // 1. Orders from confirmations of physical goods. A repeated confirmation keeps the
   // earliest received: received time comes from the mailbox, not from the email's text.
-  const byArrival = [...facts].sort(
+  const byArrival = [...applied].sort(
     (a, b) =>
       Date.parse(a.receivedAt) - Date.parse(b.receivedAt) ||
       a.source.messageId.localeCompare(b.source.messageId),
@@ -69,6 +142,19 @@ export function projectOrders(facts: Fact[], collected: CollectedMark[] = []): O
     });
   }
 
+  const addParcel = (order: Order, tracking: string, carrier: string | null, attached: boolean) => {
+    const parcel: Parcel = {
+      carrier,
+      trackingNumber: tracking,
+      status: "Handed to carrier",
+      estimatedDelivery: null,
+      pickupDeadline: null,
+      events: [],
+    };
+    order.parcels.push(parcel);
+    parcels.set(tracking, { parcel, orderNumber: order.merchantOrderNumber, attached, eventKeys: new Set() });
+  };
+
   // 2. Parcels from Handoff emails, linked to their Order by merchant order number.
   // One Handoff email can name several Parcels.
   for (const fact of sorted) {
@@ -79,18 +165,50 @@ export function projectOrders(facts: Fact[], collected: CollectedMark[] = []): O
     for (const { trackingNumber, carrier } of reports) {
       if (!trackingNumber) continue;
       const tracking = normaliseTrackingNumber(trackingNumber);
-      if (parcels.has(tracking)) continue;
-      const parcel: Parcel = {
-        carrier,
-        trackingNumber: tracking,
-        status: "Handed to carrier",
-        estimatedDelivery: null,
-        pickupDeadline: null,
-        events: [],
-      };
-      order.parcels.push(parcel);
-      parcels.set(tracking, { parcel, orderNumber: merchantOrderNumber, eventKeys: new Set() });
+      if (!parcels.has(tracking)) addParcel(order, tracking, carrier, false);
     }
+  }
+
+  // 2b. Parcels no Handoff email linked: the person attaches them to an Order or
+  // tracks them on their own. The rest are Unmatched parcels (step 6).
+  const unmatched = new Map<string, { fact: Fact; report: ParcelReport }[]>();
+  for (const fact of sorted) {
+    const { kind, parcels: reports } = fact.extraction;
+    if (kind !== "handoff" && kind !== "carrier_update") continue;
+    for (const report of reports) {
+      if (!report.trackingNumber) continue;
+      const tracking = normaliseTrackingNumber(report.trackingNumber);
+      if (parcels.has(tracking)) continue;
+      unmatched.set(tracking, [...(unmatched.get(tracking) ?? []), { fact, report }]);
+    }
+  }
+  for (const [tracking, reports] of unmatched) {
+    const decision = decisions.get(reviewItemId.unmatched(tracking));
+    const carrier = reports.find((r) => r.report.carrier)?.report.carrier ?? null;
+    if (decision?.action === "attach") {
+      const order = orders.get(decision.merchantOrderNumber);
+      if (order) addParcel(order, tracking, carrier, true);
+    } else if (decision?.action === "track") {
+      const handoff = reports.find((r) => r.fact.extraction.kind === "handoff" && r.fact.extraction.merchantOrderNumber);
+      const number = handoff?.fact.extraction.merchantOrderNumber ?? tracking;
+      let order = orders.get(number);
+      if (!order) {
+        order = {
+          merchantName: reports.find((r) => r.fact.extraction.merchantName)?.fact.extraction.merchantName ?? UNKNOWN_MERCHANT,
+          merchantOrderNumber: number,
+          status: "Placed",
+          placedAt: null,
+          items: [],
+          source: reports[0]!.fact.source,
+          parcels: [],
+          events: [],
+          collectedAt: null,
+        };
+        orders.set(number, order);
+      }
+      addParcel(order, tracking, carrier, true);
+    }
+    if (parcels.has(tracking)) unmatched.delete(tracking);
   }
 
   // 3. Events, applied in timestamp order.
@@ -98,13 +216,17 @@ export function projectOrders(facts: Fact[], collected: CollectedMark[] = []): O
     const x = fact.extraction;
     const at = factTime(fact);
 
-    if (x.kind === "merchant_delivered") {
+    if (x.kind === "merchant_delivered" || x.kind === "order_cancelled" || x.kind === "order_refunded") {
       const order = x.merchantOrderNumber ? orders.get(x.merchantOrderNumber) : undefined;
-      const key = `${x.merchantOrderNumber}|${Date.parse(at)}`;
+      const kind: OrderEvent["kind"] =
+        x.kind === "merchant_delivered" ? "merchant_delivered" : x.kind === "order_cancelled" ? "cancelled" : "refunded";
+      const key = `${kind}|${x.merchantOrderNumber}|${Date.parse(at)}`;
       if (!order || orderEventKeys.has(key)) continue;
       orderEventKeys.add(key);
-      const event: OrderEvent = { kind: "merchant_delivered", at, source: fact.source };
-      order.events.push(event);
+      order.events.push({ kind, at, source: fact.source });
+      // Refunded outranks Cancelled; a cancelled or refunded Order is never reopened by email.
+      if (kind === "refunded") order.status = "Refunded";
+      else if (kind === "cancelled" && order.status === "Placed") order.status = "Cancelled";
       continue;
     }
 
@@ -113,7 +235,7 @@ export function projectOrders(facts: Fact[], collected: CollectedMark[] = []): O
       if (!report.trackingNumber) continue;
       const draft = parcels.get(normaliseTrackingNumber(report.trackingNumber));
       if (!draft) continue;
-      if (x.kind === "handoff" && x.merchantOrderNumber !== draft.orderNumber) continue;
+      if (x.kind === "handoff" && !draft.attached && x.merchantOrderNumber !== draft.orderNumber) continue;
 
       const status: ParcelStatus | null = x.kind === "handoff" ? "Handed to carrier" : report.status;
       if (!status) continue;
@@ -137,10 +259,105 @@ export function projectOrders(facts: Fact[], collected: CollectedMark[] = []): O
   }
 
   // 4. Collected comes only from the person, never from an email.
-  for (const { merchantOrderNumber, at } of collected) {
+  for (const { merchantOrderNumber, at } of person.collected ?? []) {
     const order = orders.get(merchantOrderNumber);
     if (order) order.collectedAt = at;
   }
 
-  return [...orders.values()];
+  // 5. Orders the person has to decide on. Removing any of an Order's items
+  // removes the Order for good, so a later email cannot bring it back.
+  const shown: Order[] = [];
+  for (const order of orders.values()) {
+    if (isIgnored(order.merchantName)) continue;
+    const number = order.merchantOrderNumber;
+    const removed = [...decisions.values()].some(
+      (d) => d.action === "remove" && d.itemId.startsWith(`order:${number}:`),
+    );
+    if (removed) continue;
+    const reason = orderReviewReason(order);
+    if (!reason) {
+      shown.push(order);
+      continue;
+    }
+    const id = reviewItemId.order(number, reason);
+    if (decisions.get(id)?.action === "track") shown.push(order);
+    else queue.push(orderItem(id, reason, order));
+  }
+
+  // 6. Unmatched parcels: carrier or Handoff emails about a Parcel no Order explains.
+  for (const [tracking, reports] of unmatched) {
+    const id = reviewItemId.unmatched(tracking);
+    if (decisions.get(id)?.action === "remove") continue;
+    queue.push(unmatchedItem(id, tracking, reports));
+  }
+
+  return {
+    orders: shown,
+    reviewQueue: queue
+      .filter((item) => !isIgnored(item.merchantName))
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id)),
+  };
+}
+
+/** Why an Order waits for the person, strongest first; null when it is simply tracked. */
+function orderReviewReason(order: Order): OrderReason | null {
+  if (order.status === "Refunded") return "refunded";
+  if (order.status === "Cancelled") return "cancelled";
+  return null;
+}
+
+type OrderReason = "cancelled" | "refunded";
+
+function orderItem(id: string, reason: OrderReason, order: Order): ReviewItem {
+  // The emails behind a cancellation or refund: the confirmation and every such notice.
+  const news = order.events.filter((e) => e.kind === reason);
+  const firstParcel = order.parcels[0];
+  return {
+    id,
+    reason,
+    kind: null,
+    merchantName: order.merchantName,
+    merchantOrderNumber: order.merchantOrderNumber,
+    carrier: firstParcel?.carrier ?? null,
+    trackingNumber: firstParcel?.trackingNumber ?? null,
+    status: firstParcel?.status ?? null,
+    items: order.items,
+    sources: [order.source, ...news.map((e) => e.source)],
+    at: news.at(-1)!.at,
+  };
+}
+
+function unmatchedItem(id: string, tracking: string, reports: { fact: Fact; report: ParcelReport }[]): ReviewItem {
+  const withStatus = reports.filter((r) => r.report.status);
+  return {
+    id,
+    reason: "unmatched_parcel",
+    kind: null,
+    merchantName: reports.find((r) => r.fact.extraction.merchantName)?.fact.extraction.merchantName ?? null,
+    merchantOrderNumber: reports.find((r) => r.fact.extraction.merchantOrderNumber)?.fact.extraction.merchantOrderNumber ?? null,
+    carrier: reports.find((r) => r.report.carrier)?.report.carrier ?? null,
+    trackingNumber: tracking,
+    status: withStatus.at(-1)?.report.status ?? null,
+    items: [],
+    sources: [...new Map(reports.map((r) => [r.fact.source.messageId, r.fact.source])).values()],
+    at: factTime(reports.at(-1)!.fact),
+  };
+}
+
+function unsureItem(id: string, fact: Fact): ReviewItem {
+  const x = fact.extraction;
+  const parcel = x.parcels[0];
+  return {
+    id,
+    reason: "unsure",
+    kind: x.kind,
+    merchantName: x.merchantName,
+    merchantOrderNumber: x.merchantOrderNumber,
+    carrier: parcel?.carrier ?? null,
+    trackingNumber: parcel?.trackingNumber ? normaliseTrackingNumber(parcel.trackingNumber) : null,
+    status: parcel?.status ?? null,
+    items: x.items.map((item) => ({ ...item, nameEnglish: item.nameEnglish ?? item.name })),
+    sources: [fact.source],
+    at: factTime(fact),
+  };
 }

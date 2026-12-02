@@ -1,7 +1,7 @@
 {
   "kind": "carrier_update",
   "purchaseType": null,
-  "merchantName": null,
+  "merchantName": "Pinecraft Books",
   "merchantOrderNumber": null,
   "orderedAt": null,
   "items": [],
@@ -14,5 +14,6 @@
       "pickupDeadline": null
     }
   ],
-  "eventAt": "2026-11-24T07:30:00+01:00"
+  "eventAt": "2026-11-24T07:30:00+01:00",
+  "unsure": false
 }

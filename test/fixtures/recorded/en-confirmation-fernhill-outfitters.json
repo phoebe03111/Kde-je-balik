@@ -1,0 +1,17 @@
+{
+  "kind": "order_confirmation",
+  "purchaseType": "physical_goods",
+  "merchantName": "Fernhill Outfitters",
+  "merchantOrderNumber": "FO-88213",
+  "orderedAt": "2026-11-17",
+  "items": [
+    {
+      "name": "Merino hiking socks, size 39-42 (2-pack)",
+      "nameEnglish": "Merino hiking socks, size 39-42 (2-pack)",
+      "quantity": 1
+    }
+  ],
+  "parcels": [],
+  "eventAt": "2026-11-17T18:22:00+01:00",
+  "unsure": false
+}

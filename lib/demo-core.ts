@@ -33,10 +33,21 @@ function readJson(folder: string, id: string): unknown {
   return JSON.parse(readFileSync(join(FIXTURES, folder, `${id}.json`), "utf8"));
 }
 
+/**
+ * Fixtures that exist for the tests' edge cases, not for the demo. Demo mode
+ * shows the Review queue with a few items, so the page stays about Orders.
+ */
+const NOT_IN_DEMO = new Set([
+  "en-confirmation-fernhill-outfitters",
+  "en-refund-fernhill-outfitters",
+  "cz-forwarded-gift-from-friend",
+]);
+
 async function createDemoCore(): Promise<Core> {
   const ids = readdirSync(join(FIXTURES, "emails"))
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.slice(0, -5))
+    .filter((id) => !NOT_IN_DEMO.has(id))
     .sort();
   const core = createCore({
     mailSource: new StaticMailSource(ids.map((id) => readJson("emails", id) as MailMessage)),

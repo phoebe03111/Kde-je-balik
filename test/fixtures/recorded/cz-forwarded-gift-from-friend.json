@@ -1,0 +1,11 @@
+{
+  "kind": "order_confirmation",
+  "purchaseType": "physical_goods",
+  "merchantName": "Hrnkový bazar",
+  "merchantOrderNumber": "HB-1203",
+  "orderedAt": null,
+  "items": [],
+  "parcels": [],
+  "eventAt": null,
+  "unsure": true
+}

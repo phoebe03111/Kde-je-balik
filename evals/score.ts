@@ -43,6 +43,7 @@ const FIELD_CATEGORIES: Record<Exclude<keyof ExpectedExtraction, "parcels">, Cat
   orderedAt: ["dates"],
   items: [],
   eventAt: ["dates"],
+  unsure: ["noise"],
 };
 
 const PARCEL_FIELD_CATEGORIES: Record<keyof ExpectedParcelReport, Category[]> = {

@@ -1,0 +1,7 @@
+{
+  "id": "en-refund-fernhill-outfitters",
+  "from": "orders@fernhill-outfitters.example",
+  "subject": "Your refund for order FO-88213",
+  "receivedAt": "2026-11-24T09:47:00+01:00",
+  "body": "Hi,\n\nWe're sorry: the merino hiking socks in order FO-88213 sold out before we could pack your order, so we won't be shipping it.\n\nWe have refunded the full amount of €29.90 to your card. It can take 3-5 business days to show on your statement.\n\nFernhill Outfitters"
+}

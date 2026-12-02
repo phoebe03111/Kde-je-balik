@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { MAX_QUESTION_LENGTH, type AskResult } from "../lib/ask-result";
 import { canAsk, demoCore } from "../lib/demo-core";
+import type { ReviewAction } from "../src/core/index";
 
 /** The Collected tick. The core refuses an Order it does not track. */
 export async function setCollected(merchantOrderNumber: string, collected: boolean): Promise<void> {
@@ -12,6 +13,33 @@ export async function setCollected(merchantOrderNumber: string, collected: boole
   const core = await demoCore();
   await core.setCollected(merchantOrderNumber, collected);
   revalidatePath("/");
+}
+
+/**
+ * The person's decision on a Review queue item. The core checks the item is
+ * in the queue and that an attach target is a tracked Order.
+ */
+export async function resolveReview(itemId: string, decision: ReviewAction): Promise<void> {
+  if (typeof itemId !== "string" || !isReviewAction(decision)) throw new Error("Invalid review decision");
+  const core = await demoCore();
+  await core.resolveReview(itemId, decision);
+  revalidatePath("/");
+}
+
+/** Add a Review queue item's sender or merchant to the Ignore list. */
+export async function ignore(itemId: string, by: "sender" | "merchant"): Promise<void> {
+  if (typeof itemId !== "string" || (by !== "sender" && by !== "merchant")) throw new Error("Invalid ignore");
+  const core = await demoCore();
+  await core.ignore(itemId, by);
+  revalidatePath("/");
+}
+
+/** Server actions take any value from the browser: accept only the three decision shapes. */
+function isReviewAction(value: unknown): value is ReviewAction {
+  if (typeof value !== "object" || value === null) return false;
+  const { action, merchantOrderNumber } = value as Record<string, unknown>;
+  if (action === "track" || action === "remove") return true;
+  return action === "attach" && typeof merchantOrderNumber === "string";
 }
 
 /**

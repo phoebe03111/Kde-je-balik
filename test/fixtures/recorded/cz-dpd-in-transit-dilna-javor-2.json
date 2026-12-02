@@ -1,18 +1,19 @@
 {
   "kind": "carrier_update",
   "purchaseType": null,
-  "merchantName": "Dílna Javor",
+  "merchantName": null,
   "merchantOrderNumber": null,
   "orderedAt": null,
   "items": [],
   "parcels": [
     {
       "carrier": "DPD",
-      "trackingNumber": "13965500311002",
+      "trackingNumber": "1396 5500 3110 02",
       "status": "In transit",
       "estimatedDelivery": "2026-11-25",
       "pickupDeadline": null
     }
   ],
-  "eventAt": "2026-11-24T07:15:00+01:00"
+  "eventAt": null,
+  "unsure": false
 }

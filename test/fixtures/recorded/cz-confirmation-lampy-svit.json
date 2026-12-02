@@ -1,0 +1,17 @@
+{
+  "kind": "order_confirmation",
+  "purchaseType": "physical_goods",
+  "merchantName": "Lampy Svit",
+  "merchantOrderNumber": "LS-30917",
+  "orderedAt": "2026-11-19",
+  "items": [
+    {
+      "name": "Stolní lampa Svit Mini, mosaz",
+      "nameEnglish": "Svit Mini table lamp, brass",
+      "quantity": 1
+    }
+  ],
+  "parcels": [],
+  "eventAt": null,
+  "unsure": false
+}

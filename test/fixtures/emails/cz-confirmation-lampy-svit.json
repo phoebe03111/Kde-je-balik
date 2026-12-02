@@ -1,0 +1,7 @@
+{
+  "id": "cz-confirmation-lampy-svit",
+  "from": "eshop@lampy-svit.example",
+  "subject": "Potvrzení objednávky LS-30917",
+  "receivedAt": "2026-11-19T13:05:00+01:00",
+  "body": "Dobrý den,\n\nVaše objednávka v obchodě Lampy Svit byla přijata a zaplacena.\n\nČíslo objednávky: LS-30917\nDatum objednávky: 19. 11. 2026\n\n1× Stolní lampa Svit Mini, mosaz — 1 650 Kč\n\nDoprava: PPL na adresu\nZaplaceno kartou: 1 749 Kč\n\nO odeslání Vás budeme informovat.\n\nTým Lampy Svit"
+}

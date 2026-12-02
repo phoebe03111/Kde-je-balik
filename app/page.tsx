@@ -1,12 +1,24 @@
 import Link from "next/link";
-import { isOpen, summarise, type FollowUpReason, type Order, type OrderSummary, type Source } from "../src/core/index";
+import {
+  isOpen,
+  summarise,
+  UNKNOWN_MERCHANT,
+  type FollowUpReason,
+  type IgnoreEntry,
+  type Order,
+  type OrderEvent,
+  type OrderSummary,
+  type ReviewItem,
+  type Source,
+} from "../src/core/index";
 import { orderAnchor } from "../lib/ask-result";
 import { canAsk, DEMO_NOW, demoCore } from "../lib/demo-core";
 import { formatDate, formatDateTime } from "../lib/format";
 import { AskBox } from "./ask-box";
 import { CollectedTick } from "./collected-tick";
+import { ReviewActions, type AttachTarget } from "./review-actions";
 
-// Collected ticks change the data, so the page is rendered per request.
+// Collected ticks and Review queue decisions change the data, so the page is rendered per request.
 export const dynamic = "force-dynamic";
 
 type Status = OrderSummary["status"];
@@ -21,6 +33,8 @@ const RANK: Status[] = [
   "Placed",
   "Collected",
   "Delivered",
+  "Cancelled",
+  "Refunded",
 ];
 
 /** How far along the five-step bar an Order is: placed, handed over, moving, at the door or pickup point, done. */
@@ -33,6 +47,8 @@ const STAGE: Record<Status, number> = {
   "Out for delivery": 3,
   Collected: 4,
   Delivered: 4,
+  Cancelled: -1,
+  Refunded: -1,
 };
 
 interface Row {
@@ -76,6 +92,10 @@ function statusNote({ order, summary }: Row): string {
       return "Marked collected by you";
     case "Delivered":
       return "Delivered by the carrier";
+    case "Cancelled":
+      return "Cancelled by the merchant";
+    case "Refunded":
+      return "Refunded by the merchant";
   }
 }
 
@@ -87,12 +107,26 @@ export default async function Page() {
     .map((order) => ({ order, summary: summarise(order), followUps: followUps.get(order.merchantOrderNumber) ?? [] }))
     .sort(byPressing);
   const count = (...statuses: Status[]) => rows.filter((r) => statuses.includes(r.summary.status)).length;
+  const queue = await core.reviewQueue();
+  const ignored = await core.ignoreList();
+  const senders = new Map(
+    await Promise.all(
+      queue.map(async (item) => [item.id, (await core.source(item.sources[0]!.messageId))?.from ?? null] as const),
+    ),
+  );
+  const attachTargets: AttachTarget[] = rows
+    .filter((r) => r.order.status === "Placed")
+    .map((r) => ({
+      merchantOrderNumber: r.order.merchantOrderNumber,
+      label: `${r.order.merchantName} · ${r.order.merchantOrderNumber}`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
   const stats = [
     { label: "Ready for pickup", value: count("Ready for pickup") },
     { label: "Out for delivery", value: count("Out for delivery") },
     { label: "On the way or waiting", value: count("Placed", "Handed to carrier", "In transit", "Exception") },
-    { label: "Finished (collected or delivered)", value: rows.filter((r) => !isOpen(r.order)).length },
+    { label: "Finished or closed", value: rows.filter((r) => !isOpen(r.order)).length },
   ];
 
   return (
@@ -122,6 +156,21 @@ export default async function Page() {
         )}
       </section>
 
+      {(queue.length > 0 || ignored.length > 0) && (
+        <section className="stack" aria-labelledby="review-heading">
+          <h2 id="review-heading">
+            Review queue{queue.length > 0 && <span className="count"> · {queue.length} waiting for you</span>}
+          </h2>
+          <p className="small muted section-note">
+            Emails the agent will not decide on alone. Nothing here is tracked until you say so.
+          </p>
+          {queue.map((item) => (
+            <ReviewCard key={item.id} item={item} sender={senders.get(item.id) ?? null} attachTargets={attachTargets} />
+          ))}
+          {ignored.length > 0 && <IgnoreList entries={ignored} />}
+        </section>
+      )}
+
       <p className="footnote muted">
         Sample data. The agent only reads email and never sends, cancels or changes anything.
       </p>
@@ -140,9 +189,10 @@ function OrderCard({ row }: { row: Row }) {
     carriers.length > 0
       ? `${carriers.join(", ")}${order.parcels.length > 1 ? ` · ${order.parcels.length} parcels` : ""}`
       : "No carrier yet";
-  const items = order.items
-    .map((i) => (i.quantity > 1 ? `${i.nameEnglish} (×${i.quantity})` : i.nameEnglish))
-    .join(", ");
+  const items =
+    order.items.length > 0
+      ? order.items.map((i) => (i.quantity > 1 ? `${i.nameEnglish} (×${i.quantity})` : i.nameEnglish)).join(", ")
+      : "No order email: tracked from the carrier's emails";
 
   return (
     <article
@@ -164,11 +214,13 @@ function OrderCard({ row }: { row: Row }) {
             <span className={`pill pill-${summary.status.toLowerCase().replaceAll(" ", "-")}`}>{summary.status}</span>
             <span className="note">{statusNote(row)}</span>
           </div>
-          <div className="steps" aria-hidden="true">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className={i <= stage ? "step on" : "step"} />
-            ))}
-          </div>
+          {stage >= 0 && (
+            <div className="steps" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className={i <= stage ? "step on" : "step"} />
+              ))}
+            </div>
+          )}
           {summary.deadline && (
             <div className={deadlineSoon ? "deadline deadline-soon" : "deadline"}>
               Collect by {formatDate(summary.deadline)}
@@ -211,18 +263,24 @@ function stuckText(r: Extract<FollowUpReason, { kind: "stuck" }>, nameParcel: bo
   return `${which}o carrier update ${since}. It was due ${formatDate(r.estimatedDelivery)}.`;
 }
 
+const ORDER_EVENT_TEXT: Record<OrderEvent["kind"], string> = {
+  merchant_delivered: "Merchant says delivered (not a carrier status)",
+  cancelled: "Merchant cancelled the order",
+  refunded: "Merchant refunded the order",
+};
+
 function Timeline({ order }: { order: Order }) {
   const orderRows = [
     {
       key: "confirmed",
       when: order.placedAt ? formatDate(order.placedAt) : "—",
-      what: "Order confirmed by the merchant",
+      what: order.items.length > 0 ? "Order confirmed by the merchant" : "First email about this parcel",
       source: order.source,
     },
     ...order.events.map((e, i) => ({
       key: `merchant-${i}`,
       when: formatDateTime(e.at),
-      what: "Merchant says delivered (not a carrier status)",
+      what: ORDER_EVENT_TEXT[e.kind],
       source: e.source,
     })),
   ];
@@ -267,6 +325,106 @@ function TimelineGroup({
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+const REVIEW_HEADING: Record<ReviewItem["reason"], string> = {
+  unmatched_parcel: "Unmatched parcel",
+  cancelled: "Cancelled by the merchant",
+  refunded: "Refunded by the merchant",
+  unsure: "The agent is not sure",
+};
+
+function reviewExplanation(item: ReviewItem): string {
+  switch (item.reason) {
+    case "unmatched_parcel":
+      return "A carrier wrote about this parcel, but no order email explains it. Attach it to an order, track it on its own, or remove it.";
+    case "cancelled":
+      return "Keep it on the list as Cancelled, or remove it.";
+    case "refunded":
+      return "Keep it on the list as Refunded, or remove it.";
+    case "unsure":
+      return item.kind === "other"
+        ? "This email mentions a purchase but is not from a merchant or carrier the agent recognises. Read it, then remove it or ignore its sender."
+        : `This looks like ${KIND_TEXT[item.kind ?? "other"]}, but the agent had to guess. Track it if that is right.`;
+  }
+}
+
+const KIND_TEXT: Record<NonNullable<ReviewItem["kind"]>, string> = {
+  order_confirmation: "an order confirmation",
+  handoff: "a shipping email from the merchant",
+  carrier_update: "a carrier update",
+  merchant_delivered: "a delivery email from the merchant",
+  order_cancelled: "a cancellation",
+  order_refunded: "a refund",
+  other: "something else",
+};
+
+function ReviewCard({
+  item,
+  sender,
+  attachTargets,
+}: {
+  item: ReviewItem;
+  sender: string | null;
+  attachTargets: AttachTarget[];
+}) {
+  const title = item.merchantName ?? item.carrier ?? sender ?? "Unknown sender";
+  const details = [
+    item.merchantOrderNumber && `Order ${item.merchantOrderNumber}`,
+    item.trackingNumber && `Parcel ${item.trackingNumber}${item.carrier ? ` · ${item.carrier}` : ""}`,
+    item.status,
+  ].filter(Boolean);
+  const items = item.items
+    .map((i) => (i.quantity > 1 ? `${i.nameEnglish} (×${i.quantity})` : i.nameEnglish))
+    .join(", ");
+
+  return (
+    <article className="card review">
+      <div className="review-main">
+        <div className="review-what">
+          <div className="review-reason">{REVIEW_HEADING[item.reason]}</div>
+          <h3>{title}</h3>
+          {items && <div className="items">{items}</div>}
+          {details.length > 0 && <div className="small muted">{details.join(" · ")}</div>}
+          <p className="small review-explain">{reviewExplanation(item)}</p>
+          <div className="small review-sources">
+            {item.sources.length === 1 ? "Source: " : "Sources: "}
+            {item.sources.map((s, i) => (
+              <span key={s.messageId}>
+                {i > 0 && ", "}
+                <Link href={sourceHref(s)}>{item.sources.length === 1 ? "open original email" : `email ${i + 1}`}</Link>
+              </span>
+            ))}
+            {" · "}
+            {formatDateTime(item.at)}
+          </div>
+        </div>
+        <ReviewActions
+          itemId={item.id}
+          canTrack={item.kind !== "other"}
+          attachTargets={item.reason === "unmatched_parcel" ? attachTargets : null}
+          merchantName={item.merchantName && item.merchantName !== UNKNOWN_MERCHANT ? item.merchantName : null}
+          sender={sender}
+        />
+      </div>
+    </article>
+  );
+}
+
+function IgnoreList({ entries }: { entries: IgnoreEntry[] }) {
+  return (
+    <div className="card ignore-list">
+      <h3>Ignore list</h3>
+      <p className="small muted">Email from these is not tracked or queued.</p>
+      <ul>
+        {entries.map((e) => (
+          <li key={`${e.kind}|${e.value}`} className="small">
+            {e.kind === "sender" ? "Sender" : "Merchant"}: {e.value}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

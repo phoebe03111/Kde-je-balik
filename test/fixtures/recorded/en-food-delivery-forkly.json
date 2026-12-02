@@ -1,7 +1,7 @@
 {
   "kind": "order_confirmation",
   "purchaseType": "groceries_or_food",
-  "merchantName": "Forkly",
+  "merchantName": "Pho Saigon",
   "merchantOrderNumber": "#FK-30918",
   "orderedAt": "2026-11-23",
   "items": [
@@ -17,5 +17,6 @@
     }
   ],
   "parcels": [],
-  "eventAt": null
+  "eventAt": null,
+  "unsure": false
 }

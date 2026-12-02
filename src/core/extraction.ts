@@ -44,13 +44,23 @@ export type ParcelReport = z.infer<typeof ParcelReportSchema>;
  */
 export const ExtractionSchema = z.object({
   kind: z
-    .enum(["order_confirmation", "handoff", "carrier_update", "merchant_delivered", "other"])
+    .enum([
+      "order_confirmation",
+      "handoff",
+      "carrier_update",
+      "merchant_delivered",
+      "order_cancelled",
+      "order_refunded",
+      "other",
+    ])
     .describe(
       [
         "order_confirmation: a merchant confirming a purchase of physical goods.",
         "handoff: a merchant saying the order was given to a carrier; it names both the merchant order number and one or more carrier tracking numbers.",
         "carrier_update: a carrier (e.g. Zásilkovna, PPL, DPD, Česká pošta, GLS) reporting on a parcel.",
         "merchant_delivered: a merchant (not a carrier) saying the order was delivered.",
+        "order_cancelled: a merchant saying the order was cancelled.",
+        "order_refunded: a merchant saying the money for the order was refunded.",
         "other: anything else, including marketing, newsletters, review requests and account emails.",
       ].join(" "),
     ),
@@ -86,6 +96,11 @@ export const ExtractionSchema = z.object({
     .nullable()
     .describe(
       "When the reported thing happened, as ISO 8601 date-time with offset (e.g. 2026-11-21T11:45:00+01:00). Null if the email does not say.",
+    ),
+  unsure: z
+    .boolean()
+    .describe(
+      "True when the email is about a purchase or a parcel but you had to guess its kind, or whether it is a confirmed order of physical goods for this person. False when you are confident, including for clear noise.",
     ),
 });
 

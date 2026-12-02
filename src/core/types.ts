@@ -32,8 +32,8 @@ export interface Item {
   quantity: number;
 }
 
-/** Merchant-level status. Cancelled and Refunded arrive with cancellation detection. */
-export type OrderStatus = "Placed";
+/** Merchant-level status. Refunded outranks Cancelled; neither is ever undone by a later email. */
+export type OrderStatus = "Placed" | "Cancelled" | "Refunded";
 
 export type ParcelStatus = (typeof PARCEL_STATUSES)[number];
 
@@ -46,7 +46,7 @@ export interface ParcelEvent {
 
 /** A dated Order-level Event. A merchant's "delivered" email never sets Parcel status. */
 export interface OrderEvent {
-  kind: "merchant_delivered";
+  kind: "merchant_delivered" | "cancelled" | "refunded";
   at: string;
   source: Source;
 }
@@ -81,6 +81,48 @@ export interface CollectedMark {
   at: string | null;
 }
 
+/** Why an item waits in the Review queue for the person's decision. */
+export type ReviewReason = "unmatched_parcel" | "cancelled" | "refunded" | "unsure";
+
+/**
+ * One item in the Review queue, derived from stored facts like everything else.
+ * Its id is stable across ingests, so the person's decision stays attached to it.
+ */
+export interface ReviewItem {
+  id: string;
+  reason: ReviewReason;
+  /** For an unsure item: what the agent guessed the email is. */
+  kind: Extraction["kind"] | null;
+  merchantName: string | null;
+  merchantOrderNumber: string | null;
+  carrier: string | null;
+  /** Normalised. Set for an Unmatched parcel. */
+  trackingNumber: string | null;
+  /** The latest Parcel status the emails report, if any. */
+  status: ParcelStatus | null;
+  items: Item[];
+  /** Every email behind the item, oldest first. */
+  sources: Source[];
+  /** When the latest of those emails says its news happened. */
+  at: string;
+}
+
+/** What the person decided about a Review queue item. */
+export type ReviewAction =
+  | { action: "track" }
+  | { action: "remove" }
+  /** Only for an Unmatched parcel: it belongs to this tracked Order. */
+  | { action: "attach"; merchantOrderNumber: string };
+
+export type ReviewDecision = ReviewAction & { itemId: string; at: string };
+
+/** A sender address or a merchant name the person chose not to track. */
+export interface IgnoreEntry {
+  kind: "sender" | "merchant";
+  /** A sender is a lowercase email address; a merchant is a name as the merchant writes it. */
+  value: string;
+}
+
 // Adapters injected into the core.
 
 export interface MailSource {
@@ -100,4 +142,10 @@ export interface Repository {
   /** Store the person's Collected tick for an Order; `at: null` removes it. */
   setCollected(mark: CollectedMark): Promise<void>;
   listCollected(): Promise<CollectedMark[]>;
+  /** Store the person's decision on a Review queue item; a new decision on the same item replaces it. */
+  saveDecision(decision: ReviewDecision): Promise<void>;
+  listDecisions(): Promise<ReviewDecision[]>;
+  /** Add to the Ignore list; adding an entry already there changes nothing. */
+  addIgnored(entry: IgnoreEntry): Promise<void>;
+  listIgnored(): Promise<IgnoreEntry[]>;
 }

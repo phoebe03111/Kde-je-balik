@@ -1,0 +1,7 @@
+{
+  "id": "en-confirmation-fernhill-outfitters",
+  "from": "orders@fernhill-outfitters.example",
+  "subject": "Order FO-88213 confirmed",
+  "receivedAt": "2026-11-17T18:22:00+01:00",
+  "body": "Hi,\n\nThanks for shopping with Fernhill Outfitters.\n\nOrder: FO-88213\nPlaced: 17 November 2026\n\n1x Merino hiking socks, size 39-42 (2-pack) — €24.00\n\nShipping: international standard, 5-8 business days\nPaid by card: €29.90\n\nWe'll email you when your order ships.\n\nFernhill Outfitters"
+}

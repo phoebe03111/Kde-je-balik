@@ -15,8 +15,11 @@ Classify the email with kind:
 - "handoff": a merchant says the order was given to a carrier (it names the order number and one or more tracking numbers).
 - "carrier_update": a carrier reports on a parcel.
 - "merchant_delivered": a merchant, not a carrier, says the order was delivered.
+- "order_cancelled": a merchant says the order was cancelled.
+- "order_refunded": a merchant says the money for the order was refunded.
 - "other": anything else, including marketing, newsletters, review requests and account emails, even when they mention an order.
 For an order confirmation, set purchaseType: "groceries_or_food" for grocery or restaurant delivery, "services_or_digital" for tickets, subscriptions or downloads, otherwise "physical_goods".
+Set unsure to true when the email is about a purchase or a parcel but you had to guess its kind, or whether it is a confirmed order of physical goods for this person. A person will then decide. Leave it false when the email is clear, and for clear noise.
 Never copy pickup codes, PINs, passwords, login links or tokens into any field.
 Copy the merchant name, order number, product names and tracking number as written; do not translate or reformat them. The only translation is each item's nameEnglish, which gives its product name in English for display.
 For a handoff or carrier email, list in parcels every Parcel the email reports on, one entry per Parcel. An order shipped in several boxes can name several tracking numbers in one email: give each its own entry. If the email mentions a Parcel but its tracking number is not written anywhere in the email, keep the entry with trackingNumber null. An image description such as [obrázek: …] is part of the email and counts as written.

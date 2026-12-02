@@ -14,5 +14,6 @@
       "pickupDeadline": null
     }
   ],
-  "eventAt": "2026-11-22T09:58:00+01:00"
+  "eventAt": "2026-11-22T09:58:00+01:00",
+  "unsure": false
 }

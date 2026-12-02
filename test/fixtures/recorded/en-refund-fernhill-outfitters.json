@@ -1,0 +1,11 @@
+{
+  "kind": "order_refunded",
+  "purchaseType": null,
+  "merchantName": "Fernhill Outfitters",
+  "merchantOrderNumber": "FO-88213",
+  "orderedAt": null,
+  "items": [],
+  "parcels": [],
+  "eventAt": null,
+  "unsure": false
+}

@@ -515,3 +515,123 @@ h4 {
   border-radius: 8px;
   padding: 8px 12px;
 }
+
+/* Order statuses the merchant sets. */
+.pill-cancelled,
+.pill-refunded {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+/* Review queue: items the person decides on. */
+.section-note {
+  margin: -4px 0 0;
+}
+.review {
+  padding: 16px 20px;
+  border-color: #c4b5fd;
+  box-shadow: inset 4px 0 0 #7c3aed;
+}
+.review-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  justify-content: space-between;
+}
+.review-what {
+  flex: 1 1 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.review-reason {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5b21b6;
+}
+.review-explain {
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+.review-actions {
+  flex: 0 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.review-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+.attach-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+.attach-row select {
+  min-height: 36px;
+  max-width: 100%;
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 8px;
+  background: var(--card);
+}
+.button-small {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.button-quiet {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.button-quiet:hover:not(:disabled) {
+  background: #f0fdfa;
+}
+.link-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--muted);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-button:hover:not(:disabled) {
+  color: var(--text);
+}
+.link-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.review-error {
+  margin: 0;
+  color: #7f1d1d;
+}
+.ignore-list {
+  padding: 14px 20px;
+}
+.ignore-list h3 {
+  font-size: 15px;
+}
+.ignore-list p {
+  margin: 4px 0 8px;
+}
+.ignore-list ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.count {
+  font-weight: 500;
+  color: var(--muted);
+}
