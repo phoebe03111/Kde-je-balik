@@ -1,0 +1,67 @@
+# Parcel tracking
+
+Follows every confirmed order of physical goods from a person's email, from purchase to collection, and answers questions about them. It only reads; it never changes or sends anything.
+
+## Language
+
+### Orders and parcels
+
+**Order**:
+A merchant-confirmed purchase of physical goods. It has one or more Items and may have one or more Parcels.
+_Avoid_: Purchase, transaction
+
+**Item**:
+A product line in an Order. The "product" view a person asks about is derived from Order, Parcel and Events.
+_Avoid_: Product, SKU
+
+**Parcel**:
+One carrier shipment with its own carrier tracking number. It belongs to an Order.
+_Avoid_: Package, shipment, delivery
+
+**Event**:
+A dated status change about an Order or a Parcel, taken from exactly one email.
+_Avoid_: Update, notification
+
+**Handoff email**:
+The merchant email saying the Order was given to the carrier. It is the only email carrying both the merchant order number and the carrier tracking number, so it links a Parcel to its Order.
+_Avoid_: Shipping confirmation
+
+**Source**:
+The evidence behind an Event: the email it came from, shown to the person as an "open original email" link.
+_Avoid_: Reference, citation
+
+### Status
+
+**Ready for pickup**:
+The carrier reports the Parcel is at a pickup point. It carries a collection deadline.
+_Avoid_: Arrived, waiting
+
+**Collected**:
+The person has taken the Parcel from the pickup point. Only the person can set it; it is never inferred from email.
+_Avoid_: Picked up, received, delivered
+
+**Delivered**:
+The carrier confirms delivery to the person's address. A merchant's own "delivered" email is not enough to set it.
+_Avoid_: Arrived, completed
+
+### Review and modes
+
+**Review queue**:
+Items waiting for the person to decide whether to track or remove them: payment-pending orders, cancelled or refunded orders, Unmatched parcels, and extractions the agent is unsure about.
+_Avoid_: Inbox, exceptions
+
+**Unmatched parcel**:
+A Parcel the carrier emailed about for which no Order email was found.
+_Avoid_: Orphan, unknown parcel
+
+**Ignore list**:
+Merchants the person has chosen not to track, such as grocery and food delivery.
+_Avoid_: Blocklist, blacklist
+
+**Demo mode**:
+The public version, running only on invented emails. Its Sources open an in-app viewer instead of Gmail.
+_Avoid_: Sample mode
+
+**Personal mode**:
+The private version, reading the person's own mailbox read-only. Its Sources open the original email in Gmail.
+_Avoid_: Real mode, production
