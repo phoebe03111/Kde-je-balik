@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (corpus and eval harness)
 
-**Status:** ready-for-agent
+**Status:** resolved (bf9b9c9, 2026-12-02)
 
 - [x] `ExtractionSchema` has `parcels`: one entry per Parcel with carrier, tracking number, status, estimated delivery and pickup deadline; `eventAt` stays per email
 - [x] The sanitiser checks each Parcel entry and keeps them only for Handoff and carrier emails

@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 (search bar), 10 (Postgres adapter)
 
-**Status:** ready-for-agent
+**Status:** resolved (96f7b80, deployed in 7676806, 2026-12-03)
 
 - [x] The site is deployed and runs only on the synthetic corpus; no Personal-mode code path or credential is reachable
 - [x] Demo mode uses its own API key and its own Postgres database (Neon for Demo)

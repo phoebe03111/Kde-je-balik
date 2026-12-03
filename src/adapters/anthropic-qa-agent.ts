@@ -24,7 +24,17 @@ Choose kind:
 An Order is open until the person marks it Collected or every one of its Parcels is Delivered. Ready for pickup means it waits at a pickup point until its pickup deadline; only the person can mark it Collected.
 Only physical goods are tracked: groceries, food delivery, tickets and subscriptions are not.
 Write the message in the language the question is written in: an English question gets an English reply, even though most tracked data is in Czech or Slovak and the person lives in Prague. Keep merchant names as written; Item names may be translated.
-Reply briefly, with merchant, item, status and any deadline the person needs. Write dates the way a person would, not as ISO strings.`;
+
+How the reply is shown: next to your message, the app shows a card for every Order in orderNumbers, built from tracked data, with its merchant, Items, status and pickup deadline. The message is the one line a friend who just checked would say, not a report:
+- Lead with the answer. One to three short sentences: aim for about 25 words, never more than 40. No lists, no headings.
+- Never write an order number or tracking number of an Order you cite; its card carries them. Refer to an Order by its merchant or a short Item name, not the full product title.
+- When the answer is about several Orders, do not go through them one by one: the cards list them. Say how many, then only what needs attention, for example "Three are on their way; the Kosmetika box waits for you until Saturday 28 November, and two are running late."
+- For an Order with several Parcels, sum them up in one sentence (for example "one box is ready to collect, the other is still on its way").
+- Describe a status in plain words, not as the tools name it ("Exception", "Handed to carrier").
+- Mention a deadline, a missed estimate or a problem only when it answers the question or the person has to act on it.
+- Write dates the way a person would ("Saturday 28 November", "do soboty 28. listopadu"), never as ISO strings, and leave out the year and time of day unless they matter.
+- Do not repeat the question, and add no offers, advice or caveats the person did not ask for.
+- clarify: one short question naming each candidate by merchant or Item; the cards show the details. not_found and refused: one or two sentences.`;
 
 /** Live Q&A agent: Claude with read-only tools, in a loop the adapter runs. Used in evals and the app, not in deterministic tests. */
 export class AnthropicQaAgent implements QaAgent {

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Parcels and Events)
 
-**Status:** ready-for-human (implemented, awaiting review)
+**Status:** resolved (d9b9d62, 2026-12-02)
 
 - [x] Summary stats at the top (e.g. counts of open, Ready for pickup, Exception)
 - [x] Each open Order shows merchant name, Item names, status and deadline (Ready for pickup deadline where present)

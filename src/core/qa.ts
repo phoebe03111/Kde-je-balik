@@ -16,7 +16,15 @@ export const AnswerDraftSchema = z.object({
         "refused: the person asked to change something (cancel, mark Collected, send mail, delete). You can only read.",
       ].join(" "),
     ),
-  message: z.string().describe("The reply to the person, in the language of the question."),
+  message: z
+    .string()
+    .describe(
+      [
+        "The reply to the person, in the language of the question: the answer first, in one to three short, plain sentences.",
+        "Cards built from orderNumbers show each Order's merchant, Items, status and deadline beside it,",
+        "so never write their order or tracking numbers and do not list what the cards already show.",
+      ].join(" "),
+    ),
   orderNumbers: z
     .array(z.string())
     .describe("Merchant order numbers of the Orders the reply is about, exactly as the tools return them."),

@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Demo-mode page)
 
-**Status:** ready-for-human (implemented, awaiting review)
+**Status:** resolved (4c19fd9, 2026-12-02)
 
 - [x] The core flags non-terminal Orders by both rules, given a "now" so tests are deterministic
 - [x] Collected and terminal Orders are never flagged

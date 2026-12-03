@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (`ask`), 06 (Demo-mode page)
 
-**Status:** ready-for-human (implemented, awaiting review)
+**Status:** resolved (4ae8d3a, 2026-12-02)
 
 - [x] A search bar on the page sends the question to `ask` server-side; the API key never reaches the browser
 - [x] Matching Orders in the answer link to the same Order view as the list

@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (scope filter and safety), 06 (Demo-mode page)
 
-**Status:** ready-for-human (implemented, awaiting review)
+**Status:** resolved (0e7cb98, 2026-12-02)
 
 - [x] A carrier email with no matching Order produces an Unmatched parcel in the Review queue
 - [x] Cancelled or refunded Orders and extractions the agent is unsure about go to the Review queue (payment-pending dropped, see comment)
