@@ -4,7 +4,7 @@ node_modules/
 dist/
 coverage/
 
-# Secrets: API keys, Supabase and Gmail credentials, OAuth tokens
+# Secrets: API keys, database connection strings, Gmail credentials, OAuth tokens
 .env*
 !.env.example
 

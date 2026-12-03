@@ -119,3 +119,10 @@ Rules:
 - Fix: the tests now pick queue items by reason, and expect the Unmatched parcel. Tracking the confirmation then links the Handoff on its own, and the Unmatched parcel leaves the queue. Rejected: hiding Unmatched parcels whose Handoff names an unsure Order. That would be a second, hidden rule for something the queue already shows honestly.
 - Verified by: `test/review-queue.test.ts` "holds an email the agent was unsure about…" and "tracks an email the agent was unsure about as if it were sure"; ingestion eval `runs/2026-12-02T1658-claude-sonnet-5-5.json` (no expected Order lost to the new fields; one unrelated injection-label miss, see `evals/history.md`).
 - Learned: when the queue is derived, holding back one fact can move what depends on it into the queue too. Tests should name the item they act on, not rely on its position.
+
+## 2026-12-02 · ticket 10 · stored extractions came back as strings on real Postgres
+- Symptom: the repository contract tests passed on PGlite but failed on a real Postgres 16: `listFacts()` returned each extraction as a JSON string, so the core found no Orders ("No tracked Order KL-204871").
+- Cause: the insert passed `JSON.stringify(extraction)` as `$3::jsonb`. postgres.js asks the server for parameter types, sees jsonb, and JSON-encodes the value again, so the column held a JSON string, not an object. PGlite sends the text as it is, which hid the bug.
+- Fix: cast through text (`$3::text::jsonb`), so the server parses the text once. Rejected: parsing on read, which would hide double-encoded rows already stored.
+- Verified by: `test/repository-contract.test.ts` with `TEST_DATABASE_URL` set to a throwaway local Postgres 16: 38 passed.
+- Learned: an in-process stand-in for a database tests the SQL, not the driver; run the contract against the real driver at least once.

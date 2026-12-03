@@ -2,14 +2,16 @@ import "server-only";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AnthropicQaAgent } from "../src/adapters/anthropic-qa-agent";
-import { InMemoryRepository } from "../src/adapters/in-memory-repository";
 import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
+import { repositoryFromEnv } from "../src/adapters/repository-from-env";
 import { StaticMailSource } from "../src/adapters/static-mail-source";
 import { createCore, type Core, type MailMessage } from "../src/core/index";
 
 /**
  * Demo mode: the core on synthetic emails, with recorded extractions in place
- * of the live model and an in-memory repository. The page reads everything
+ * of the live model. The repository is in memory unless the environment
+ * asks for Postgres (`REPOSITORY=postgres`, see docs/database-setup.md); then
+ * Collected ticks and Review decisions survive a restart. The page reads everything
  * through the core; only this composition root knows where the fixtures are.
  *
  * Questions go to the live Q&A agent, which runs here on the server: the API
@@ -52,7 +54,7 @@ async function createDemoCore(): Promise<Core> {
   const core = createCore({
     mailSource: new StaticMailSource(ids.map((id) => readJson("emails", id) as MailMessage)),
     llm: new RecordedLlmClient(new Map(ids.map((id) => [id, readJson("recorded", id)]))),
-    repository: new InMemoryRepository(),
+    repository: repositoryFromEnv(),
     qa: canAsk() ? new AnthropicQaAgent() : undefined,
     now: () => DEMO_NOW,
   });
