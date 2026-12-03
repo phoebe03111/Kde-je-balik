@@ -18,12 +18,13 @@ If Personal is not offered for your account, use the fallback instead: user type
 
 ## 2. Create Personal mode's database
 
-Create a **new Neon project** (not a branch of the Demo project), for example `kde-je-balik-personal`, and copy its connection string. Then apply the migrations to it, oldest first:
+Create a **new Neon project** (not a branch of the Demo project), for example `kde-je-balik-personal`, and copy its connection string. Then create the tables:
 
 ```
 pnpm db:migrate --personal supabase/migrations/20261202000000_initial_schema.sql
-pnpm db:migrate --personal supabase/migrations/20261203000000_qa_usage.sql
 ```
+
+The other migration, `qa_usage`, holds Demo mode's visitor limits; Personal mode has none, so it does not need that table.
 
 ## 3. Settings in `.env.local`
 
@@ -35,7 +36,7 @@ GOOGLE_CLIENT_SECRET=<from step 1>
 ANTHROPIC_API_KEY=<already in .env>
 ```
 
-`.env.local` is ignored by git. Optional: `GMAIL_BACKFILL_DAYS` (default 90), `GMAIL_QUERY` (replaces the built-in search, see `DEFAULT_GMAIL_FILTER` in `src/adapters/gmail-mail-source.ts`), `GMAIL_TOKEN_FILE`.
+`.env.local` is ignored by git. Optional: `GMAIL_BACKFILL_DAYS` (default 90), `GMAIL_QUERY` (replaces the built-in search, see `DEFAULT_GMAIL_FILTER` in `src/adapters/gmail-mail-source.ts`), `GMAIL_EXCLUDE` (sender domains to leave out, see below), `GMAIL_TOKEN_FILE`.
 
 To switch back to Demo mode, remove `APP_MODE` or set it to `demo`.
 
@@ -49,7 +50,7 @@ A browser opens Google's consent page. After you agree, the refresh token is sav
 
 ## 5. Read your mail
 
-Check first how much mail would be read and what it would cost. This makes no model calls:
+Check first how much mail would be read and what it would cost. This makes no model calls, and reads only each matching email's `From` header to count sender domains. It prints the search, the counts, the cost range and the 15 sender domains with most matching emails; never a subject, body or address:
 
 ```
 pnpm personal:ingest --dry-run
@@ -69,6 +70,16 @@ Then start the app with `pnpm dev`. Each Source link opens the original email in
 
 Only what the extraction found in each email (merchant, order number, Items, Parcels, dates) and the Gmail message id, never an email body. The refresh token stays in its file outside the repo.
 
-## If an order email is missed
+## If too much or too little is matched
 
-The search only fetches mail with shopping or shipping words or a carrier sender. If an order is missing, find its email in Gmail, see which words it uses, and add them to `GMAIL_QUERY` (start from `DEFAULT_GMAIL_FILTER`). Then run `pnpm personal:ingest` again; only the newly matching mail is read.
+The built-in search fetches mail with shopping or shipping words or a carrier sender, and leaves out Gmail's Promotions, Social and Forums tabs, Spam and Trash.
+
+**Too much** (the dry run's count or cost is higher than you want): look at the top sender domains in `pnpm personal:ingest --dry-run`, and list the ones that never send order or shipping mail in `GMAIL_EXCLUDE`, comma-separated:
+
+```
+GMAIL_EXCLUDE=newsletter.example.cz,shop.example.com
+```
+
+Each becomes `-from:<domain>` in the search, for the built-in search and for a custom `GMAIL_QUERY` alike. Only plain domains are accepted. Run the dry run again: it shows the count with and without the exclusions. Be careful with a shop's main domain: its order confirmations usually come from it too, so exclude its newsletter subdomain instead when it has one.
+
+**Too little** (an order is missing): find its email in Gmail and check whether it sits in the Promotions tab, comes from an excluded domain, or uses words the search does not have. Add the words to `GMAIL_QUERY` (start from `DEFAULT_GMAIL_FILTER`), or take the domain out of `GMAIL_EXCLUDE`. Then run `pnpm personal:ingest` again; only the newly matching mail is read.

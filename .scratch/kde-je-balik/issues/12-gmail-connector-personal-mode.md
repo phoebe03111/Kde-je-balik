@@ -51,3 +51,11 @@
 - Personal mode's database URL is `PERSONAL_DATABASE_URL`, never `DATABASE_URL`, and the app refuses if the two are equal: a leftover Demo setting cannot send personal data to the public Demo database. There is no in-memory option, since a restart would extract the whole backfill again.
 - Opening the page never reads mail; `pnpm personal:ingest` does, with `--dry-run` to count and price it first.
 - Unverified: the Gmail web link `https://mail.google.com/mail/u/0/#all/<message id>`. Check it opens the right email on the first live run.
+
+**2026-12-03 · follow-up 12b: the first dry run matched too much:**
+
+- The person's first `pnpm personal:ingest --dry-run` matched 1584 emails in 90 days, estimated at $11.09-31.68 to extract. Nothing was read or stored. The aim is about $2.
+- Cause: broad words in the built-in filter (order, delivery, delivered, tracking, shipping, balík) also appear in marketing mail.
+- Change: the built-in filter leaves out Gmail's Promotions, Social and Forums tabs. A new setting `GMAIL_EXCLUDE` lists sender domains to leave out (each becomes `-from:<domain>`, for a custom `GMAIL_QUERY` too). The dry run also prints the 15 sender domains with most matching emails and the count with and without the exclusions, so the person chooses what to exclude. It reads only the `From` header (`format=metadata`) and prints domains and counts only.
+- Second dry run, categories excluded and no `GMAIL_EXCLUDE` yet: 478 emails ($3.35-9.56). Its sender lookup hit Gmail's per-user rate limit (403 `rateLimitExceeded`); requests are now paced and honour Retry-After.
+- Accepted risk: an order confirmation filed under Promotions is missed. If that happens, the person widens `GMAIL_QUERY` or the category exclusion is revisited.

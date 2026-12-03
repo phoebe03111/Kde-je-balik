@@ -1,5 +1,6 @@
 import { AnthropicLlmClient } from "../src/adapters/anthropic-llm-client";
 import { GmailMailSource } from "../src/adapters/gmail-mail-source";
+import { parseExcludedDomains } from "../src/adapters/gmail-senders";
 import { GoogleAccessTokens, loadRefreshToken, oauthClientFromEnv, tokenFilePath } from "../src/adapters/google-oauth";
 import { connectPostgres, PostgresRepository } from "../src/adapters/postgres-repository";
 import type { CoreDeps } from "../src/core/index";
@@ -25,6 +26,7 @@ export function personalDeps(env: Env = process.env): CoreDeps {
   if (env.DATABASE_URL && env.DATABASE_URL === url) {
     throw new Error("PERSONAL_DATABASE_URL must not be the Demo database (DATABASE_URL)");
   }
+  const exclude = parseExcludedDomains(env.GMAIL_EXCLUDE);
   const refreshToken = loadRefreshToken(tokenFilePath(env));
   if (!refreshToken) throw new Error("Not logged in to Gmail yet: run pnpm gmail:login");
   const tokens = new GoogleAccessTokens(oauthClientFromEnv(env), refreshToken);
@@ -33,6 +35,7 @@ export function personalDeps(env: Env = process.env): CoreDeps {
       accessToken: () => tokens.get(),
       days: backfillDays(env),
       filter: env.GMAIL_QUERY || undefined,
+      exclude,
     }),
     llm: new AnthropicLlmClient(),
     repository: new PostgresRepository(personalDb(url)),

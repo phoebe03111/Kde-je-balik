@@ -38,7 +38,13 @@ function fakeGmail(messages: Record<string, ReturnType<typeof gmailMessage>>) {
 }
 
 const source = (fetch: typeof globalThis.fetch) =>
-  new GmailMailSource({ accessToken: async () => "test-token", days: 90, filter: "{order zásilka}", fetch });
+  new GmailMailSource({
+    accessToken: async () => "test-token",
+    days: 90,
+    filter: "{order zásilka}",
+    fetch,
+    sleep: async () => {},
+  });
 
 describe("Gmail mail source", () => {
   it("lists every page of matching ids, oldest first, with the filter, the window and no Spam or Trash", async () => {
@@ -87,5 +93,67 @@ describe("Gmail mail source", () => {
     const fetch = (async () => new Response("quota exceeded for test-token", { status: 429 })) as typeof globalThis.fetch;
     await expect(source(fetch).listIds()).rejects.toThrow("Gmail API request failed with status 429");
     await expect(source(fetch).listIds()).rejects.not.toThrow(/test-token/);
+  });
+});
+
+describe("Gmail sender lookup for the dry run", () => {
+  it("asks for the From header only and keeps only each sender's domain", async () => {
+    const urls: URL[] = [];
+    const fetch = (async (input: string | URL) => {
+      const url = new URL(String(input));
+      urls.push(url);
+      const id = url.pathname.split("/").at(-1)!;
+      const from = { m1: "Obchod <Info@Shop.Example.cz>", m2: "news@news.example.com", m3: "no address" }[id];
+      return new Response(JSON.stringify({ id, payload: { headers: [{ name: "From", value: from }] } }));
+    }) as typeof globalThis.fetch;
+    const s = new GmailMailSource({ accessToken: async () => "t", days: 90, fetch });
+
+    expect(await s.senderDomains(["m1", "m2", "m3", "../x"])).toEqual(["shop.example.cz", "news.example.com", null, null]);
+    expect(urls).toHaveLength(3);
+    for (const url of urls) {
+      expect(url.searchParams.get("format")).toBe("metadata");
+      expect(url.searchParams.getAll("metadataHeaders")).toEqual(["From"]);
+    }
+  });
+
+  it("waits and retries when Gmail rate-limits a request", async () => {
+    const statuses = [429, 403, 200];
+    const waits: number[] = [];
+    const fetch = (async () =>
+      statuses.length > 1
+        ? new Response("rate limited", { status: statuses.shift()! })
+        : new Response(JSON.stringify({ messages: [{ id: "a1" }] }))) as typeof globalThis.fetch;
+    const s = new GmailMailSource({ accessToken: async () => "t", days: 90, fetch, sleep: async (ms) => void waits.push(ms) });
+
+    expect(await s.listIds()).toEqual(["a1"]);
+    expect(waits.filter((ms) => ms >= 1000)).toEqual([1000, 2000]);
+  });
+
+  it("waits as long as Retry-After says when Gmail gives it", async () => {
+    let calls = 0;
+    const waits: number[] = [];
+    const fetch = (async () =>
+      calls++ === 0
+        ? new Response("rate limited", { status: 429, headers: { "Retry-After": "7" } })
+        : new Response(JSON.stringify({ messages: [] }))) as typeof globalThis.fetch;
+    const s = new GmailMailSource({ accessToken: async () => "t", days: 90, fetch, sleep: async (ms) => void waits.push(ms) });
+    await s.listIds();
+    expect(waits.filter((ms) => ms >= 1000)).toEqual([7000]);
+  });
+
+  it("spaces requests out instead of sending them all at once", async () => {
+    const waits: number[] = [];
+    const fetch = (async () =>
+      new Response(JSON.stringify({ payload: { headers: [{ name: "From", value: "a@shop.example.cz" }] } }))) as typeof globalThis.fetch;
+    const s = new GmailMailSource({ accessToken: async () => "t", days: 90, fetch, sleep: async (ms) => void waits.push(ms) });
+    await s.senderDomains(["m1", "m2", "m3", "m4", "m5"]);
+    // The first request goes at once; the other four each wait for their turn.
+    expect(waits.filter((ms) => ms > 0 && ms <= 50 * 5)).toHaveLength(4);
+  });
+
+  it("gives up after six retries", async () => {
+    const fetch = (async () => new Response("rate limited", { status: 429 })) as typeof globalThis.fetch;
+    const s = new GmailMailSource({ accessToken: async () => "t", days: 90, fetch, sleep: async () => {} });
+    await expect(s.listIds()).rejects.toThrow("Gmail API request failed with status 429");
   });
 });
