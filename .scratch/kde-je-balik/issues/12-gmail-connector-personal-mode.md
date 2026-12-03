@@ -59,3 +59,10 @@
 - Change: the built-in filter leaves out Gmail's Promotions, Social and Forums tabs. A new setting `GMAIL_EXCLUDE` lists sender domains to leave out (each becomes `-from:<domain>`, for a custom `GMAIL_QUERY` too). The dry run also prints the 15 sender domains with most matching emails and the count with and without the exclusions, so the person chooses what to exclude. It reads only the `From` header (`format=metadata`) and prints domains and counts only.
 - Second dry run, categories excluded and no `GMAIL_EXCLUDE` yet: 478 emails ($3.35-9.56). Its sender lookup hit Gmail's per-user rate limit (403 `rateLimitExceeded`); requests are now paced and honour Retry-After.
 - Accepted risk: an order confirmation filed under Promotions is missed. If that happens, the person widens `GMAIL_QUERY` or the category exclusion is revisited.
+
+**2026-12-03 · first live runs on the person's mailbox (counts only):**
+
+- 14-day run: 44 emails, $0.58. 13 transactional; two Orders, both chains correct: a duplicate confirmation merged, a Handoff linked carrier emails by tracking number, a merchant "delivered" mail did not override the carrier's Ready for pickup. The carrier sent no email after pickup; the person ticked Collected.
+- The Gmail web link `#all/<message id>` opens the right email (checked by the person). Sources open in a new tab (12c).
+- 90-day run: 196 more emails, $2.78. In all, 240 emails for $3.36, about $0.014 each, in the middle of the $0.007-0.02 estimate. 175 (73%) were not transactional; 32 order confirmations (16 physical goods, 14 services or digital, 2 food). 8 Orders tracked; Review queue 18 (12 unsure, 5 Unmatched parcels, 1 refund).
+- Open question: 5 of the 8 Orders are Placed with no Parcel. They are likely delivered, but no Handoff email linked a tracking number to them; the 5 Unmatched parcels may belong to them. To look at with the person before changing anything.
