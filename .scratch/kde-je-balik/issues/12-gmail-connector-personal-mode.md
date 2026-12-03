@@ -25,3 +25,9 @@ Open decisions to settle before this is ready for an agent: the Gmail auth appro
 - Images are not sent to the LLM (no vision). It costs more, sends more personal data out, and an image can carry a prompt injection that is harder to check than text.
 - When a key fact (tracking number, order number) exists only inside an image, the extraction leaves it null and the email goes to the Review queue. It is never guessed.
 - Revisit vision only if the ticket 04 eval shows image-only emails are common and missed.
+
+**2026-12-02 · decision: backfill window (from the user):**
+
+- Settled: the first run reads the last 90 days of mail. The window applies to what the Gmail mail source reads (for example the query `newer_than:90d`), not to `ask`, which only queries tracked Orders. Make the number a setting, not a constant. After the first run, only new mail is read.
+- Known edge: an Order confirmed more than 90 days ago whose parcel is still moving produces carrier emails inside the window with no matching Order. They become Unmatched parcels and go to the Review queue (ticket 09), so they are not lost silently. If this turns out to matter, a later option is to keep following every non-terminal Parcel already in the database regardless of age.
+- Still open, so the status stays `needs-info`: the Gmail auth approach (and OAuth consent status).

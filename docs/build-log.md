@@ -140,3 +140,10 @@ Rules:
 - Fix: approved esbuild in `pnpm-workspace.yaml` (`pnpm approve-builds esbuild`) and pinned pnpm with `packageManager`, so Vercel installs with the same version.
 - Verified by: `pnpm install --frozen-lockfile` exits 0.
 - Learned: an install error that "still installed the package" locally can be a hard failure in CI; reproduce the clean install before deploying.
+
+## 2026-12-03 · ticket 11 · first Vercel deploy refused the cron secret
+- Symptom: the first deploy of ticket 11 failed on Vercel with "The `CRON_SECRET` environment variable contains leading or trailing whitespace, which is not allowed in HTTP header values". Until it was fixed, the previous build stayed live, and once the API key reached it, search ran with no limits.
+- Cause: the deploy guide said to generate the secret with `openssl rand -hex 32`, and it was copied with `| pbcopy`, which keeps the trailing newline. Vercel sends the secret as an `Authorization` header, so it validates the value at deploy time.
+- Fix: generate secrets with `openssl rand -hex 32 | tr -d '\n'`; `docs/deploy-demo.md` now says so, and warns that variables only reach a build made after they are set.
+- Verified by: the redeploy succeeded; on the live site the search bar showed 10 questions left, a question was charged in `qa_usage`, and the cron route returned 401 without the secret.
+- Learned: put the limits live before the key, because an env var change on an older build switches on whatever that build does with it.

@@ -36,8 +36,8 @@ Each file runs once; running it again fails because the tables exist.
    | `ANTHROPIC_API_KEY` | The Demo-only key from step 2 |
    | `REPOSITORY` | `postgres` |
    | `DATABASE_URL` | Neon's **pooled** connection string (host contains `-pooler`) |
-   | `VISITOR_HASH_SECRET` | A random secret: `openssl rand -hex 32` |
-   | `CRON_SECRET` | Another random secret: `openssl rand -hex 32` |
+   | `VISITOR_HASH_SECRET` | A random secret: `openssl rand -hex 32 \| tr -d '\n'` |
+   | `CRON_SECRET` | Another random secret, made the same way |
    | `ENABLE_EXPERIMENTAL_COREPACK` | `1`, so Vercel uses the pnpm version in `package.json` |
 
    Optional, to change the limits without a code change:
@@ -46,6 +46,8 @@ Each file runs once; running it again fails because the tables exist.
    |---|---|---|
    | `QA_VISITOR_DAILY_LIMIT` | `10` | Questions per visitor per day (Prague time) |
    | `QA_MONTHLY_BUDGET_USD` | `5` | What questions may cost per month, counted by the app |
+
+   Paste values with no trailing newline or space: Vercel refuses a `CRON_SECRET` with whitespace and the deploy fails. Variables only reach a build made after they are set, so add them all before the first deploy, and never add the API key to a build older than these limits.
 
 3. Deploy. The build log should show pnpm 12 installing and `next build` finishing.
 
@@ -62,7 +64,7 @@ On the site:
 
 - **Per visitor:** 10 questions a day. A visitor is identified by an HMAC of their IP address and the day, keyed by `VISITOR_HASH_SECRET`. The IP itself is never stored, and ids change every day.
 - **Per month:** $5 counted by the app from the tokens each question used. Each question first reserves $0.10, then is charged what it cost, so parallel questions cannot overshoot by much. When the budget is used up, the search bar is switched off with a message saying so until the 1st of the next month; everything else still works.
-- **What a question costs:** measured on the deploy candidate on 2026-12-03 with Sonnet 5.5, a lookup ("Where is my hair mask?") cost about $0.07, and a refusal ("Cancel my book order") about $0.004. So $5 is roughly 70 lookups a month.
+- **What a question costs:** measured on the deploy candidate on 2026-12-03 with Sonnet 5.5, a lookup ("Where is my hair mask?") cost between $0.03 and $0.07, and a refusal ("Cancel my book order") about $0.004. So $5 is roughly 70 to 180 lookups a month.
 - **Backstop:** the Anthropic workspace limit of $10 from step 2.
 
 To see this month's usage, run in Neon's SQL Editor:
