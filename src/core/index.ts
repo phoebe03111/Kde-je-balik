@@ -106,10 +106,12 @@ export function createCore({
       const ignoredSenders = new Set(
         (await repository.listIgnored()).filter((e) => e.kind === "sender").map((e) => e.value),
       );
-      const messages = await mailSource.list();
-      for (const message of messages) {
-        if (seen.has(message.id)) continue;
-        seen.add(message.id);
+      for (const id of await mailSource.listIds()) {
+        if (seen.has(id)) continue;
+        const message = await mailSource.get(id);
+        // Gone since it was listed (deleted, or moved to Spam): nothing to read.
+        if (!message) continue;
+        seen.add(id);
         const sender = senderAddress(message.from);
         if (sender && ignoredSenders.has(sender)) continue;
         // The email is untrusted data: it only ever becomes one sanitised fact about itself.

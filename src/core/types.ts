@@ -126,8 +126,12 @@ export interface IgnoreEntry {
 // Adapters injected into the core.
 
 export interface MailSource {
-  list(): Promise<MailMessage[]>;
-  /** One email by id, for showing a Source; null if the mail source does not have it. */
+  /**
+   * Ids of the emails the mail source offers, oldest first. Ids are cheap to
+   * list; ingest fetches only emails it has not stored yet.
+   */
+  listIds(): Promise<string[]>;
+  /** One email by id, for ingest and for showing a Source; null if the mail source does not have it. */
   get(id: string): Promise<MailMessage | null>;
 }
 

@@ -19,7 +19,8 @@ export type AskResult =
   | { ok: false; question: string; error: string; closed?: boolean };
 
 /** Whether the search bar can be used, and if not, what the page says instead. */
-export type AskAvailability = { enabled: true; questionsLeftToday: number } | { enabled: false; message: string };
+/** `questionsLeftToday` is null where no daily limit applies (Personal mode). */
+export type AskAvailability = { enabled: true; questionsLeftToday: number | null } | { enabled: false; message: string };
 
 /** What the page says when a Demo limit stops questions. */
 export function closedMessage(reason: "visitor_limit" | "budget_spent"): string {

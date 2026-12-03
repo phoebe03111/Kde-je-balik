@@ -87,3 +87,36 @@ describe("ingest: merchant order confirmation", () => {
     expect(stored).not.toContain("707 Kč");
   });
 });
+
+describe("ingest: reading only new mail", () => {
+  it("fetches only emails it has not stored yet, so a daily check does not re-read the whole backfill window", async () => {
+    const ids = ["cz-confirmation-kosmetika-lipa", "en-confirmation-pinecraft-books"];
+    const inner = new StaticMailSource(loadEmails(ids));
+    const fetched: string[] = [];
+    const mailSource = {
+      listIds: () => inner.listIds(),
+      get: async (id: string) => {
+        fetched.push(id);
+        return inner.get(id);
+      },
+    };
+    const core = createCore({ mailSource, llm: new RecordedLlmClient(loadRecordings(ids)), repository: new InMemoryRepository() });
+
+    await core.ingest();
+    expect(fetched.sort()).toEqual([...ids].sort());
+
+    fetched.length = 0;
+    await core.ingest();
+    expect(fetched).toEqual([]);
+  });
+
+  it("skips an email that disappeared between listing and fetching", async () => {
+    const ids = ["cz-confirmation-kosmetika-lipa"];
+    const inner = new StaticMailSource(loadEmails(ids));
+    const mailSource = { listIds: async () => ["deleted-meanwhile", ...ids], get: (id: string) => inner.get(id) };
+    const core = createCore({ mailSource, llm: new RecordedLlmClient(loadRecordings(ids)), repository: new InMemoryRepository() });
+
+    const { orders } = await core.ingest();
+    expect(orders.map((o) => o.merchantOrderNumber)).toEqual(["KL-204871"]);
+  });
+});

@@ -4,17 +4,15 @@
 
 **Blocked by:** 10 (Postgres adapter)
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Open decisions to settle before this is ready for an agent: the Gmail auth approach (and OAuth consent status), and the backfill window.
-
-- [ ] A Gmail mail source adapter reads messages with read-only scope only
-- [ ] Messages in Spam (and Trash) are never read; mail outside spam is trusted to come from its sender (see the trust assumption in ticket 03)
-- [ ] Personal mode uses its own Supabase project and runs only locally / privately
-- [ ] Each Source in Personal mode opens the original email in Gmail
-- [ ] Only the agreed backfill window is ingested on first run
-- [ ] No email bodies or tokens are stored in the database
-- [ ] Re-running ingestion is idempotent
+- [x] A Gmail mail source adapter reads messages with read-only scope only
+- [x] Messages in Spam (and Trash) are never read; mail outside spam is trusted to come from its sender (see the trust assumption in ticket 03)
+- [x] Personal mode uses its own Neon project, separate from the Demo one, and runs only locally / privately
+- [x] Each Source in Personal mode opens the original email in Gmail
+- [x] Only the agreed backfill window is ingested on first run
+- [x] No email bodies or tokens are stored in the database
+- [x] Re-running ingestion is idempotent
 
 ## Comments
 
@@ -31,3 +29,25 @@ Open decisions to settle before this is ready for an agent: the Gmail auth appro
 - Settled: the first run reads the last 90 days of mail. The window applies to what the Gmail mail source reads (for example the query `newer_than:90d`), not to `ask`, which only queries tracked Orders. Make the number a setting, not a constant. After the first run, only new mail is read.
 - Known edge: an Order confirmed more than 90 days ago whose parcel is still moving produces carrier emails inside the window with no matching Order. They become Unmatched parcels and go to the Review queue (ticket 09), so they are not lost silently. If this turns out to matter, a later option is to keep following every non-terminal Parcel already in the database regardless of age.
 - Still open, so the status stays `needs-info`: the Gmail auth approach (and OAuth consent status).
+
+**2026-12-03 · decision: Gmail auth and database (from the user):**
+
+- Auth: OAuth 2.0 desktop (installed-app) flow with only the `gmail.readonly` scope. The Google Cloud project uses the **Personal** user type: Google limits it to the one account that created it, it needs no app verification, shows no "unverified app" screen, and is not subject to the 7-day refresh-token expiry of Testing apps ([Manage App Audience](https://support.google.com/cloud/answer/15549945)). Fallback if Personal is not offered for a consumer @gmail.com account: user type External, publishing status **In production**, unverified. The person clicks through the unverified-app screen once; the 100-user cap is irrelevant for one user. Testing status is rejected: its refresh tokens expire after 7 days, which would break the daily check (ticket 13).
+- The code is the same for both setups; only the Google Cloud configuration differs. A Personal-type project can never be shared or switched to External later, which is fine for Personal mode.
+- The refresh token is stored in a file outside the repo (for example under `~/.config/kde-je-balik/`), never in the database or git. Rejected: IMAP with an app password (full mailbox access, not read-only) and Google Takeout (one-off, no daily check).
+- Database: a separate Neon project for Personal mode, never shared with the Demo database. The Postgres adapter from ticket 10 is provider-neutral, so no new adapter is needed.
+- Cost note: the first run sends up to 90 days of real mail through the extraction model. Run it only with the user's go-ahead and a cost estimate first.
+
+**2026-12-03 · decision: Gmail pre-filter (from the user):**
+
+- Only mail matching a Gmail search query is fetched and extracted: shopping and shipping words in Czech, Slovak and English, and known carrier senders. Free, and it cuts a 90-day backfill from an estimated 500-2000 emails (about $3.5-14 on Sonnet at ~$0.007 each) to the transactional ones. The query is a setting, so it can be widened when an email is missed.
+- Accepted risk: an oddly worded order email can be missed. Rejected: Haiku for every email (real mail is messier than the corpus Haiku was scored on) and reading everything on Sonnet (cost).
+- Extraction stays on the default model.
+
+**2026-12-03 · implementation notes:**
+
+- All boxes are checked against fakes (unit tests with a fake Gmail API and token endpoint); nothing has run against a real mailbox yet. The live check needs the person's Google Cloud and Neon setup (`docs/personal-mode.md`) and costs one extraction per email, so it waits for their go-ahead.
+- `MailSource` now lists ids (`listIds`) and ingest fetches only emails it has not stored, so a daily run does not re-read the 90-day window.
+- Personal mode's database URL is `PERSONAL_DATABASE_URL`, never `DATABASE_URL`, and the app refuses if the two are equal: a leftover Demo setting cannot send personal data to the public Demo database. There is no in-memory option, since a restart would extract the whole backfill again.
+- Opening the page never reads mail; `pnpm personal:ingest` does, with `--dry-run` to count and price it first.
+- Unverified: the Gmail web link `https://mail.google.com/mail/u/0/#all/<message id>`. Check it opens the right email on the first live run.

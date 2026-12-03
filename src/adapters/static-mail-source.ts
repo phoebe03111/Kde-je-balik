@@ -4,8 +4,8 @@ import type { MailMessage, MailSource } from "../core/types";
 export class StaticMailSource implements MailSource {
   constructor(private readonly messages: MailMessage[]) {}
 
-  async list(): Promise<MailMessage[]> {
-    return [...this.messages];
+  async listIds(): Promise<string[]> {
+    return this.messages.map((m) => m.id);
   }
 
   async get(id: string): Promise<MailMessage | null> {

@@ -43,8 +43,8 @@ class Mailbox implements MailSource {
   receive(...messages: MailMessage[]) {
     this.messages.push(...messages);
   }
-  async list() {
-    return [...this.messages];
+  async listIds() {
+    return this.messages.map((m) => m.id);
   }
   async get(id: string) {
     return this.messages.find((m) => m.id === id) ?? null;

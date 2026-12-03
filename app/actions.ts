@@ -3,16 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { MAX_QUESTION_LENGTH, type AskResult } from "../lib/ask-result";
-import { askDemo, canAsk, demoBudget, demoCore, demoVisitor } from "../lib/demo-core";
+import { appCore, appMode } from "../lib/app-core";
+import { askDemo, canAsk, demoBudget, demoVisitor } from "../lib/demo-core";
+import { askPersonal } from "../lib/personal-core";
 import { closedMessage } from "../lib/ask-result";
-import type { ReviewAction } from "../src/core/index";
+import type { Answer, ReviewAction } from "../src/core/index";
 
 /** The Collected tick. The core refuses an Order it does not track. */
 export async function setCollected(merchantOrderNumber: string, collected: boolean): Promise<void> {
   if (typeof merchantOrderNumber !== "string" || typeof collected !== "boolean") {
     throw new Error("Invalid Collected tick");
   }
-  const core = await demoCore();
+  const core = await appCore();
   await core.setCollected(merchantOrderNumber, collected);
   revalidatePath("/");
 }
@@ -23,7 +25,7 @@ export async function setCollected(merchantOrderNumber: string, collected: boole
  */
 export async function resolveReview(itemId: string, decision: ReviewAction): Promise<void> {
   if (typeof itemId !== "string" || !isReviewAction(decision)) throw new Error("Invalid review decision");
-  const core = await demoCore();
+  const core = await appCore();
   await core.resolveReview(itemId, decision);
   revalidatePath("/");
 }
@@ -31,9 +33,29 @@ export async function resolveReview(itemId: string, decision: ReviewAction): Pro
 /** Add a Review queue item's sender or merchant to the Ignore list. */
 export async function ignore(itemId: string, by: "sender" | "merchant"): Promise<void> {
   if (typeof itemId !== "string" || (by !== "sender" && by !== "merchant")) throw new Error("Invalid ignore");
-  const core = await demoCore();
+  const core = await appCore();
   await core.ignore(itemId, by);
   revalidatePath("/");
+}
+
+/**
+ * Demo mode: each question counts against the visitor's daily limit and the
+ * monthly spend cap before it reaches the model.
+ */
+async function askDemoWithinLimits(q: string): Promise<{ answer?: Answer; error?: unknown; closed?: string }> {
+  const budget = demoBudget();
+  const admission = await budget.admit(demoVisitor(await headers()));
+  if (!admission.ok) return { closed: closedMessage(admission.reason) };
+  const { answer, error, usage } = await askDemo(q);
+  // Refresh the page with the answer, so it shows how many questions are left today.
+  revalidatePath("/");
+  try {
+    await budget.settle(admission.ticket, usage);
+  } catch (settleError) {
+    // The reserved estimate stays counted; the answer still goes back.
+    console.error("could not record Q&A usage", settleError);
+  }
+  return { answer, error };
 }
 
 /** Server actions take any value from the browser: accept only the three decision shapes. */
@@ -47,8 +69,7 @@ function isReviewAction(value: unknown): value is ReviewAction {
 /**
  * The search bar. Runs on the server, so the API key never reaches the
  * browser. Only the answer the core grounded in tracked data is sent back.
- * Each question counts against the visitor's daily limit and the monthly
- * spend cap before it reaches the model.
+ * In Demo mode each question first passes the visitor and spend limits.
  */
 export async function askQuestion(question: string): Promise<AskResult> {
   const q = typeof question === "string" ? question.trim() : "";
@@ -60,26 +81,15 @@ export async function askQuestion(question: string): Promise<AskResult> {
     return { ok: false, question: q, error: "Search is switched off: the server has no API key." };
   }
 
-  const budget = demoBudget();
-  const admission = await budget.admit(demoVisitor(await headers()));
-  if (!admission.ok) return { ok: false, question: q, error: closedMessage(admission.reason), closed: true };
-
-  const { answer, error, usage } = await askDemo(q);
-  // Refresh the page with the answer, so it shows how many questions are left today.
-  revalidatePath("/");
-  try {
-    await budget.settle(admission.ticket, usage);
-  } catch (settleError) {
-    // The reserved estimate stays counted; the answer still goes back.
-    console.error("could not record Q&A usage", settleError);
-  }
+  const { answer, error, closed } = appMode() === "personal" ? await askPersonal(q) : await askDemoWithinLimits(q);
+  if (closed) return { ok: false, question: q, error: closed, closed: true };
   if (!answer) {
     // The details stay in the server log; the browser gets a plain message.
     console.error("ask failed", error);
     return { ok: false, question: q, error: "The agent could not answer just now. Please try again." };
   }
 
-  const tracked = new Map((await (await demoCore()).orders()).map((o) => [o.merchantOrderNumber, o]));
+  const tracked = new Map((await (await appCore()).orders()).map((o) => [o.merchantOrderNumber, o]));
   return {
     ok: true,
     question: q,

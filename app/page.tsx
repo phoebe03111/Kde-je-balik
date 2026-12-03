@@ -13,7 +13,7 @@ import {
 } from "../src/core/index";
 import { orderAnchor } from "../lib/ask-result";
 import { headers } from "next/headers";
-import { askAvailability, DEMO_NOW, demoCore } from "../lib/demo-core";
+import { appCore, appMode, appNow, askAvailability, sourceHref as sourceLink } from "../lib/app-core";
 import { formatDate, formatDateTime } from "../lib/format";
 import { AskBox } from "./ask-box";
 import { CollectedTick } from "./collected-tick";
@@ -70,7 +70,7 @@ function byPressing(a: Row, b: Row): number {
 }
 
 function sourceHref(source: Source): string {
-  return `/source/${encodeURIComponent(source.messageId)}`;
+  return sourceLink(source.messageId);
 }
 
 function statusNote({ order, summary }: Row): string {
@@ -101,7 +101,7 @@ function statusNote({ order, summary }: Row): string {
 }
 
 export default async function Page() {
-  const core = await demoCore();
+  const core = await appCore();
   const orders = await core.orders();
   const followUps = new Map((await core.followUps()).map((f) => [f.merchantOrderNumber, f.reasons]));
   const rows = orders
@@ -134,7 +134,12 @@ export default async function Page() {
     <main className="page">
       <header className="masthead">
         <h1>Parcels</h1>
-        <p className="muted">Tracking {rows.length} orders. Demo mode with invented emails, as of {formatDateTime(DEMO_NOW.toISOString())}.</p>
+        <p className="muted">
+          Tracking {rows.length} orders.{" "}
+          {appMode() === "personal"
+            ? "Personal mode, read-only from your Gmail."
+            : `Demo mode with invented emails, as of ${formatDateTime(appNow().toISOString())}.`}
+        </p>
       </header>
 
       <AskBox availability={await askAvailability(await headers())} />

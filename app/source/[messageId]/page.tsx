@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { appMode } from "../../../lib/app-core";
 import { demoCore } from "../../../lib/demo-core";
+import { gmailUrl } from "../../../src/adapters/gmail-mail-source";
 import { formatDateTime } from "../../../lib/format";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +14,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function SourcePage({ params }: { params: Promise<{ messageId: string }> }) {
   const { messageId } = await params;
+  // Personal mode never shows an email's body in the app: the original opens in Gmail.
+  if (appMode() === "personal") redirect(gmailUrl(messageId));
   const email = await (await demoCore()).source(messageId);
   if (!email) notFound();
 

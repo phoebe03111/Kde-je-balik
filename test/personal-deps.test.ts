@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { backfillDays, personalDeps } from "../lib/personal-deps";
+
+describe("Personal mode setup guards", () => {
+  it("never runs on Vercel", () => {
+    expect(() => personalDeps({ VERCEL: "1", PERSONAL_DATABASE_URL: "postgres://personal" })).toThrow(/never on Vercel/);
+  });
+
+  it("needs its own database, and never the Demo one", () => {
+    expect(() => personalDeps({})).toThrow(/PERSONAL_DATABASE_URL/);
+    expect(() => personalDeps({ PERSONAL_DATABASE_URL: "postgres://demo", DATABASE_URL: "postgres://demo" })).toThrow(
+      /must not be the Demo database/,
+    );
+  });
+
+  it("needs a Gmail login before it reads anything", () => {
+    expect(() =>
+      personalDeps({ PERSONAL_DATABASE_URL: "postgres://personal", GMAIL_TOKEN_FILE: "/nonexistent/gmail-token.json" }),
+    ).toThrow(/pnpm gmail:login/);
+  });
+
+  it("reads 90 days back unless told otherwise", () => {
+    expect(backfillDays({})).toBe(90);
+    expect(backfillDays({ GMAIL_BACKFILL_DAYS: "30" })).toBe(30);
+    expect(() => backfillDays({ GMAIL_BACKFILL_DAYS: "-1" })).toThrow();
+    expect(() => backfillDays({ GMAIL_BACKFILL_DAYS: "lots" })).toThrow();
+  });
+});
