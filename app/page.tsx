@@ -1,4 +1,4 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   isOpen,
   summarise,
@@ -71,6 +71,15 @@ function byPressing(a: Row, b: Row): number {
 
 function sourceHref(source: Source): string {
   return sourceLink(source.messageId);
+}
+
+/** A Source opens in a new tab (the in-app viewer, or Gmail in Personal mode), so the order list stays put. */
+function SourceLink({ source, className, children }: { source: Source; className?: string; children: ReactNode }) {
+  return (
+    <a href={sourceHref(source)} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+    </a>
+  );
 }
 
 function statusNote({ order, summary }: Row): string {
@@ -242,9 +251,9 @@ function OrderCard({ row }: { row: Row }) {
 
         <div className="order-actions">
           {canTick && <CollectedTick orderNumber={order.merchantOrderNumber} collected={order.collectedAt !== null} />}
-          <Link href={sourceHref(order.source)} className="small">
+          <SourceLink source={order.source} className="small">
             Open original email
-          </Link>
+          </SourceLink>
         </div>
       </div>
 
@@ -325,9 +334,9 @@ function TimelineGroup({
           <li key={r.key}>
             <span className="when">{r.when}</span>
             <span className="what">{r.what}</span>
-            <Link href={sourceHref(r.source)} className="small">
+            <SourceLink source={r.source} className="small">
               Source
-            </Link>
+            </SourceLink>
           </li>
         ))}
       </ol>
@@ -400,7 +409,7 @@ function ReviewCard({
             {item.sources.map((s, i) => (
               <span key={s.messageId}>
                 {i > 0 && ", "}
-                <Link href={sourceHref(s)}>{item.sources.length === 1 ? "open original email" : `email ${i + 1}`}</Link>
+                <SourceLink source={s}>{item.sources.length === 1 ? "open original email" : `email ${i + 1}`}</SourceLink>
               </span>
             ))}
             {" · "}
