@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { MAX_QUESTION_LENGTH, orderAnchor, type AskResult } from "../lib/ask-result";
+import { MAX_QUESTION_LENGTH, orderAnchor, type AskAvailability, type AskResult } from "../lib/ask-result";
 import { formatDate } from "../lib/format";
 import { askQuestion } from "./actions";
 
@@ -21,12 +21,18 @@ const HEADINGS: Record<Extract<AskResult, { ok: true }>["kind"], string> = {
 };
 
 /** The search bar: asks the Q&A agent on the server and shows its grounded answer. */
-export function AskBox({ enabled }: { enabled: boolean }) {
+export function AskBox({ availability }: { availability: AskAvailability }) {
   const inputId = useId();
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AskResult | null>(null);
   const [asking, setAsking] = useState("");
   const [pending, startTransition] = useTransition();
+  // A limit reached while asking switches the bar off without a reload.
+  const [closedMessage, setClosedMessage] = useState<string | null>(null);
+  const enabled = availability.enabled && !closedMessage;
+  // Counted on the server: asking refreshes the page, which brings the new number.
+  const left = availability.enabled ? availability.questionsLeftToday : null;
+  const offMessage = closedMessage ?? (availability.enabled ? null : availability.message);
 
   function ask(text: string) {
     const q = text.trim();
@@ -35,7 +41,9 @@ export function AskBox({ enabled }: { enabled: boolean }) {
     setAsking(q);
     startTransition(async () => {
       try {
-        setResult(await askQuestion(q));
+        const answer = await askQuestion(q);
+        if (!answer.ok && answer.closed) setClosedMessage(answer.error);
+        setResult(answer);
       } catch {
         // The server action itself failed to reach the server.
         setResult({ ok: false, question: q, error: "Could not reach the server. Check your connection and try again." });
@@ -79,9 +87,14 @@ export function AskBox({ enabled }: { enabled: boolean }) {
               {text}
             </button>
           ))}
+          {left !== null && (
+            <span className="small muted">
+              {left} demo {left === 1 ? "question" : "questions"} left today
+            </span>
+          )}
         </div>
       ) : (
-        <p className="small muted ask-off">Search is switched off: the server has no API key.</p>
+        <p className="small muted ask-off" role="status">{offMessage}</p>
       )}
 
       <div aria-live="polite" aria-busy={pending}>

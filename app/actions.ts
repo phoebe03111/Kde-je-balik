@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { MAX_QUESTION_LENGTH, type AskResult } from "../lib/ask-result";
-import { canAsk, demoCore } from "../lib/demo-core";
+import { askDemo, canAsk, demoBudget, demoCore, demoVisitor } from "../lib/demo-core";
+import { closedMessage } from "../lib/ask-result";
 import type { ReviewAction } from "../src/core/index";
 
 /** The Collected tick. The core refuses an Order it does not track. */
@@ -45,6 +47,8 @@ function isReviewAction(value: unknown): value is ReviewAction {
 /**
  * The search bar. Runs on the server, so the API key never reaches the
  * browser. Only the answer the core grounded in tracked data is sent back.
+ * Each question counts against the visitor's daily limit and the monthly
+ * spend cap before it reaches the model.
  */
 export async function askQuestion(question: string): Promise<AskResult> {
   const q = typeof question === "string" ? question.trim() : "";
@@ -56,29 +60,40 @@ export async function askQuestion(question: string): Promise<AskResult> {
     return { ok: false, question: q, error: "Search is switched off: the server has no API key." };
   }
 
+  const budget = demoBudget();
+  const admission = await budget.admit(demoVisitor(await headers()));
+  if (!admission.ok) return { ok: false, question: q, error: closedMessage(admission.reason), closed: true };
+
+  const { answer, error, usage } = await askDemo(q);
+  // Refresh the page with the answer, so it shows how many questions are left today.
+  revalidatePath("/");
   try {
-    const core = await demoCore();
-    const answer = await core.ask(q);
-    const tracked = new Map((await core.orders()).map((o) => [o.merchantOrderNumber, o]));
-    return {
-      ok: true,
-      question: q,
-      kind: answer.kind,
-      message: answer.message,
-      orders: answer.orders.map((o) => ({
-        merchantName: o.merchantName,
-        merchantOrderNumber: o.merchantOrderNumber,
-        items:
-          tracked
-            .get(o.merchantOrderNumber)
-            ?.items.map((i) => (i.quantity > 1 ? `${i.nameEnglish} (×${i.quantity})` : i.nameEnglish)) ?? o.items,
-        status: o.status,
-        deadline: o.deadline,
-      })),
-    };
-  } catch (error) {
+    await budget.settle(admission.ticket, usage);
+  } catch (settleError) {
+    // The reserved estimate stays counted; the answer still goes back.
+    console.error("could not record Q&A usage", settleError);
+  }
+  if (!answer) {
     // The details stay in the server log; the browser gets a plain message.
     console.error("ask failed", error);
     return { ok: false, question: q, error: "The agent could not answer just now. Please try again." };
   }
+
+  const tracked = new Map((await (await demoCore()).orders()).map((o) => [o.merchantOrderNumber, o]));
+  return {
+    ok: true,
+    question: q,
+    kind: answer.kind,
+    message: answer.message,
+    orders: answer.orders.map((o) => ({
+      merchantName: o.merchantName,
+      merchantOrderNumber: o.merchantOrderNumber,
+      items:
+        tracked
+          .get(o.merchantOrderNumber)
+          ?.items.map((i) => (i.quantity > 1 ? `${i.nameEnglish} (×${i.quantity})` : i.nameEnglish)) ?? o.items,
+      status: o.status,
+      deadline: o.deadline,
+    })),
+  };
 }

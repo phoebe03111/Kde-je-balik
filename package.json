@@ -2,6 +2,7 @@
   "name": "kde-je-balik",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,7 +11,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "eval": "node --env-file-if-exists=.env --import tsx evals/run.ts",
-    "record": "node --env-file-if-exists=.env --import tsx scripts/record-fixtures.ts"
+    "record": "node --env-file-if-exists=.env --import tsx scripts/record-fixtures.ts",
+    "demo:reset": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/demo-reset.ts",
+    "db:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/db-migrate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",

@@ -12,7 +12,8 @@ import {
   type Source,
 } from "../src/core/index";
 import { orderAnchor } from "../lib/ask-result";
-import { canAsk, DEMO_NOW, demoCore } from "../lib/demo-core";
+import { headers } from "next/headers";
+import { askAvailability, DEMO_NOW, demoCore } from "../lib/demo-core";
 import { formatDate, formatDateTime } from "../lib/format";
 import { AskBox } from "./ask-box";
 import { CollectedTick } from "./collected-tick";
@@ -136,7 +137,7 @@ export default async function Page() {
         <p className="muted">Tracking {rows.length} orders. Demo mode with invented emails, as of {formatDateTime(DEMO_NOW.toISOString())}.</p>
       </header>
 
-      <AskBox enabled={canAsk()} />
+      <AskBox availability={await askAvailability(await headers())} />
 
       <section aria-label="Summary" className="stats">
         {stats.map((s) => (

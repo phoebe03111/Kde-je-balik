@@ -126,3 +126,17 @@ Rules:
 - Fix: cast through text (`$3::text::jsonb`), so the server parses the text once. Rejected: parsing on read, which would hide double-encoded rows already stored.
 - Verified by: `test/repository-contract.test.ts` with `TEST_DATABASE_URL` set to a throwaway local Postgres 16: 38 passed.
 - Learned: an in-process stand-in for a database tests the SQL, not the driver; run the contract against the real driver at least once.
+
+## 2026-12-03 · ticket 11 · the questions-left count dropped by two after one question
+- Symptom: while testing Demo mode's Q&A limits locally, the search bar said "8 demo questions left today" after one question; the database held one usage row and the server counted 9.
+- Cause: the search bar subtracted the questions asked on the page from the number the server sent. Ticking Collected in between refreshed the page (`revalidatePath`), so the server's number already included the question, and the bar subtracted it again.
+- Fix: the count lives on the server only. Asking a question now refreshes the page too, which brings the new number; the bar no longer counts. Rejected: returning the count with each answer, which would still go stale whenever another action refreshes the page.
+- Verified by: asking with a limit of 2 in the browser against the Neon Demo database: "1 demo question left today", then the bar switched off after the next question.
+- Learned: a client counter on top of server-rendered state double-counts whenever anything else re-renders the page; keep one source.
+
+## 2026-12-03 · ticket 11 · a clean install failed before the first deploy
+- Symptom: `pnpm install --frozen-lockfile` stopped with ERR_PNPM_IGNORED_BUILDS for esbuild, which tsx depends on. Earlier `pnpm add` runs had shown the same error, read at the time as harmless because the packages were added.
+- Cause: pnpm 12 fails an install when a dependency's build script was neither approved nor denied. A deploy runs a clean install, so Vercel would have failed the same way.
+- Fix: approved esbuild in `pnpm-workspace.yaml` (`pnpm approve-builds esbuild`) and pinned pnpm with `packageManager`, so Vercel installs with the same version.
+- Verified by: `pnpm install --frozen-lockfile` exits 0.
+- Learned: an install error that "still installed the package" locally can be a hard failure in CI; reproduce the clean install before deploying.

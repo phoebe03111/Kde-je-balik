@@ -14,6 +14,7 @@ import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PRICES } from "../src/adapters/anthropic-prices";
 import { AnthropicLlmClient, DEFAULT_MODEL, ExtractionFailedError } from "../src/adapters/anthropic-llm-client";
 import { InMemoryRepository } from "../src/adapters/in-memory-repository";
 import { StaticMailSource } from "../src/adapters/static-mail-source";
@@ -52,13 +53,6 @@ const model = modelArg === -1 ? DEFAULT_MODEL : process.argv[modelArg + 1]!;
 const suiteArg = process.argv.indexOf("--suite");
 const suites = suiteArg === -1 ? ["ingest", "qa"] : [process.argv[suiteArg + 1]!];
 if (!suites.every((s) => s === "ingest" || s === "qa")) throw new Error("--suite is ingest or qa");
-
-/** USD per million tokens (input, output), standard API rates, to show what a run cost. */
-const PRICES: Record<string, [number, number]> = {
-  "claude-opus-5-5": [4, 20],
-  "claude-sonnet-5-5": [2, 10],
-  "claude-haiku-5-5": [0.1, 0.5],
-};
 
 /** Hands the core extractions already made, so the core's sequential ingest makes no API calls. */
 class ReplayLlmClient implements LlmClient {
