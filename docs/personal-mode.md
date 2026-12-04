@@ -22,9 +22,10 @@ Create a **new Neon project** (not a branch of the Demo project), for example `k
 
 ```
 pnpm db:migrate --personal supabase/migrations/20261202000000_initial_schema.sql
+pnpm db:migrate --personal supabase/migrations/20261204000000_review_decision_reason.sql
 ```
 
-The other migration, `qa_usage`, holds Demo mode's visitor limits; Personal mode has none, so it does not need that table.
+The `qa_usage` migration holds Demo mode's visitor limits; Personal mode has none, so it does not need that table.
 
 ## 3. Settings in `.env.local`
 
@@ -83,3 +84,13 @@ GMAIL_EXCLUDE=newsletter.example.cz,shop.example.com
 Each becomes `-from:<domain>` in the search, for the built-in search and for a custom `GMAIL_QUERY` alike. Only plain domains are accepted. Run the dry run again: it shows the count with and without the exclusions. Be careful with a shop's main domain: its order confirmations usually come from it too, so exclude its newsletter subdomain instead when it has one.
 
 **Too little** (an order is missing): find its email in Gmail and check whether it sits in the Promotions tab, comes from an excluded domain, or uses words the search does not have. Add the words to `GMAIL_QUERY` (start from `DEFAULT_GMAIL_FILTER`), or take the domain out of `GMAIL_EXCLUDE`. Then run `pnpm personal:ingest` again; only the newly matching mail is read.
+
+## What your Review queue decisions say about the agent
+
+```
+pnpm personal:scorecard
+```
+
+Counts what became of each Review queue item: how many unsure emails you tracked or removed (by the kind the agent guessed), how many Unmatched parcels you attached to an Order (a link the core missed), and what is still waiting. A Remove can carry an optional reason (not an order, duplicate, not interested), which the scorecard counts too.
+
+It reads the Personal database only: no model call, no Gmail call, nothing written, and it prints counts only. It cannot see orders the agent wrongly set aside as not about an order, because those never reach the Review queue; it prints how many such emails there are.

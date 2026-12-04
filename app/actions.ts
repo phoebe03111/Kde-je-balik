@@ -7,7 +7,7 @@ import { appCore, appMode } from "../lib/app-core";
 import { askDemo, canAsk, demoBudget, demoVisitor } from "../lib/demo-core";
 import { askPersonal } from "../lib/personal-core";
 import { closedMessage } from "../lib/ask-result";
-import type { Answer, ReviewAction } from "../src/core/index";
+import { REMOVE_REASONS, type Answer, type ReviewAction } from "../src/core/index";
 
 /** The Collected tick. The core refuses an Order it does not track. */
 export async function setCollected(merchantOrderNumber: string, collected: boolean): Promise<void> {
@@ -26,7 +26,7 @@ export async function setCollected(merchantOrderNumber: string, collected: boole
 export async function resolveReview(itemId: string, decision: ReviewAction): Promise<void> {
   if (typeof itemId !== "string" || !isReviewAction(decision)) throw new Error("Invalid review decision");
   const core = await appCore();
-  await core.resolveReview(itemId, decision);
+  await core.resolveReview(itemId, cleanReviewAction(decision));
   revalidatePath("/");
 }
 
@@ -58,11 +58,23 @@ async function askDemoWithinLimits(q: string): Promise<{ answer?: Answer; error?
   return { answer, error };
 }
 
-/** Server actions take any value from the browser: accept only the three decision shapes. */
+/** Only the fields of a decision, so nothing else the browser sent is stored. */
+function cleanReviewAction(decision: ReviewAction): ReviewAction {
+  if (decision.action === "attach") return { action: "attach", merchantOrderNumber: decision.merchantOrderNumber };
+  if (decision.action === "remove" && decision.reason) return { action: "remove", reason: decision.reason };
+  return { action: decision.action };
+}
+
+/**
+ * Server actions take any value from the browser: accept only the three decision
+ * shapes. A remove reason must be one the person can pick (`ignored_sender` is
+ * the core's own).
+ */
 function isReviewAction(value: unknown): value is ReviewAction {
   if (typeof value !== "object" || value === null) return false;
-  const { action, merchantOrderNumber } = value as Record<string, unknown>;
-  if (action === "track" || action === "remove") return true;
+  const { action, merchantOrderNumber, reason } = value as Record<string, unknown>;
+  if (action === "track") return true;
+  if (action === "remove") return reason === undefined || (REMOVE_REASONS as readonly unknown[]).includes(reason);
   return action === "attach" && typeof merchantOrderNumber === "string";
 }
 

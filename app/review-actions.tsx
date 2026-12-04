@@ -1,7 +1,15 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
+import { REMOVE_REASONS, type RemoveReason } from "../src/core/types";
 import { ignore, resolveReview } from "./actions";
+
+/** The reasons the person can give for a remove. Optional, and only for counting (ticket 17). */
+const REMOVE_REASON_LABELS: Record<(typeof REMOVE_REASONS)[number], string> = {
+  not_an_order: "Not an order",
+  duplicate: "Duplicate",
+  not_interested: "Not interested",
+};
 
 export interface AttachTarget {
   merchantOrderNumber: string;
@@ -31,7 +39,9 @@ export function ReviewActions({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [target, setTarget] = useState(attachTargets?.[0]?.merchantOrderNumber ?? "");
+  const [reason, setReason] = useState<RemoveReason | "">("");
   const selectId = useId();
+  const reasonId = useId();
 
   const run = (action: () => Promise<void>) =>
     startTransition(async () => {
@@ -45,13 +55,31 @@ export function ReviewActions({
 
   return (
     <div className="review-actions">
-      <div className="review-buttons">
-        {canTrack && (
+      {canTrack && (
+        <div className="review-buttons">
           <button type="button" className="button button-small" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "track" }))}>
             Track
           </button>
-        )}
-        <button type="button" className="button button-small button-quiet" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "remove" }))}>
+        </div>
+      )}
+      <div className="remove-row">
+        <label htmlFor={reasonId} className="small">
+          Why remove? (optional)
+        </label>
+        <select id={reasonId} value={reason} disabled={pending} onChange={(e) => setReason(e.target.value as RemoveReason | "")}>
+          <option value="">No reason</option>
+          {REMOVE_REASONS.map((r) => (
+            <option key={r} value={r}>
+              {REMOVE_REASON_LABELS[r]}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="button button-small button-quiet"
+          disabled={pending}
+          onClick={() => run(() => resolveReview(itemId, reason ? { action: "remove", reason } : { action: "remove" }))}
+        >
           Remove
         </button>
       </div>

@@ -107,10 +107,18 @@ export interface ReviewItem {
   at: string;
 }
 
+/**
+ * Why a Review queue item was removed. The person picks one of the first three,
+ * or none; `ignored_sender` is set by the core when ignoring a sender removes
+ * the sender's other waiting items. A fixed list, so nothing personal is typed in.
+ */
+export const REMOVE_REASONS = ["not_an_order", "duplicate", "not_interested"] as const;
+export type RemoveReason = (typeof REMOVE_REASONS)[number] | "ignored_sender";
+
 /** What the person decided about a Review queue item. */
 export type ReviewAction =
   | { action: "track" }
-  | { action: "remove" }
+  | { action: "remove"; reason?: RemoveReason }
   /** Only for an Unmatched parcel: it belongs to this tracked Order. */
   | { action: "attach"; merchantOrderNumber: string };
 

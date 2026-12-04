@@ -341,6 +341,29 @@ describe("ignore list", () => {
     expect(await core.ignoreList()).toEqual([{ kind: "sender", value: "jana.k@posta.example" }]);
   });
 
+  it("records the items an ignored sender removes as removed for that reason", async () => {
+    const { core, repository } = setup([...KOSMETIKA_LIPA, FRIEND, UNMATCHED]);
+    await core.ingest();
+    const friend = (await core.reviewQueue()).find((i) => i.reason === "unsure")!;
+    await core.ignore(friend.id, "sender");
+
+    expect(await repository.listDecisions()).toEqual([
+      { itemId: friend.id, action: "remove", reason: "ignored_sender", at: NOW.toISOString() },
+    ]);
+  });
+
+  it("stores the reason the person gives for a remove", async () => {
+    const { core, repository } = setup([...KOSMETIKA_LIPA, FRIEND]);
+    await core.ingest();
+    const friend = (await core.reviewQueue()).find((i) => i.reason === "unsure")!;
+    await core.resolveReview(friend.id, { action: "remove", reason: "not_an_order" });
+
+    expect(await core.reviewQueue()).toEqual([]);
+    expect(await repository.listDecisions()).toEqual([
+      { itemId: friend.id, action: "remove", reason: "not_an_order", at: NOW.toISOString() },
+    ]);
+  });
+
   it("keeps the Orders the person already tracks when their sender is ignored", async () => {
     const { core } = setup([...KOSMETIKA_LIPA, UNMATCHED]);
     const { orders: before } = await core.ingest();

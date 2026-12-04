@@ -15,7 +15,8 @@
     "demo:reset": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/demo-reset.ts",
     "db:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/db-migrate.ts",
     "gmail:login": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/gmail-login.ts",
-    "personal:ingest": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/personal-ingest.ts"
+    "personal:ingest": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/personal-ingest.ts",
+    "personal:scorecard": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/personal-scorecard.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",

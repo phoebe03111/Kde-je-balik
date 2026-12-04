@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import type { Extraction } from "../core/extraction";
-import type { CollectedMark, Fact, IgnoreEntry, Repository, ReviewDecision } from "../core/types";
+import type { CollectedMark, Fact, IgnoreEntry, RemoveReason, Repository, ReviewDecision } from "../core/types";
 
 /**
  * The one thing the adapter needs from a Postgres driver: run a parameterised
@@ -73,15 +73,17 @@ export class PostgresRepository implements Repository {
 
   async saveDecision(decision: ReviewDecision): Promise<void> {
     await this.db.query(
-      `insert into review_decisions (item_id, action, merchant_order_number, at) values ($1, $2, $3, $4)
+      `insert into review_decisions (item_id, action, merchant_order_number, reason, at) values ($1, $2, $3, $4, $5)
        on conflict (item_id) do update
          set action = excluded.action,
              merchant_order_number = excluded.merchant_order_number,
+             reason = excluded.reason,
              at = excluded.at`,
       [
         decision.itemId,
         decision.action,
         decision.action === "attach" ? decision.merchantOrderNumber : null,
+        decision.action === "remove" ? (decision.reason ?? null) : null,
         decision.at,
       ],
     );
@@ -92,13 +94,16 @@ export class PostgresRepository implements Repository {
       item_id: string;
       action: ReviewDecision["action"];
       merchant_order_number: string | null;
+      reason: RemoveReason | null;
       at: string;
-    }>("select item_id, action, merchant_order_number, at from review_decisions order by item_id");
-    return rows.map((r) =>
-      r.action === "attach"
-        ? { itemId: r.item_id, action: "attach", merchantOrderNumber: r.merchant_order_number!, at: r.at }
-        : { itemId: r.item_id, action: r.action, at: r.at },
-    );
+    }>("select item_id, action, merchant_order_number, reason, at from review_decisions order by item_id");
+    return rows.map((r): ReviewDecision => {
+      if (r.action === "attach") {
+        return { itemId: r.item_id, action: "attach", merchantOrderNumber: r.merchant_order_number!, at: r.at };
+      }
+      if (r.action === "remove" && r.reason) return { itemId: r.item_id, action: "remove", reason: r.reason, at: r.at };
+      return { itemId: r.item_id, action: r.action, at: r.at };
+    });
   }
 
   async addIgnored(entry: IgnoreEntry): Promise<void> {

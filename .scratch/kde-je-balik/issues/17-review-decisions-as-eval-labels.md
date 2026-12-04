@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** needs-triage
+**Status:** ready-for-human (implemented on `ticket/17-review-decisions-as-eval-labels`, awaiting review)
 
 ## Why
 
@@ -14,15 +14,15 @@ The public corpus (`evals/corpus/`) is invented, so it shows behaviour, not accu
 
 ## Scope
 
-- [ ] Decision history: every decision is appended, not upserted. The projection still uses the latest decision per item, so the page behaves exactly as now. A new migration; the old rows are carried over.
-- [ ] Optional reason on Remove, from a short fixed list (for example: not an order, duplicate, not interested). No free text, so nothing personal can be typed into it.
-- [ ] A read-only local script (`pnpm personal:scorecard` or similar) that joins facts and decisions and prints counts and rates only:
+- [x] ~~Decision history~~: dropped, see Comments.
+- [x] Optional reason on Remove, from a short fixed list (for example: not an order, duplicate, not interested). No free text, so nothing personal can be typed into it.
+- [x] A read-only local script (`pnpm personal:scorecard` or similar) that joins facts and decisions and prints counts and rates only:
   - unsure items: how many were Tracked vs Removed (is "unsure" well calibrated?)
   - Unmatched parcels: how many were Attached (a matching gap in the core, not the model)
   - Remove reasons by Review reason
   - items still undecided
-- [ ] The script makes no model call and no Gmail call, writes nothing, and prints no subjects, bodies, merchant names, order or tracking numbers.
-- [ ] Tests for the decision history (latest wins in the projection) and for the scorecard's counting on a fixture.
+- [x] The script makes no model call and no Gmail call, writes nothing, and prints no subjects, bodies, merchant names, order or tracking numbers.
+- [x] Tests for the remove reason (stored, set by Ignore sender, dropped when replaced) and for the scorecard's counting on a fixture.
 
 ## Out of scope
 
@@ -31,3 +31,18 @@ The public corpus (`evals/corpus/`) is invented, so it shows behaviour, not accu
 - Copying real emails into the repo. Representative failures are turned into invented corpus emails by hand, as in the build log entry of 2026-12-02.
 
 ## Comments
+
+### 2026-12-04 · Implementation notes
+
+**History dropped.** A decision can only be made on an item that is in the Review queue, and every decision takes the item out of the queue, so the UI never decides the same item twice. Nothing gets overwritten in practice, so an append-only table would add a migration and a second read path for no data. The upsert stays.
+
+**What was built instead, and why:**
+
+- `review_decisions.reason` (migration `20261204000000_review_decision_reason.sql`): optional, remove only, a fixed list. The person picks `not_an_order`, `duplicate` or `not_interested` next to Remove. The core sets `ignored_sender` itself when ignoring a sender removes that sender's other waiting items. Before this, those cascade removals looked exactly like the person judging each item, which would have skewed the counts.
+- The server action accepts only the three reasons the person can pick, and stores only the known fields of a decision.
+- `evals/review-scorecard.ts` (pure) and `pnpm personal:scorecard` (reads the Personal database only). Outcomes per Review reason: unsure emails by the kind the agent guessed (track share of decided), Unmatched parcels (attach share of decided: links the core missed), cancelled or refunded Orders, still waiting, the Ignore list sizes, and how many emails were set aside as not about an order with no review (the blind spot).
+- Items hidden by **Ignore merchant** get no decision row (the projection filters them), so the scorecard shows only the Ignore list size for those.
+
+**Before merging:** apply the migration to the Demo database first (`docs/deploy-demo.md`), or the deployed page fails reading `review_decisions.reason`. Apply it to the Personal database too (`docs/personal-mode.md`).
+
+Checks: typecheck, 185 tests passed (1 skipped), `pnpm build` passes. No model calls.

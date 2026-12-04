@@ -567,13 +567,15 @@ h4 {
   gap: 8px 14px;
   align-items: center;
 }
-.attach-row {
+.attach-row,
+.remove-row {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 8px;
   align-items: center;
 }
-.attach-row select {
+.attach-row select,
+.remove-row select {
   min-height: 36px;
   max-width: 100%;
   font: inherit;

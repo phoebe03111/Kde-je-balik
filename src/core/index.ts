@@ -21,6 +21,7 @@ import type {
 
 export type * from "./types";
 export { UNKNOWN_MERCHANT };
+export { REMOVE_REASONS } from "./types";
 export { ExtractionSchema, PARCEL_STATUSES, type Extraction, type ParcelReport } from "./extraction";
 export {
   DEFAULT_FOLLOW_UP_THRESHOLDS,
@@ -180,7 +181,7 @@ export function createCore({
       const at = now().toISOString();
       for (const other of (await load()).reviewQueue) {
         const senders = await Promise.all(other.sources.map((s) => senderOf(s.messageId)));
-        if (senders.includes(sender)) await repository.saveDecision({ itemId: other.id, action: "remove", at });
+        if (senders.includes(sender)) await repository.saveDecision({ itemId: other.id, action: "remove", reason: "ignored_sender", at });
       }
       return entry;
     },

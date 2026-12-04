@@ -31,7 +31,7 @@ psql "$DATABASE_URL" -f supabase/migrations/20261202000000_initial_schema.sql
 
 On Neon you can instead paste the file into the console's **SQL Editor** and run it.
 
-Check it worked: the database has the tables `facts`, `collected`, `review_decisions` and `ignore_list`. Running a migration a second time fails (the tables already exist), so apply each file only once.
+Check it worked: the database has the tables `facts`, `collected`, `review_decisions`, `ignore_list` and `qa_usage`, and `review_decisions` has a `reason` column. Running a migration a second time fails (the tables already exist), so apply each file only once.
 
 ## 3. Point the app at it
 
