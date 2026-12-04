@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved (4b87819, 2026-12-02)
 
 - [x] `ingest` accepts mail messages from an injected mail source and returns the tracked records
 - [x] A Czech and an English merchant confirmation each produce one Order with merchant name, merchant order number and Items, named as the merchant names them

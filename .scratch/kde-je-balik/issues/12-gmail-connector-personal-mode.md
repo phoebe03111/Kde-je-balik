@@ -4,7 +4,7 @@
 
 **Blocked by:** 10 (Postgres adapter)
 
-**Status:** ready-for-agent
+**Status:** resolved (de9f209, 2026-12-03)
 
 - [x] A Gmail mail source adapter reads messages with read-only scope only
 - [x] Messages in Spam (and Trash) are never read; mail outside spam is trusted to come from its sender (see the trust assumption in ticket 03)

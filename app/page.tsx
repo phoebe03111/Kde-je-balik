@@ -182,7 +182,7 @@ export default async function Page() {
   return (
     <main className="page">
       <header className="masthead">
-        <h1>Parcels</h1>
+        <h1>Kde je balík?</h1>
         <p className="muted">
           Tracking {rows.length} orders.{" "}
           {appMode() === "personal"

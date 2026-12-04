@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (walking skeleton)
 
-**Status:** ready-for-agent
+**Status:** resolved (0a169c5, 2026-12-02)
 
 - [x] A Handoff email links a Parcel (carrier + normalised tracking number) to its Order by merchant order number
 - [x] An Order shipped in parts has several Parcels, each with its own status

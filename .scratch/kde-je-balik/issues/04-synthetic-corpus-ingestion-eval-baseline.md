@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Parcels and Events), 03 (scope filter and safety)
 
-**Status:** ready-for-agent
+**Status:** resolved (978f9fd, 2026-12-02)
 
 - [x] A synthetic corpus of about 40–60 emails, Czech-first with some English, written by the agent, with no real personal content
 - [x] The corpus covers several merchants and carriers, multi-Parcel Orders, and every ingestion category below, each email labelled with its expected outcome

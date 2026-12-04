@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Parcels and Events), 04 (corpus and eval harness)
 
-**Status:** ready-for-agent
+**Status:** resolved (ab2a72f, 2026-12-02)
 
 - [x] `ask` returns matching Orders with merchant, Item names, status and deadline
 - [x] It answers status lookups, "what is still open", and deadline questions

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (walking skeleton)
 
-**Status:** ready-for-agent
+**Status:** resolved (7336c02, 2026-12-02)
 
 - [x] Grocery and food delivery emails (e.g. Rohlik, Bolt Food) are not tracked
 - [x] Marketing, newsletters and other non-transactional mail are not tracked

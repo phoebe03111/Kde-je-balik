@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 (follow-up highlights), 09 (Review queue and Ignore list)
 
-**Status:** ready-for-agent
+**Status:** resolved (46be193, 2026-12-03)
 
 - [x] Migrations create the schema for Orders, Items, Parcels, Events, Sources, Collected, the Review queue and the Ignore list
 - [x] The schema holds message identifiers and extracted fields only, never email bodies or secrets
