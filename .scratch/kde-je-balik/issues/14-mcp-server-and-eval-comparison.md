@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (`ask` and Q&A eval)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] An MCP server exposes the same read-only tools `ask` uses, and no write tools
 - [x] It runs over stdio and over Streamable HTTP
