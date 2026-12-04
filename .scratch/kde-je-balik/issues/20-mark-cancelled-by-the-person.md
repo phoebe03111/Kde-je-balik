@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Why
 
@@ -14,13 +14,13 @@ Today an Order becomes Cancelled only from a merchant's cancellation email. When
 
 ## Scope
 
-- [ ] A "Mark as cancelled" control on every open Order's card, and on an Order the person cancelled, so it can be undone.
-- [ ] Stored as a person mark, like Collected: only the person sets it, no email ever sets or clears it. A small migration (Postgres and in-memory repositories; the repository contract test covers both).
-- [ ] The projection: a person-cancelled Order has status Cancelled and is closed. The Order's own Cancelled or Refunded from email still wins over it (a refund is more information). Collected and person-cancelled are exclusive: setting one clears the other.
-- [ ] The card shows "Cancelled (by you)"; the timeline shows when the person marked it.
-- [ ] Q&A: the tool view tells a merchant cancellation from the person's (for example `cancelledBy: "merchant" | "you"`). The Q&A eval gets a question about it; `--oracle` stays at 100%. A live Q&A run needs the person's go-ahead (costs money).
-- [ ] `CONTEXT.md`: Cancelled covers both, with who cancelled.
-- [ ] Tests: core (mark, undo, exclusive with Collected, email Cancelled or Refunded wins), projection, repository contract.
+- [x] A "Mark as cancelled" control on every open Order's card, and on an Order the person cancelled, so it can be undone.
+- [x] Stored as a person mark, like Collected: only the person sets it, no email ever sets or clears it. A small migration (Postgres and in-memory repositories; the repository contract test covers both).
+- [x] The projection: a person-cancelled Order has status Cancelled and is closed. The Order's own Cancelled or Refunded from email still wins over it (a refund is more information). Collected and person-cancelled are exclusive: setting one clears the other.
+- [x] The card shows "Cancelled by you" and, in its note, the date the person marked it. (Not a timeline row: timeline rows are emails with a Source.)
+- [~] Q&A: the tool view tells a merchant cancellation from the person's (for example `cancelledBy: "merchant" | "you"`). The Q&A eval gets a question about it; `--oracle` stays at 100%. A live Q&A run needs the person's go-ahead (costs money).
+- [x] `CONTEXT.md`: Cancelled covers both, with who cancelled.
+- [x] Tests: core (mark, undo, exclusive with Collected, email Cancelled or Refunded wins), projection, repository contract.
 
 ## Out of scope
 
@@ -28,3 +28,13 @@ Today an Order becomes Cancelled only from a merchant's cancellation email. When
 - Returns as their own flow (a parcel going back), and partial refunds (ticket 18).
 
 ## Comments
+
+### 2026-12-05 · Implementation notes
+
+- Storage: the `collected` table, which already held the person's one mark per Order, gets a `kind` column, `collected` (default) or `cancelled` (migration `20261205010000_person_cancelled_mark.sql`). One row per Order makes the two marks exclusive with no extra rule. `CollectedMark` gains `kind`; both repositories and the contract test cover it.
+- Core: `setCancelled(order, on)`. Projection step 4 reads the mark into `Order.cancelledByPersonAt`; step 5 sets status Cancelled only when the Order has no Review queue reason, so a merchant's Cancelled or Refunded email wins and still goes to the queue.
+- Page: "Mark as cancelled by me" on every open Order and on one the person cancelled (to undo). The pill says "Cancelled by you"; the note gives the date.
+- Q&A: the tool view gets `cancelledBy: "merchant" | "you" | null`, unit-tested. **Not done:** a Q&A eval question. The Q&A eval builds its mailbox from emails only and has no way to set a person's mark; adding that, and a live run to check the answer, is left for when a live Q&A run is due anyway (it costs money).
+
+Checks: typecheck, 222 tests passed (1 skipped). No model calls.
+

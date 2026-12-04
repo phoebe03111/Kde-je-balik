@@ -52,23 +52,23 @@ export class PostgresRepository implements Repository {
     }));
   }
 
-  async setCollected({ merchantOrderNumber, at }: CollectedMark): Promise<void> {
+  async setCollected({ merchantOrderNumber, at, kind = "collected" }: CollectedMark): Promise<void> {
     if (at === null) {
       await this.db.query("delete from collected where merchant_order_number = $1", [merchantOrderNumber]);
       return;
     }
     await this.db.query(
-      `insert into collected (merchant_order_number, at) values ($1, $2)
-       on conflict (merchant_order_number) do update set at = excluded.at`,
-      [merchantOrderNumber, at],
+      `insert into collected (merchant_order_number, at, kind) values ($1, $2, $3)
+       on conflict (merchant_order_number) do update set at = excluded.at, kind = excluded.kind`,
+      [merchantOrderNumber, at, kind],
     );
   }
 
   async listCollected(): Promise<CollectedMark[]> {
-    const rows = await this.db.query<{ merchant_order_number: string; at: string }>(
-      "select merchant_order_number, at from collected order by merchant_order_number",
+    const rows = await this.db.query<{ merchant_order_number: string; at: string; kind: "collected" | "cancelled" }>(
+      "select merchant_order_number, at, kind from collected order by merchant_order_number",
     );
-    return rows.map((r) => ({ merchantOrderNumber: r.merchant_order_number, at: r.at }));
+    return rows.map((r) => ({ merchantOrderNumber: r.merchant_order_number, at: r.at, kind: r.kind }));
   }
 
   async saveDecision(decision: ReviewDecision): Promise<void> {

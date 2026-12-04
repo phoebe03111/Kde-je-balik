@@ -39,6 +39,7 @@ describe("ingest: merchant order confirmation", () => {
         parcels: [],
         events: [],
         collectedAt: null,
+        cancelledByPersonAt: null,
       },
     ]);
   });

@@ -142,6 +142,7 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
       parcels: [],
       events: [],
       collectedAt: null,
+      cancelledByPersonAt: null,
     });
   }
 
@@ -206,6 +207,7 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
           parcels: [],
           events: [],
           collectedAt: null,
+          cancelledByPersonAt: null,
         };
         orders.set(number, order);
       }
@@ -266,10 +268,13 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
     }
   }
 
-  // 4. Collected comes only from the person, never from an email.
-  for (const { merchantOrderNumber, at } of person.collected ?? []) {
+  // 4. Collected and the person's own cancellation come only from the person, never from an email.
+  // A person's cancellation is applied in step 5, after the Review queue check, so an email's Cancelled or Refunded wins.
+  for (const { merchantOrderNumber, at, kind = "collected" } of person.collected ?? []) {
     const order = orders.get(merchantOrderNumber);
-    if (order) order.collectedAt = at;
+    if (!order) continue;
+    if (kind === "cancelled") order.cancelledByPersonAt = at;
+    else order.collectedAt = at;
   }
 
   // 4b. Emails the person attached to an Order: a timeline entry, no status change.
@@ -292,6 +297,7 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
     if (removed) continue;
     const reason = orderReviewReason(order);
     if (!reason) {
+      if (order.cancelledByPersonAt) order.status = "Cancelled";
       shown.push(order);
       continue;
     }

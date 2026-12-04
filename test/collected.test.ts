@@ -147,3 +147,64 @@ describe("source: the email behind a fact", () => {
     expect(await core.source("../../etc/passwd")).toBeNull();
   });
 });
+
+describe("setCancelled: the person marks an Order cancelled by them (ticket 20)", () => {
+  it("cancels and closes an Order no email cancelled, and can be undone", async () => {
+    const core = coreWith(KOSMETIKA_LIPA.slice(0, 1));
+    await core.ingest();
+
+    await core.setCancelled("KL-204871", true);
+    let kl = order(await core.orders(), "KL-204871");
+    expect(kl.status).toBe("Cancelled");
+    expect(kl.cancelledByPersonAt).toBe(NOW.toISOString());
+    expect(isOpen(kl)).toBe(false);
+    expect(await core.reviewQueue()).toEqual([]);
+
+    await core.setCancelled("KL-204871", false);
+    kl = order(await core.orders(), "KL-204871");
+    expect(kl.status).toBe("Placed");
+    expect(isOpen(kl)).toBe(true);
+  });
+
+  it("replaces a Collected tick, and a Collected tick replaces it", async () => {
+    const core = coreWith(KOSMETIKA_LIPA);
+    await core.ingest();
+
+    await core.setCollected("KL-204871", true);
+    await core.setCancelled("KL-204871", true);
+    let kl = order(await core.orders(), "KL-204871");
+    expect([kl.status, kl.collectedAt]).toEqual(["Cancelled", null]);
+
+    await core.setCollected("KL-204871", true);
+    kl = order(await core.orders(), "KL-204871");
+    expect([kl.status, kl.cancelledByPersonAt, summarise(kl).status]).toEqual(["Placed", null, "Collected"]);
+  });
+
+  it("lets a merchant's refund win: the Order still goes to the Review queue as refunded", async () => {
+    const fixtures = ["en-confirmation-fernhill-outfitters", "en-refund-fernhill-outfitters"];
+    const repository = new InMemoryRepository();
+    const core = coreWith(fixtures.slice(0, 1), repository);
+    await core.ingest();
+    await core.setCancelled("FO-88213", true);
+
+    const later = coreWith(fixtures, repository);
+    await later.ingest();
+    expect((await later.reviewQueue()).map((i) => [i.reason, i.merchantOrderNumber])).toEqual([["refunded", "FO-88213"]]);
+  });
+
+  it("tells the Q&A who cancelled", async () => {
+    const core = coreWith(KOSMETIKA_LIPA.slice(0, 1));
+    await core.ingest();
+    await core.setCancelled("KL-204871", true);
+    const { readOnlyTools } = await import("../src/core/qa");
+    const list = readOnlyTools(() => core.orders()).find((t) => t.name === "list_orders")!;
+    expect(await list.run({ which: "all" })).toMatchObject([{ status: "Cancelled", open: false, cancelledBy: "you" }]);
+  });
+
+  it("refuses an Order that is not tracked", async () => {
+    const core = coreWith(KOSMETIKA_LIPA);
+    await core.ingest();
+    await expect(core.setCancelled("NOPE-1", true)).rejects.toThrow();
+  });
+});
+

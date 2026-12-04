@@ -169,7 +169,20 @@ describe.each(ADAPTERS)("Repository contract: %s", (name, makeHarness) => {
       await repo.setCollected({ merchantOrderNumber: "LS-88", at: null });
 
       expect(await repo.listCollected()).toEqual([
-        { merchantOrderNumber: "KL-204871", at: "2026-11-26T08:00:00.000Z" },
+        { merchantOrderNumber: "KL-204871", at: "2026-11-26T08:00:00.000Z", kind: "collected" },
+      ]);
+    });
+
+    it("keeps one mark per Order: a cancellation replaces a Collected tick, and the other way round", async () => {
+      await fresh();
+      await repo.setCollected({ merchantOrderNumber: "KL-204871", at: "t1" });
+      await repo.setCollected({ merchantOrderNumber: "KL-204871", at: "t2", kind: "cancelled" });
+      await repo.setCollected({ merchantOrderNumber: "LS-88", at: "t3", kind: "cancelled" });
+      await repo.setCollected({ merchantOrderNumber: "LS-88", at: "t4", kind: "collected" });
+
+      expect(await repo.listCollected()).toEqual([
+        { merchantOrderNumber: "KL-204871", at: "t2", kind: "cancelled" },
+        { merchantOrderNumber: "LS-88", at: "t4", kind: "collected" },
       ]);
     });
 
@@ -285,6 +298,7 @@ describe.each(ADAPTERS)("Repository contract: %s", (name, makeHarness) => {
   it.runIf(name !== "in memory")("stores no email body, sender, subject or secret", async () => {
     expect(await harness.columns!()).toEqual([
       "collected.at",
+      "collected.kind",
       "collected.merchant_order_number",
       "facts.extraction",
       "facts.message_id",

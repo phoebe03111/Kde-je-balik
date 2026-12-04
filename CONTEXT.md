@@ -40,6 +40,10 @@ _Avoid_: Arrived, waiting
 The person has the Order: taken from the pickup point, or delivered to them when no email says so. Only the person can set it; it is never inferred from email. The app labels the tick "collected" when a Parcel is Ready for pickup and "received" otherwise; it is one mark.
 _Avoid_: Picked up, delivered (Delivered is the carrier's own report)
 
+**Cancelled by you**:
+The person marked the Order cancelled: withdrawn, or cancelled before shipping, when no email says so or the agent missed it. Only the person can set it, and only on an open Order; it replaces a Collected mark. A merchant's own Cancelled or Refunded wins over it. The Q&A tells it apart from a merchant's cancellation.
+_Avoid_: Withdrawn, returned
+
 **Delivered**:
 The carrier confirms delivery to the person's address. A merchant's own "delivered" email is not enough to set it.
 _Avoid_: Arrived, completed

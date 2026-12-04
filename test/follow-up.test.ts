@@ -30,6 +30,7 @@ function order(parcels: Parcel[], overrides: Partial<Order> = {}): Order {
     parcels,
     events: [],
     collectedAt: null,
+    cancelledByPersonAt: null,
     ...overrides,
   };
 }

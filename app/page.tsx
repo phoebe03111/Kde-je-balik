@@ -82,6 +82,11 @@ function SourceLink({ source, className, children }: { source: Source; className
   );
 }
 
+/** Cancelled by the person's own mark, not by a merchant's email (ticket 20). */
+function cancelledByYou(order: Order): boolean {
+  return order.status === "Cancelled" && order.cancelledByPersonAt !== null && !order.events.some((e) => e.kind === "cancelled");
+}
+
 /**
  * The person's tick, in words that fit the Order: "Collected" for a Parcel
  * waiting at a pickup point, "Received" for one that comes to the door or whose
@@ -112,7 +117,7 @@ function statusNote({ order, summary }: Row): string {
     case "Delivered":
       return "Delivered by the carrier";
     case "Cancelled":
-      return "Cancelled by the merchant";
+      return cancelledByYou(order) ? `You marked it cancelled on ${formatDate(order.cancelledByPersonAt!.slice(0, 10))}` : "Cancelled by the merchant";
     case "Refunded":
       return "Refunded by the merchant";
   }
@@ -215,6 +220,8 @@ function OrderCard({ row }: { row: Row }) {
   const stage = STAGE[summary.status];
   // Any open Order can be ticked: some carriers never email that a parcel was delivered or picked up (ticket 19).
   const canTick = order.collectedAt !== null || isOpen(order);
+  // The person can cancel any open Order, and undo their own cancellation; a Collected Order is not open (ticket 20).
+  const canCancel = isOpen(order) || cancelledByYou(order);
   const word = haveWord(order);
   const carriers = [...new Set(order.parcels.map((p) => p.carrier).filter((c) => c !== null))];
   const shipping =
@@ -244,7 +251,7 @@ function OrderCard({ row }: { row: Row }) {
         <div className="order-status">
           <div className="status-line">
             <span className={`pill pill-${summary.status.toLowerCase().replaceAll(" ", "-")}`}>
-              {summary.status === "Collected" ? word : summary.status}
+              {summary.status === "Collected" ? word : cancelledByYou(order) ? "Cancelled by you" : summary.status}
             </span>
             <span className="note">{statusNote(row)}</span>
           </div>
@@ -271,6 +278,9 @@ function OrderCard({ row }: { row: Row }) {
         <div className="order-actions">
           {canTick && (
             <CollectedTick orderNumber={order.merchantOrderNumber} collected={order.collectedAt !== null} label={`Mark as ${word.toLowerCase()}`} />
+          )}
+          {canCancel && (
+            <CollectedTick orderNumber={order.merchantOrderNumber} collected={cancelledByYou(order)} label="Mark as cancelled by me" kind="cancelled" />
           )}
           <SourceLink source={order.source} className="small">
             Open original email

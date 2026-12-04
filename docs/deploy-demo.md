@@ -21,6 +21,7 @@ pnpm db:migrate supabase/migrations/20261204010000_review_decision_after_sales.s
 pnpm db:migrate supabase/migrations/20261204030000_review_decision_misclassified.sql
 pnpm db:migrate supabase/migrations/20261204040000_review_decision_not_mine.sql
 pnpm db:migrate supabase/migrations/20261205000000_review_decision_partial.sql
+pnpm db:migrate supabase/migrations/20261205010000_person_cancelled_mark.sql
 ```
 
 Each file runs once; running it again fails because the tables exist.

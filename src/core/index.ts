@@ -255,6 +255,17 @@ export function createCore({
     },
 
     /**
+     * The person marks (or unmarks) an Order as cancelled by them: withdrawn or
+     * cancelled when no email says so. It replaces a Collected tick, and an
+     * email's Cancelled or Refunded still wins over it. No email can set it.
+     */
+    async setCancelled(merchantOrderNumber: string, cancelled: boolean): Promise<void> {
+      const tracked = (await loadOrders()).some((o) => o.merchantOrderNumber === merchantOrderNumber);
+      if (!tracked) throw new Error(`No tracked Order ${merchantOrderNumber}`);
+      await repository.setCollected({ merchantOrderNumber, at: cancelled ? now().toISOString() : null, kind: "cancelled" });
+    },
+
+    /**
      * The email behind a Source, for the Demo-mode viewer. Only an email that a
      * stored fact came from can be read, never an arbitrary message id.
      */

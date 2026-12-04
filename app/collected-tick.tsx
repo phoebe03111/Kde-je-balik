@@ -1,13 +1,24 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { setCollected } from "./actions";
+import { setCancelled, setCollected } from "./actions";
 
 /**
- * The person's Collected tick: the only way an Order becomes Collected. The
- * label says "collected" or "received" to fit the Order.
+ * The person's own mark on an Order: Collected (the only way an Order becomes
+ * Collected; the label says "collected" or "received" to fit the Order), or,
+ * with kind "cancelled", cancelled by them (ticket 20).
  */
-export function CollectedTick({ orderNumber, collected, label }: { orderNumber: string; collected: boolean; label: string }) {
+export function CollectedTick({
+  orderNumber,
+  collected,
+  label,
+  kind = "collected",
+}: {
+  orderNumber: string;
+  collected: boolean;
+  label: string;
+  kind?: "collected" | "cancelled";
+}) {
   const [pending, startTransition] = useTransition();
   const [checked, setChecked] = useOptimistic(collected);
 
@@ -21,7 +32,7 @@ export function CollectedTick({ orderNumber, collected, label }: { orderNumber: 
           const next = e.target.checked;
           startTransition(async () => {
             setChecked(next);
-            await setCollected(orderNumber, next);
+            await (kind === "cancelled" ? setCancelled : setCollected)(orderNumber, next);
           });
         }}
       />

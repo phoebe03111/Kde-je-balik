@@ -12,6 +12,7 @@ const order = (events: Order["events"]): Order => ({
   events,
   source: { messageId: "m-confirm" },
   collectedAt: null,
+  cancelledByPersonAt: null,
 });
 
 const view = async (o: Order) => {
@@ -31,3 +32,15 @@ describe("Q&A tool view: merchantSaysDelivered", () => {
     }
   });
 });
+
+describe("Q&A tool view: cancelledBy", () => {
+  it("is the merchant when an email cancelled the Order", async () => {
+    const o = { ...order([{ kind: "cancelled", at: "2026-11-22T10:00:00Z", source: { messageId: "m1" } }]), status: "Cancelled" as const };
+    expect(await view(o)).toMatchObject({ cancelledBy: "merchant" });
+  });
+
+  it("is null for an Order that is not cancelled", async () => {
+    expect(await view(order([]))).toMatchObject({ cancelledBy: null });
+  });
+});
+

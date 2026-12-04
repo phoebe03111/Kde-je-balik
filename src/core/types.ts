@@ -77,12 +77,24 @@ export interface Order {
   events: OrderEvent[];
   /** When the person ticked the Order as Collected; null until then. Never set from email. */
   collectedAt: string | null;
+  /**
+   * When the person marked the Order cancelled (withdrawn, cancelled before
+   * shipping). Its status is then Cancelled, unless an email made it Cancelled
+   * or Refunded first. Never set from email.
+   */
+  cancelledByPersonAt: string | null;
 }
 
 /** The person ticked an Order as Collected. Stored apart from email facts. */
+/**
+ * The person's own mark on an Order: `collected` (they have it) or `cancelled`
+ * (they cancelled or withdrew it, ticket 20). One mark per Order; `at: null` removes it.
+ */
 export interface CollectedMark {
   merchantOrderNumber: string;
   at: string | null;
+  /** Collected when left out. */
+  kind?: "collected" | "cancelled";
 }
 
 /** Why an item waits in the Review queue for the person's decision. */
@@ -169,7 +181,7 @@ export interface Repository {
   /** Store one fact per email; saving the same message id again replaces it. */
   saveFact(fact: Fact): Promise<void>;
   listFacts(): Promise<Fact[]>;
-  /** Store the person's Collected tick for an Order; `at: null` removes it. */
+  /** Store the person's mark on an Order (Collected, or cancelled by them), replacing any other; `at: null` removes it. */
   setCollected(mark: CollectedMark): Promise<void>;
   listCollected(): Promise<CollectedMark[]>;
   /** Store the person's decision on a Review queue item; a new decision on the same item replaces it. */

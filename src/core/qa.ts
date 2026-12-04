@@ -157,6 +157,12 @@ export function summarise(order: Order): OrderSummary {
 }
 
 /** What a tool shows the agent about one Order. Tracked data only: no email text. */
+/** Who cancelled a Cancelled Order: the merchant's email, or the person's own mark. Null otherwise. */
+function cancelledBy(order: Order): "merchant" | "you" | null {
+  if (order.status !== "Cancelled") return null;
+  return order.events.some((e) => e.kind === "cancelled") ? "merchant" : "you";
+}
+
 function toolView(order: Order, withTimeline: boolean) {
   return {
     merchantOrderNumber: order.merchantOrderNumber,
@@ -167,6 +173,7 @@ function toolView(order: Order, withTimeline: boolean) {
     status: orderStatus(order),
     pickupDeadline: deadline(order),
     merchantSaysDelivered: order.events.some((e) => e.kind === "merchant_delivered"),
+    cancelledBy: cancelledBy(order),
     parcels: order.parcels.map((p) => ({
       ...parcelSummary(p),
       lastEventAt: p.events.at(-1)?.at ?? null,

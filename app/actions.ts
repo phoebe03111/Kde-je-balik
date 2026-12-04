@@ -19,6 +19,16 @@ export async function setCollected(merchantOrderNumber: string, collected: boole
   revalidatePath("/");
 }
 
+/** The person marks an Order cancelled by them, or unmarks it (ticket 20). */
+export async function setCancelled(merchantOrderNumber: string, cancelled: boolean): Promise<void> {
+  if (typeof merchantOrderNumber !== "string" || typeof cancelled !== "boolean") {
+    throw new Error("Invalid cancellation mark");
+  }
+  const core = await appCore();
+  await core.setCancelled(merchantOrderNumber, cancelled);
+  revalidatePath("/");
+}
+
 /**
  * The person's decision on a Review queue item. The core checks the item is
  * in the queue and that an attach target is a tracked Order.
