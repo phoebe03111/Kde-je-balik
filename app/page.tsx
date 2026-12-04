@@ -196,7 +196,7 @@ export default async function Page() {
         )}
       </header>
 
-      <AskBox availability={await askAvailability(await headers())} />
+      <AskBox availability={await askAvailability(await headers())} mode={appMode()} />
 
       <section aria-label="Summary" className="stats">
         {stats.map((s) => (

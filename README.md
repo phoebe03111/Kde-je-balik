@@ -17,7 +17,7 @@ It is also a deliberate exercise in building an agent that can be trusted: groun
 | Data | 66 invented emails (Czech, English, Slovak) | My own mailbox, read-only |
 | Where | Public site on Vercel + Neon Postgres | Private, on my machine |
 | Q&A | Limited: 10 questions per visitor per day, $5 per month in total | Not limited |
-| Status | Live | Working locally (Gmail, read-only); no daily check yet |
+| Status | Live | In daily use: Gmail read-only, checked every morning by a launchd job |
 
 The deployed site contains no Personal-mode code path and never gets Gmail credentials.
 
@@ -29,10 +29,12 @@ mailbox → ingest → facts (database) → project → page / Q&A agent
 
 1. **Ingest.** New emails are read once; an email whose id is already stored is skipped. A language model reads each new email once and returns a structured extraction: is this about a physical order, what kind of event (confirmed, shipped, ready for pickup, delivered, cancelled, refunded), the order number, tracking number, carrier, dates and pickup deadline.
 2. **Store facts, not state.** The sanitised extraction is saved as a fact, one per email. Nothing like "this parcel is delivered" is stored (see [ADR 0001](docs/adr/0001-store-facts-derive-state.md)).
-3. **Project.** A pure function rebuilds Orders, Parcels, Events and the Review queue from all facts, ordered by event time, then receive time, then message id. A Parcel's status is its latest Event, except that Delivered is final. **Collected** is only ever set by the person, never inferred. Follow-up highlights (deadline within 2 days, no news for 3 days) are computed when read.
+3. **Project.** A pure function rebuilds Orders, Parcels, Events and the Review queue from all facts, ordered by event time, then receive time, then message id. A Parcel's status is its latest Event, except that Delivered is final. The person's own marks, **received** and **cancelled by me**, are only ever set by the person, never inferred. Follow-up highlights (deadline within 2 days, no news for 3 days) are computed when read.
 4. **Answer.** The Q&A agent has read-only tools over the projected data. Its replies are one of four kinds: answer, clarify, not found, refused. The core builds the cards shown next to the reply, so the model cannot invent an order (see [ADR 0002](docs/adr/0002-qa-agent-read-only-tools-grounded-answers.md)).
 
 Because state is derived, fixing a rule means re-running the projection, not repairing data.
+
+**The person stays in the loop.** Anything the agent is unsure of, a Parcel no Order explains, and a cancelled or refunded Order wait in the **Review queue** instead of being tracked or dropped silently. There the person tracks an item, attaches a Parcel or a set-aside email to an Order (the core preselects the likeliest one and says why), says a refund covered only part of an Order, or removes it with a reason. Those decisions are also the labels for measuring the agent on a real mailbox (see Evaluation).
 
 The domain vocabulary (Order, Item, Parcel, Event, Handoff email, Source, Review queue, ...) is in [CONTEXT.md](CONTEXT.md).
 
@@ -61,12 +63,13 @@ The Demo mailbox is built from recorded extractions, so serving it calls no mode
 
 ## What the database stores
 
-Postgres (Neon). Five tables:
+Postgres (Neon): one database for the Demo, a separate one for Personal mode.
 
 - `facts` — one extraction per email (jsonb), keyed by message id.
-- `collected` — parcels the person ticked as collected.
-- `review_decisions` and `ignore_list` — what the person decided about the Review queue and which senders to ignore.
-- `qa_usage` — per-question cost and token counts, for the limits in [ADR 0004](docs/adr/0004-demo-qa-limits-counted-in-postgres.md).
+- `collected` — the person's own mark per Order: received, or cancelled by them.
+- `review_decisions` and `ignore_list` — what the person decided about the Review queue (with an optional reason from a fixed list) and which senders to ignore.
+- `qa_usage` (Demo) — per-question cost and token counts, for the limits in [ADR 0004](docs/adr/0004-demo-qa-limits-counted-in-postgres.md).
+- `mailbox_checks` (Personal) — each daily check's time, counts, cost and error line.
 
 It does not store email bodies, phone numbers or addresses. Pickup codes, PINs and tokens are stripped from extractions, and the eval checks that none survive. The Q&A limit uses a visitor id that is an HMAC of the day and the IP address; the IP address, the question and the answer are never stored.
 
@@ -78,6 +81,17 @@ Two suites, run against a live model and saved to `evals/runs/` (details in [eva
 - **Q&A**: 27 questions covering status lookups, open orders, deadlines, ambiguous questions, things that are not found, refusals of write requests, replies in the question's language, short replies, and injection through retrieved data. All categories at 100% on the latest run. `--tools both` runs the suite with the in-process tools and again with the same tools through the MCP server, and prints the two score sets side by side.
 
 An `--oracle` mode replays the labels as a perfect model would and must always score 100%; it catches labels that disagree with the core without spending anything.
+
+### On my real mailbox
+
+The synthetic corpus shows behaviour, not accuracy on real mail, so I ran Personal mode on my own Gmail: 240 matching emails over 90 days (narrowed from 1,584 by search filters before any model call), extracted for $3.36 in total, giving 8 tracked Orders and 18 Review queue items. My decisions on those items are the labels; `pnpm personal:scorecard` turns them into counts (no names or numbers leave the machine):
+
+- **Unsure, but the agent's guess was right:** 4 of 4 emails it flagged as unsure while naming a kind (shipping email, order confirmation) were right. The agent is over-cautious there.
+- **Set aside wrongly:** 3 of 9 unsure emails it called "not about an order" were shipping or withdrawal emails.
+- **Linking gap:** 4 of 5 Unmatched parcels belonged to a tracked Order. Diagnosed and fixed in the core ([ticket 22](docs/build-log.md)): replaying the same emails, 1 now links automatically and 3 get the right Order suggested, with no wrong suggestion.
+- **A partial refund read as a full one** removed a delivered Order. One email cannot tell partial from full, so the Review queue now asks the person.
+
+The evaluation also reshaped the Review queue itself: the first version had no way to say "the agent was wrong, this is about an order", so that miss could not be counted. Not yet measured: field-by-field accuracy of the tracked Orders, and orders the agent missed entirely among the emails it was sure were noise.
 
 The history is honest about misses: one early run lost points to a faulty check, not the model, and another to normal run-to-run variation. Both are explained in the history file.
 
@@ -99,6 +113,8 @@ pnpm eval                     # live-model evals (costs money); add --oracle for
 pnpm mcp                      # the read-only Q&A tools as an MCP server (see above)
 ```
 
+Personal mode (your own Gmail, read-only) has its own setup: an OAuth client, a separate database, `pnpm gmail:login`, then `pnpm personal:ingest --dry-run` to see what would be read and what it would cost. See [docs/personal-mode.md](docs/personal-mode.md).
+
 To run against Postgres, set `REPOSITORY=postgres` and `DATABASE_URL` in `.env.local`, then `pnpm db:migrate <file>` for each migration in `supabase/migrations/`. Point it at a separate database or branch, never the live one. See [docs/database-setup.md](docs/database-setup.md) and [docs/deploy-demo.md](docs/deploy-demo.md).
 
 ## Project documents
@@ -110,10 +126,13 @@ To run against Postgres, set `REPOSITORY=postgres` and `DATABASE_URL` in `.env.l
 
 ## Known limits
 
-- Personal mode has no daily mailbox check yet: new mail is read by running `pnpm personal:ingest` (see [docs/personal-mode.md](docs/personal-mode.md)).
+- The agent says "unsure" more often than it needs to, and sets aside some shipping emails as noise (see the real-mailbox results). Both need a prompt change and a paid eval run to confirm.
+- A Parcel's carrier name comes from the first email about it, which may be the shop's wording ("Česká pošta") rather than the carrier's own brand ("Balíkovna").
+- Review queue decisions cannot be undone from the page yet.
+- The Q&A eval builds its mailbox from emails only, so it does not cover the person's own marks.
 - The Demo runs on invented emails, so it shows the behaviour, not accuracy on a real mailbox.
 - Extraction is tuned for Czech e-shops and carriers; other markets would need new corpus and labels.
 
 ## Privacy
 
-The app reads email read-only. Demo mode never touches a real mailbox. In Personal mode, traces of agent runs stay on the local machine and are git-ignored, and email bodies are not written to them.
+The app reads email read-only. Demo mode never touches a real mailbox. In Personal mode, traces of agent runs stay on the local machine and are git-ignored, and email bodies are not written to them. Notes from manual evals with real content live in a git-ignored `.private/` folder; only counts reach the repository.

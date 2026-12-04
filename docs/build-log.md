@@ -208,3 +208,11 @@ Rules:
 - Verified by: `test/linking.test.ts` (each rule and its limits on invented data). On the real facts projected with no decisions, read-only: one linked, three suggested exactly as the person attached, none suggested for the parcel that was not theirs.
 - Learned: the person's Attach decisions are the labels for the linking rules; replaying the facts with no decisions shows what a rule would have done.
 
+## 2026-12-05 · tickets 17–22 · the first manual eval on a real mailbox
+- Symptom: none to start with; this was a planned check. The synthetic corpus scored 100% on every model, so it no longer said anything about real mail.
+- What was done: Personal mode read 240 matching emails from my own Gmail over 90 days (from 1,584 before the search filters; $3.36 in extraction). I decided every Review queue item, and `pnpm personal:scorecard` counted the decisions (counts only; notes with real content stay in the git-ignored `.private/`).
+- Found: unsure emails where the agent named a kind were right 4 of 4 (over-cautious); 3 of 9 unsure emails set aside as "not about an order" were shipping or withdrawal emails; 4 of 5 Unmatched parcels belonged to a tracked Order; one partial refund was read as a full refund. Along the way, the Review queue itself had gaps: no "the agent was wrong" action, no way to close a delivered Order without an email, no partial refund, no cancellation by the person, and a Remove that silently removed a whole Order.
+- Fixed: tickets 17–22 (reasons on decisions and the scorecard, mark received, attach set-aside emails, partial refunds, cancelled by me, linking and suggestions). Left: the two extraction issues need a prompt change and a paid eval run; field-by-field accuracy of tracked Orders and recall of missed orders are not yet measured.
+- Verified by: the scorecard on the real decisions; replaying the real facts with no decisions after ticket 22 (1 linked, 3 suggested as the person attached, 0 wrong).
+- Learned: the eval was as much about the product as the model: most findings were places where the person could not say what was true, and each one hid a label the eval needed.
+

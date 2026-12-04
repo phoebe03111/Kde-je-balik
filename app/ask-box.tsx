@@ -5,13 +5,15 @@ import { MAX_QUESTION_LENGTH, orderAnchor, type AskAvailability, type AskResult 
 import { formatDate } from "../lib/format";
 import { askQuestion } from "./actions";
 
-/** One example per kind of reply: an answer, a clarifying question, not found, a refusal. */
-const EXAMPLES = [
-  "Where is my hair mask?",
-  "When will my order arrive?",
-  "Where is my coffee machine?",
-  "Cancel my book order",
-];
+/**
+ * Demo mode: one example per kind of reply on the invented mailbox (an answer,
+ * a clarifying question, not found, a refusal). Personal mode: questions that
+ * fit anyone's mailbox, since the Demo's items are not in it.
+ */
+const EXAMPLES: Record<"demo" | "personal", string[]> = {
+  demo: ["Where is my hair mask?", "When will my order arrive?", "Where is my coffee machine?", "Cancel my book order"],
+  personal: ["What is waiting for me to pick up?", "What is still on its way?", "What did I order recently?"],
+};
 
 const HEADINGS: Record<Extract<AskResult, { ok: true }>["kind"], string> = {
   answer: "Answer",
@@ -21,7 +23,7 @@ const HEADINGS: Record<Extract<AskResult, { ok: true }>["kind"], string> = {
 };
 
 /** The search bar: asks the Q&A agent on the server and shows its grounded answer. */
-export function AskBox({ availability }: { availability: AskAvailability }) {
+export function AskBox({ availability, mode }: { availability: AskAvailability; mode: "demo" | "personal" }) {
   const inputId = useId();
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AskResult | null>(null);
@@ -70,7 +72,7 @@ export function AskBox({ availability }: { availability: AskAvailability }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             maxLength={MAX_QUESTION_LENGTH}
-            placeholder="e.g. Where is my hair mask?"
+            placeholder={`e.g. ${EXAMPLES[mode][0]}`}
             disabled={!enabled}
             autoComplete="off"
           />
@@ -82,7 +84,7 @@ export function AskBox({ availability }: { availability: AskAvailability }) {
 
       {enabled ? (
         <div className="chips">
-          {EXAMPLES.map((text) => (
+          {EXAMPLES[mode].map((text) => (
             <button key={text} type="button" className="chip" disabled={pending} onClick={() => ask(text)}>
               {text}
             </button>
