@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { appMode } from "../lib/app-core";
+import { Instrument_Sans } from "next/font/google";
 import "./globals.css";
+
+/** Self-hosted at build time; latin-ext carries the Czech letters in merchant and item names. */
+const sans = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-sans", display: "swap" });
 
 /** Read at request time, so the description matches the mode the server runs in. */
 export function generateMetadata(): Metadata {
@@ -16,7 +20,7 @@ export function generateMetadata(): Metadata {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={sans.variable}>
       {/* Browser extensions add classes to <body> before React loads; ignore those attributes only. */}
       <body suppressHydrationWarning>{children}</body>
     </html>

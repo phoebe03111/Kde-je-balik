@@ -65,6 +65,11 @@ export function ReviewActions({
       }
     });
 
+  const track = () => run(() => resolveReview(itemId, { action: "track" }));
+  const attach = (merchantOrderNumber: string) => run(() => resolveReview(itemId, { action: "attach", merchantOrderNumber }));
+  // One main choice is shown; every other choice waits under "More options".
+  const setAside = !canTrack && !orderNews;
+
   return (
     <div className="review-actions">
       {orderNews ? (
@@ -72,96 +77,123 @@ export function ReviewActions({
           <button type="button" className="button button-small" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "partial" }))}>
             Only part of it: keep tracking
           </button>
-          <button type="button" className="button button-small button-quiet" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "track" }))}>
+          <button type="button" className="button button-small button-quiet" disabled={pending} onClick={track}>
             {orderNews === "refunded" ? "Fully refunded" : "Fully cancelled"}
           </button>
         </div>
-      ) : (
-        canTrack && (
+      ) : suggestion && suggested ? (
+        <div className="review-primary">
+          <p className="suggestion">
+            Probably <strong>{suggestion.label}</strong>
+            <span className="meta"> ({suggested.why.join(", ")})</span>
+          </p>
           <div className="review-buttons">
-            <button type="button" className="button button-small" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "track" }))}>
-              Track
+            <button type="button" className="button button-small" disabled={pending} onClick={() => attach(suggestion.merchantOrderNumber)}>
+              Attach to this order
             </button>
           </div>
-        )
-      )}
-      <div className="remove-row">
-        <label htmlFor={reasonId} className="small">
-          Why remove? (optional)
-        </label>
-        <select id={reasonId} value={reason} disabled={pending} onChange={(e) => setReason(e.target.value as (typeof REMOVE_REASONS)[number] | "")}>
-          <option value="">No reason</option>
-          {REMOVE_REASONS.map((r) => (
-            <option key={r} value={r}>
-              {REMOVE_REASON_LABELS[r]}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="button button-small button-quiet"
-          disabled={pending}
-          onClick={() => {
-            // An Order's item removes the whole Order for good: ask first.
-            if (orderNews && !window.confirm("Remove this whole order from the list for good? Later emails will not bring it back.")) return;
-            run(() => resolveReview(itemId, reason ? { action: "remove", reason } : { action: "remove" }));
-          }}
-        >
-          {orderNews ? "Remove this order" : "Remove"}
-        </button>
-      </div>
-      {suggestion && suggested && (
-        <p className="small suggestion">
-          Suggested: <strong>{suggestion.label}</strong> ({suggested.why.join(", ")})
-        </p>
-      )}
-      {attachTargets && attachTargets.length > 0 && (
-        <div className="attach-row">
-          <label htmlFor={selectId} className="small">
-            Attach to order
-          </label>
-          <select id={selectId} value={target} disabled={pending} onChange={(e) => setTarget(e.target.value)}>
-            {attachTargets.map((t) => (
-              <option key={t.merchantOrderNumber} value={t.merchantOrderNumber}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="button button-small button-quiet"
-            disabled={pending || !target}
-            onClick={() => run(() => resolveReview(itemId, { action: "attach", merchantOrderNumber: target }))}
-          >
-            Attach
+        </div>
+      ) : canTrack ? (
+        <div className="review-buttons">
+          <button type="button" className="button button-small" disabled={pending} onClick={track}>
+            Track
           </button>
         </div>
-      )}
-      {canMarkMissed && (
+      ) : (
         <div className="review-buttons">
           <button
             type="button"
-            className="button button-small button-quiet"
+            className="button button-small"
             disabled={pending}
-            title="The agent was wrong: this email is about an order, but that order is not on the list."
-            onClick={() => run(() => resolveReview(itemId, { action: "remove", reason: "misclassified" }))}
+            onClick={() => run(() => resolveReview(itemId, { action: "remove", reason: "not_an_order" }))}
           >
-            About an order not on the list
+            Not an order: remove
           </button>
         </div>
       )}
-      <div className="review-buttons">
-        {sender && (
-          <button type="button" className="link-button small" disabled={pending} onClick={() => run(() => ignore(itemId, "sender"))}>
-            Ignore all email from {sender}
-          </button>
-        )}
-        {merchantName && (
-          <button type="button" className="link-button small" disabled={pending} onClick={() => run(() => ignore(itemId, "merchant"))}>
-            Ignore {merchantName}
-          </button>
-        )}
-      </div>
+
+      <details className="review-more">
+        <summary>More options</summary>
+        <div className="review-more-body">
+          {canTrack && !orderNews && suggestion && (
+            <div className="review-buttons">
+              <button type="button" className="button button-small button-quiet" disabled={pending} onClick={track}>
+                Track on its own
+              </button>
+            </div>
+          )}
+          {attachTargets && attachTargets.length > 0 && (
+            <div className="attach-row">
+              <label htmlFor={selectId} className="small">
+                {suggestion ? "Attach to another order" : "Attach to an order"}
+              </label>
+              <select id={selectId} value={target} disabled={pending} onChange={(e) => setTarget(e.target.value)}>
+                {attachTargets.map((t) => (
+                  <option key={t.merchantOrderNumber} value={t.merchantOrderNumber}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+              <button type="button" className="button button-small button-quiet" disabled={pending || !target} onClick={() => attach(target)}>
+                Attach
+              </button>
+            </div>
+          )}
+          {canMarkMissed && (
+            <div className="review-buttons">
+              <button
+                type="button"
+                className="button button-small button-quiet"
+                disabled={pending}
+                title="The agent was wrong: this email is about an order, but that order is not on the list."
+                onClick={() => run(() => resolveReview(itemId, { action: "remove", reason: "misclassified" }))}
+              >
+                About an order not on the list
+              </button>
+            </div>
+          )}
+          <div className="remove-row">
+            <label htmlFor={reasonId} className="small">
+              {setAside ? "Remove for another reason" : orderNews ? "Remove this whole order" : "Remove"}
+            </label>
+            <select id={reasonId} value={reason} disabled={pending} onChange={(e) => setReason(e.target.value as (typeof REMOVE_REASONS)[number] | "")}>
+              <option value="">No reason given</option>
+              {REMOVE_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {REMOVE_REASON_LABELS[r]}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="button button-small button-quiet"
+              disabled={pending}
+              onClick={() => {
+                // An Order's item removes the whole Order for good: ask first.
+                if (orderNews && !window.confirm("Remove this whole order from the list for good? Later emails will not bring it back.")) return;
+                run(() => resolveReview(itemId, reason ? { action: "remove", reason } : { action: "remove" }));
+              }}
+            >
+              Remove
+            </button>
+          </div>
+          {(sender || merchantName) && (
+            <div className="review-ignore">
+              {sender && (
+                <button type="button" className="link-button" disabled={pending} onClick={() => run(() => ignore(itemId, "sender"))}>
+                  Ignore all email from {sender}
+                </button>
+              )}
+              {merchantName && (
+                <button type="button" className="link-button" disabled={pending} onClick={() => run(() => ignore(itemId, "merchant"))}>
+                  Ignore {merchantName}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </details>
+
       {error && (
         <p className="small review-error" role="alert">
           {error}

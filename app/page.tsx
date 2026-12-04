@@ -14,10 +14,15 @@ import {
 import { orderAnchor } from "../lib/ask-result";
 import { headers } from "next/headers";
 import { appCore, appMode, appNow, askAvailability, mailboxCheckStatus, sourceHref as sourceLink } from "../lib/app-core";
-import { formatDate, formatDateTime } from "../lib/format";
+import { formatAgo, formatDate, formatDateTime, formatDay } from "../lib/format";
+import { displayStatus, statusTone } from "../lib/status-display";
 import { AskBox } from "./ask-box";
 import { CollectedTick } from "./collected-tick";
 import { OpenOnHash } from "./open-on-hash";
+import { HeaderArt } from "./header-art";
+import { OrderDialog } from "./order-dialog";
+import { ParcelArt } from "./parcel-art";
+import { RouteProgress } from "./route-progress";
 import { ReviewActions, type AttachTarget } from "./review-actions";
 
 // Collected ticks and Review queue decisions change the data, so the page is rendered per request.
@@ -38,20 +43,6 @@ const RANK: Status[] = [
   "Cancelled",
   "Refunded",
 ];
-
-/** How far along the five-step bar an Order is: placed, handed over, moving, at the door or pickup point, done. */
-const STAGE: Record<Status, number> = {
-  Placed: 0,
-  "Handed to carrier": 1,
-  "In transit": 2,
-  Exception: 2,
-  "Ready for pickup": 3,
-  "Out for delivery": 3,
-  Collected: 4,
-  Delivered: 4,
-  Cancelled: -1,
-  Refunded: -1,
-};
 
 interface Row {
   order: Order;
@@ -97,6 +88,7 @@ function SourceLink({ source, className, children }: { source: Source; className
   return (
     <a href={sourceHref(source)} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
+      <span className="visually-hidden"> (opens in a new tab)</span>
     </a>
   );
 }
@@ -109,39 +101,46 @@ function cancelledByYou(order: Order): boolean {
 /**
  * The status as the page shows it. Collected (the person's tick) and Delivered
  * (the carrier's report) both mean the person has it: one label, "Received";
- * the note says who said so. Cancelled by the person's own mark says so.
+ * the detail says who said so. Cancelled by the person's own mark says so.
  */
 function statusLabel(order: Order, status: Status): string {
-  if (status === "Collected" || status === "Delivered") return "Received";
   if (cancelledByYou(order)) return "Cancelled by you";
-  return status;
+  return displayStatus(status);
 }
 
-function statusNote({ order, summary }: Row): string {
+/** A few words after the status, only where they add something the label does not say. */
+function statusDetail({ order, summary }: Row): string | null {
   switch (summary.status) {
-    case "Placed":
-      return "Not shipped yet";
-    case "Handed to carrier":
-      return "No carrier scan yet";
     case "In transit": {
       const eta = order.parcels.map((p) => p.estimatedDelivery).filter((d) => d !== null).sort()[0];
-      return eta ? `Estimated ${formatDate(eta)}` : "On its way";
+      return eta ? `due ${formatDate(eta)}` : null;
     }
     case "Out for delivery":
-      return "Expected today";
-    case "Ready for pickup":
-      return "Waiting at the pickup point";
+      return "arriving today";
     case "Exception":
-      return "The carrier reported a problem";
+      return "the carrier reported a problem";
     case "Collected":
-      return order.collectedAt ? `You marked it received on ${formatDate(order.collectedAt.slice(0, 10))}` : "You marked it received";
+      return "marked by you";
     case "Delivered":
-      return "Delivered by the carrier";
+      return "confirmed by the carrier";
     case "Cancelled":
-      return cancelledByYou(order) ? `You marked it cancelled on ${formatDate(order.cancelledByPersonAt!.slice(0, 10))}` : "Cancelled by the merchant";
+      return cancelledByYou(order) ? null : "by the merchant";
     case "Refunded":
-      return "Refunded by the merchant";
+      return "by the merchant";
+    default:
+      return null;
   }
+}
+
+/** The newest email news about an Order: its confirmation, a merchant email, or a carrier update. */
+function lastNews(order: Order): string | null {
+  const times = [order.placedAt, ...order.events.map((e) => e.at), ...order.parcels.flatMap((p) => p.events.map((e) => e.at))]
+    .filter((t): t is string => Boolean(t) && !Number.isNaN(Date.parse(t!)));
+  return times.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+}
+
+function itemText(item: { nameEnglish: string; quantity: number }): string {
+  return item.quantity > 1 ? `${item.nameEnglish} (×${item.quantity})` : item.nameEnglish;
 }
 
 export default async function Page() {
@@ -151,7 +150,6 @@ export default async function Page() {
   const rows = orders
     .map((order) => ({ order, summary: summarise(order), followUps: followUps.get(order.merchantOrderNumber) ?? [] }))
     .sort(byPressing);
-  const count = (...statuses: Status[]) => rows.filter((r) => statuses.includes(r.summary.status)).length;
   // Cancelled and refunded Orders are closed and have nothing left to follow: folded below the others.
   const isClosedOff = (r: Row) => r.summary.status === "Cancelled" || r.summary.status === "Refunded";
   const active = rows.filter((r) => !isClosedOff(r));
@@ -159,6 +157,8 @@ export default async function Page() {
   const queue = await core.reviewQueue();
   const ignored = await core.ignoreList();
   const checkLine = await mailboxCheckStatus();
+  const now = appNow();
+  const mode = appMode();
   const senders = new Map(
     await Promise.all(
       queue.map(async (item) => [item.id, (await core.source(item.sources[0]!.messageId))?.from ?? null] as const),
@@ -172,58 +172,50 @@ export default async function Page() {
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
-  const stats = [
-    { label: "Ready for pickup", value: count("Ready for pickup") },
-    { label: "Out for delivery", value: count("Out for delivery") },
-    { label: "On the way or waiting", value: count("Placed", "Handed to carrier", "In transit", "Exception") },
-    { label: "Finished or closed", value: rows.filter((r) => !isOpen(r.order)).length },
-  ];
-
   return (
     <main className="page">
       <header className="masthead">
-        <h1>Kde je balík?</h1>
-        <p className="muted">
-          Tracking {rows.length} orders.{" "}
-          {appMode() === "personal"
-            ? "Personal mode, read-only from your Gmail."
-            : `Demo mode with invented emails, as of ${formatDateTime(appNow().toISOString())}.`}
-        </p>
-        {checkLine && (
-          <p className={checkLine.attention ? "small check-status check-attention" : "small muted check-status"} role={checkLine.attention ? "status" : undefined}>
-            {checkLine.text}
+        <div className="masthead-text">
+          <h1>
+            Kde je balík<span className="masthead-q">?</span>
+          </h1>
+          <p className="masthead-line">
+            {mode === "personal"
+              ? "Read-only from your Gmail"
+              : `Demo · invented emails · as of ${formatDateTime(now.toISOString())}`}
           </p>
-        )}
+          {checkLine && (
+            <p className={checkLine.attention ? "check-status check-attention" : "check-status"} role={checkLine.attention ? "status" : undefined}>
+              {checkLine.text}
+            </p>
+          )}
+        </div>
+        <HeaderArt />
       </header>
 
-      <AskBox availability={await askAvailability(await headers())} mode={appMode()} />
-
-      <section aria-label="Summary" className="stats">
-        {stats.map((s) => (
-          <div key={s.label} className="card stat">
-            <div className="stat-label">{s.label}</div>
-            <div className="stat-value">{s.value}</div>
-          </div>
-        ))}
-      </section>
-
-      <section className="stack">
-        <h2>Orders</h2>
+      <section className="orders" aria-labelledby="orders-heading">
+        <h2 id="orders-heading" className="section-title">
+          Orders
+        </h2>
         <OpenOnHash />
         {rows.length === 0 ? (
-          <p className="card empty">No orders tracked yet.</p>
+          <p className="empty">No orders yet. They appear here once an order email arrives.</p>
         ) : (
-          active.map((row) => <OrderCard key={row.order.merchantOrderNumber} row={row} />)
+          <div className="order-list">
+            {active.map((row) => (
+              <OrderRow key={row.order.merchantOrderNumber} row={row} now={now} />
+            ))}
+          </div>
         )}
         {/* Cancelled and refunded Orders are closed: folded away, but still there to undo a mark or follow a Q&A card. */}
         {closed.length > 0 && (
-          <details className="closed-orders">
+          <details className="fold">
             <summary>
-              Show {closed.length} cancelled or refunded order{closed.length === 1 ? "" : "s"}
+              {closed.length} cancelled or refunded {closed.length === 1 ? "order" : "orders"}
             </summary>
-            <div className="stack">
+            <div className="order-list">
               {closed.map((row) => (
-                <OrderCard key={row.order.merchantOrderNumber} row={row} />
+                <OrderRow key={row.order.merchantOrderNumber} row={row} now={now} />
               ))}
             </div>
           </details>
@@ -231,107 +223,184 @@ export default async function Page() {
       </section>
 
       {(queue.length > 0 || ignored.length > 0) && (
-        <section className="stack" aria-labelledby="review-heading">
-          <h2 id="review-heading">
-            Review queue{queue.length > 0 && <span className="count"> · {queue.length} waiting for you</span>}
-          </h2>
-          <p className="small muted section-note">
-            Emails the agent will not decide on alone. Nothing here is tracked until you say so.
-          </p>
-          {queue.map((item) => (
-            <ReviewCard key={item.id} item={item} sender={senders.get(item.id) ?? null} attachTargets={attachTargets} />
-          ))}
-          {ignored.length > 0 && <IgnoreList entries={ignored} />}
+        <section className="review-section" aria-labelledby="review-heading">
+          <details className="review-fold">
+            <summary>
+              <h2 id="review-heading" className="section-title">
+                Review queue
+              </h2>
+              {queue.length > 0 && <span className="badge">{queue.length} waiting for you</span>}
+            </summary>
+            <p className="section-note">Emails the agent would not decide on alone. Nothing here is tracked until you say so.</p>
+            <div className="order-list">
+              {queue.map((item) => (
+                <ReviewCard key={item.id} item={item} sender={senders.get(item.id) ?? null} attachTargets={attachTargets} />
+              ))}
+            </div>
+            {ignored.length > 0 && <IgnoreList entries={ignored} />}
+          </details>
         </section>
       )}
 
-      <p className="footnote muted">
-        Sample data. The agent only reads email and never sends, cancels or changes anything.
+      {/* Balík floats in the corner; the chat opens from there. */}
+      <AskBox availability={await askAvailability(await headers())} mode={mode} />
+
+      <p className="footnote">
+        {mode === "personal" ? "" : "Invented emails. "}The agent only reads email; it never sends, cancels or changes anything.
       </p>
     </main>
   );
 }
 
-function OrderCard({ row }: { row: Row }) {
+function OrderRow({ row, now }: { row: Row; now: Date }) {
   const { order, summary, followUps } = row;
   const deadlineSoon = followUps.find((r) => r.kind === "deadline_soon");
   const stuck = followUps.filter((r) => r.kind === "stuck");
-  const stage = STAGE[summary.status];
   // Any open Order can be ticked: some carriers never email that a parcel was delivered or picked up (ticket 19).
   const canTick = order.collectedAt !== null || isOpen(order);
   // The person can cancel any open Order, and undo their own cancellation; a Collected Order is not open (ticket 20).
   const canCancel = isOpen(order) || cancelledByYou(order);
   const carriers = [...new Set(order.parcels.map((p) => p.carrier).filter((c) => c !== null))];
-  const shipping =
-    carriers.length > 0
-      ? `${carriers.join(", ")}${order.parcels.length > 1 ? ` · ${order.parcels.length} parcels` : ""}`
-      : "No carrier yet";
-  const items =
-    order.items.length > 0
-      ? order.items.map((i) => (i.quantity > 1 ? `${i.nameEnglish} (×${i.quantity})` : i.nameEnglish)).join(", ")
-      : "No order email: tracked from the carrier's emails";
+  const hasItems = order.items.length > 0;
+  const titleId = `${orderAnchor(order.merchantOrderNumber)}-title`;
+  const title = hasItems ? order.items.map(itemText).join(", ") : order.merchantName;
+  const label = statusLabel(order, summary.status);
+  const detail = statusDetail(row);
+  const news = lastNews(order);
+
+  const status = (
+    <p className={`status status-${statusTone(summary.status)}`}>
+      <span className="dot" aria-hidden="true" />
+      <span className="status-label">{label}</span>
+      {detail && <span className="status-detail">{detail}</span>}
+    </p>
+  );
+  const deadline = summary.deadline && (
+    <p className={deadlineSoon ? "deadline deadline-soon" : "deadline"}>
+      Collect by {formatDate(summary.deadline)}
+      {deadlineSoon && ` · ${daysLeftText(deadlineSoon.daysLeft)}`}
+    </p>
+  );
+  const stuckLines = stuck.map((r) => (
+    <p key={r.trackingNumber} className="stuck">
+      {stuckText(r, order.parcels.length > 1)}
+    </p>
+  ));
+  // The row says only what is urgent, in a few words; the modal has the full story.
+  const shortDeadline = summary.deadline && (
+    <p className={deadlineSoon ? "deadline deadline-soon" : "deadline"}>
+      {deadlineSoon ? shortDaysLeft(deadlineSoon.daysLeft) : `Collect by ${formatDate(summary.deadline)}`}
+    </p>
+  );
+  const quietSince = stuck
+    .map((r) => r.lastEventAt)
+    .filter((t): t is string => t !== null)
+    .sort()[0];
+  const shortStuck = stuck.length > 0 && (
+    <p className="stuck">
+      {order.parcels.length > 1 ? `${stuck.length} ${stuck.length === 1 ? "parcel" : "parcels"} quiet` : "Quiet"}
+      {quietSince ? ` since ${formatDay(quietSince)}` : ", no carrier news yet"}
+    </p>
+  );
 
   return (
     <article
       id={orderAnchor(order.merchantOrderNumber)}
-      className={followUps.length > 0 ? "card order flagged" : "card order"}
+      aria-labelledby={titleId}
+      className={followUps.length > 0 ? "row order attention" : "row order"}
     >
-      {followUps.length > 0 && <div className="flag-label">Needs attention</div>}
-      <div className="order-main">
-        <div className="order-what">
-          <h3>{order.merchantName}</h3>
-          <div className="items">{items}</div>
-          <div className="small muted">
-            {shipping} · Order {order.merchantOrderNumber}
+      <ParcelArt status={summary.status} />
+      <div className="order-body">
+        <div className="order-top">
+          <div className="order-what">
+            <h3 id={titleId}>{title}</h3>
+            <p className="meta">{hasItems ? order.merchantName : "No order email, tracked from the carrier"}</p>
           </div>
+          {news && (
+            <p className="updated">
+              <time dateTime={news} title={formatDateTime(news)}>
+                {formatAgo(news, now)}
+              </time>
+            </p>
+          )}
         </div>
-
-        <div className="order-status">
-          <div className="status-line">
-            <span className={`pill pill-${summary.status.toLowerCase().replaceAll(" ", "-")}`}>
-              {statusLabel(order, summary.status)}
-            </span>
-            <span className="note">{statusNote(row)}</span>
-          </div>
-          {stage >= 0 && (
-            <div className="steps" aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className={i <= stage ? "step on" : "step"} />
-              ))}
-            </div>
-          )}
-          {summary.deadline && (
-            <div className={deadlineSoon ? "deadline deadline-soon" : "deadline"}>
-              Collect by {formatDate(summary.deadline)}
-              {deadlineSoon && ` · ${daysLeftText(deadlineSoon.daysLeft)}`}
-            </div>
-          )}
-          {stuck.map((r) => (
-            <div key={r.trackingNumber} className="stuck">
-              {stuckText(r, order.parcels.length > 1)}
-            </div>
-          ))}
+        <div className="order-state">
+          {status}
+          {shortDeadline}
+          {shortStuck}
         </div>
-
-        <div className="order-actions">
-          {canTick && (
-            <CollectedTick orderNumber={order.merchantOrderNumber} collected={order.collectedAt !== null} label="Mark as received" />
-          )}
-          {canCancel && (
-            <CollectedTick orderNumber={order.merchantOrderNumber} collected={cancelledByYou(order)} label="Mark as cancelled by me" kind="cancelled" />
-          )}
-          <SourceLink source={order.source} className="small">
-            Open original email
-          </SourceLink>
-        </div>
+        <RouteProgress status={summary.status} label={label} />
       </div>
 
-      <details className="timeline">
-        <summary>Timeline</summary>
-        <Timeline order={order} />
-      </details>
+      <OrderDialog titleId={titleId}>
+        <header className="dialog-head">
+          <ParcelArt status={summary.status} size={112} />
+          <div className="dialog-head-text">
+            <p className="meta">{hasItems ? order.merchantName : "No order email, tracked from the carrier"}</p>
+            <h2 id={`${titleId}-dialog`}>{title}</h2>
+            {status}
+            {deadline}
+            {stuckLines}
+          </div>
+        </header>
+
+        <RouteProgress status={summary.status} label={label} large />
+
+        <dl className="dialog-facts">
+          <dt>Order</dt>
+          <dd>{order.merchantOrderNumber}</dd>
+          <dt>Carrier</dt>
+          <dd>{carriers.length > 0 ? carriers.join(", ") : "Not shipped yet"}</dd>
+          {order.parcels.length > 1 && (
+            <>
+              <dt>Parcels</dt>
+              <dd>{order.parcels.length}</dd>
+            </>
+          )}
+          {news && (
+            <>
+              <dt>Last news</dt>
+              <dd>{formatDateTime(news)}</dd>
+            </>
+          )}
+        </dl>
+
+        <div className="dialog-actions">
+          {canTick && (
+            <CollectedTick
+              orderNumber={order.merchantOrderNumber}
+              collected={order.collectedAt !== null}
+              label="Mark as received"
+              describedBy={`${titleId}-dialog`}
+            />
+          )}
+          {canCancel && (
+            <CollectedTick
+              orderNumber={order.merchantOrderNumber}
+              collected={cancelledByYou(order)}
+              label="Mark as cancelled by me"
+              kind="cancelled"
+              describedBy={`${titleId}-dialog`}
+            />
+          )}
+          <SourceLink source={order.source}>Open original email</SourceLink>
+        </div>
+
+        <section className="dialog-timeline" aria-label="Timeline">
+          <h3>Timeline</h3>
+          <Timeline order={order} />
+        </section>
+      </OrderDialog>
     </article>
   );
+}
+
+/** The urgent part of a pickup deadline, for the row: "2 days left to collect". */
+function shortDaysLeft(daysLeft: number): string {
+  if (daysLeft > 1) return `${daysLeft} days left to collect`;
+  if (daysLeft === 1) return "1 day left to collect";
+  if (daysLeft === 0) return "Last day to collect";
+  return "Pickup deadline passed";
 }
 
 function daysLeftText(daysLeft: number): string {
@@ -344,7 +413,7 @@ function daysLeftText(daysLeft: number): string {
 function stuckText(r: Extract<FollowUpReason, { kind: "stuck" }>, nameParcel: boolean): string {
   const which = nameParcel ? `Parcel ${r.trackingNumber}: n` : "N";
   const since = r.lastEventAt ? `since ${formatDateTime(r.lastEventAt)}` : "yet";
-  return `${which}o carrier update ${since}. It was due ${formatDate(r.estimatedDelivery)}.`;
+  return `${which}o carrier news ${since}; it was due ${formatDate(r.estimatedDelivery)}`;
 }
 
 const ORDER_EVENT_TEXT: Record<OrderEvent["kind"], string> = {
@@ -426,15 +495,15 @@ const REVIEW_HEADING: Record<ReviewItem["reason"], string> = {
 function reviewExplanation(item: ReviewItem): string {
   switch (item.reason) {
     case "unmatched_parcel":
-      return "A carrier wrote about this parcel, but no order email explains it. Attach it to an order, track it on its own, or remove it.";
+      return "A carrier emailed about this parcel, but no order email matches it.";
     case "cancelled":
-      return "The merchant wrote that this order was cancelled. If only part of it was (say, one item), keep tracking it as usual. Removing it removes the whole order for good.";
+      return "The merchant says this order was cancelled. If only part of it was, keep tracking it.";
     case "refunded":
-      return "The merchant wrote about a refund for this order. One email cannot tell a full refund from a partial one. If only part was refunded, keep tracking it as usual. Removing it removes the whole order for good.";
+      return "The merchant sent a refund. One email cannot tell a full refund from a partial one; if only part was refunded, keep tracking it.";
     case "unsure":
       return item.kind === "other"
-        ? "The agent thinks this email is not about an order, but was not sure. Read it. If it is about one of your orders, attach it to that order; if it is about an order not on the list, say so; otherwise remove it."
-        : `This looks like ${KIND_TEXT[item.kind ?? "other"]}, but the agent had to guess. Track it if that is right.`;
+        ? "Probably not about an order, but the agent was not sure. If it belongs to one of your orders, attach it."
+        : `Looks like ${KIND_TEXT[item.kind ?? "other"]}, but the agent had to guess. Track it if that is right.`;
   }
 }
 
@@ -465,30 +534,27 @@ function ReviewCard({
     item.trackingNumber && `Parcel ${item.trackingNumber}${item.carrier ? ` · ${item.carrier}` : ""}`,
     item.status,
   ].filter(Boolean);
-  const items = item.items
-    .map((i) => (i.quantity > 1 ? `${i.nameEnglish} (×${i.quantity})` : i.nameEnglish))
-    .join(", ");
+  const items = item.items.map(itemText).join(", ");
 
   return (
-    <article className="card review">
+    <article className="row review" aria-labelledby={`review-${item.id}-title`}>
       <div className="review-main">
         <div className="review-what">
-          <div className="review-reason">{REVIEW_HEADING[item.reason]}</div>
-          <h3>{title}</h3>
-          {items && <div className="items">{items}</div>}
-          {details.length > 0 && <div className="small muted">{details.join(" · ")}</div>}
-          <p className="small review-explain">{reviewExplanation(item)}</p>
-          <div className="small review-sources">
-            {item.sources.length === 1 ? "Source: " : "Sources: "}
+          <h3 id={`review-${item.id}-title`}>{title}</h3>
+          <p className="review-reason">{REVIEW_HEADING[item.reason]}</p>
+          {items && <p className="items">{items}</p>}
+          {details.length > 0 && <p className="meta">{details.join(" · ")}</p>}
+          <p className="review-explain">{reviewExplanation(item)}</p>
+          <p className="meta">
             {item.sources.map((s, i) => (
               <span key={s.messageId}>
                 {i > 0 && ", "}
-                <SourceLink source={s}>{item.sources.length === 1 ? "open original email" : `email ${i + 1}`}</SourceLink>
+                <SourceLink source={s}>{item.sources.length === 1 ? "Open original email" : `Email ${i + 1}`}</SourceLink>
               </span>
             ))}
             {" · "}
             {formatDateTime(item.at)}
-          </div>
+          </p>
         </div>
         <ReviewActions
           itemId={item.id}
@@ -507,12 +573,12 @@ function ReviewCard({
 
 function IgnoreList({ entries }: { entries: IgnoreEntry[] }) {
   return (
-    <div className="card ignore-list">
+    <div className="ignore-list">
       <h3>Ignore list</h3>
-      <p className="small muted">Email from these is not tracked or queued.</p>
+      <p className="meta">Email from these is not tracked or queued.</p>
       <ul>
         {entries.map((e) => (
-          <li key={`${e.kind}|${e.value}`} className="small">
+          <li key={`${e.kind}|${e.value}`}>
             {e.kind === "sender" ? "Sender" : "Merchant"}: {e.value}
           </li>
         ))}
