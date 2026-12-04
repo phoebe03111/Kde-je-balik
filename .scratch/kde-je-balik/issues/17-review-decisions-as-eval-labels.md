@@ -50,3 +50,8 @@ Checks: typecheck, 185 tests passed (1 skipped), `pnpm build` passes. No model c
 ### 2026-12-04 · 17b: `after_sales` reason
 
 The person asked how to handle an order-related email that needs no tracking (a damaged item, then support mail asking for a discount). Remove it; but `not_an_order` would hide that the agent was unsure about after-sales mail specifically. Added `after_sales` (migration `20261204010000_review_decision_after_sales.sql`, which replaces the reason check). If the scorecard shows many, the extraction prompt should name support, complaints and claims (reklamace) under `other`. A partial refund from such a thread is ticket 18.
+
+### 2026-12-04 · 17c: `not_mine` reason
+
+From the manual eval: an email a family member forwarded about their own order (to pick it up). The person does not want it tracked, but the agent was right that it is about an order. `not_interested` says nothing about the agent, and `not_an_order` would count a false miss. Added `not_mine`, "Someone else's order (forwarded, a gift…)" (migration `20261204040000_review_decision_not_mine.sql`). The person found "Not interested" unclear next to it, so its label is now "My order, but no need to track it" (stored value unchanged, no migration). Each reason now answers two questions: was the agent right, and is it the person's?
+

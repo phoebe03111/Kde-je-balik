@@ -110,13 +110,15 @@ export interface ReviewItem {
 
 /**
  * Why a Review queue item was removed. The person picks one of REMOVE_REASONS,
- * or none (`after_sales`: about an Order, but nothing to track, such as a
- * complaint or a discount for a damaged item). `misclassified` has its own
+ * or none (`not_mine`: really about an order or parcel, but someone else's,
+ * such as one forwarded by a family member; `after_sales`: about an Order, but
+ * nothing to track, such as a complaint or a discount for a damaged item;
+ * `not_interested`: the person's own order, which they choose not to track). `misclassified` has its own
  * button: the agent set the email aside as not about an order, but it is, and
  * there is no tracked Order to attach it to. `ignored_sender` is set by the core when ignoring a sender removes
  * the sender's other waiting items. A fixed list, so nothing personal is typed in.
  */
-export const REMOVE_REASONS = ["not_an_order", "after_sales", "duplicate", "not_interested"] as const;
+export const REMOVE_REASONS = ["not_an_order", "not_mine", "after_sales", "duplicate", "not_interested"] as const;
 export type RemoveReason = (typeof REMOVE_REASONS)[number] | "misclassified" | "ignored_sender";
 
 /** What the person decided about a Review queue item. */

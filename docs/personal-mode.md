@@ -26,6 +26,7 @@ pnpm db:migrate --personal supabase/migrations/20261204000000_review_decision_re
 pnpm db:migrate --personal supabase/migrations/20261204010000_review_decision_after_sales.sql
 pnpm db:migrate --personal supabase/migrations/20261204020000_mailbox_checks.sql
 pnpm db:migrate --personal supabase/migrations/20261204030000_review_decision_misclassified.sql
+pnpm db:migrate --personal supabase/migrations/20261204040000_review_decision_not_mine.sql
 ```
 
 The `qa_usage` migration holds Demo mode's visitor limits; Personal mode has none, so it does not need that table.
@@ -120,6 +121,6 @@ Each becomes `-from:<domain>` in the search, for the built-in search and for a c
 pnpm personal:scorecard
 ```
 
-Counts what became of each Review queue item: how many unsure emails you tracked or removed (by the kind the agent guessed), how many Unmatched parcels you attached to an Order (a link the core missed), and what is still waiting. A Remove can carry an optional reason (not an order, after-sales, duplicate, not interested), which the scorecard counts too. An email the agent set aside as not about an order can be attached to the Order it is about, or marked "About an order not on the list"; both count as the agent missing it.
+Counts what became of each Review queue item: how many unsure emails you tracked or removed (by the kind the agent guessed), how many Unmatched parcels you attached to an Order (a link the core missed), and what is still waiting. A Remove can carry an optional reason (not an order; someone else's order, such as one a family member forwarded; after-sales; duplicate; my order, but no need to track it), which the scorecard counts too. An email the agent set aside as not about an order can be attached to the Order it is about, or marked "About an order not on the list"; both count as the agent missing it.
 
 It reads the Personal database only: no model call, no Gmail call, nothing written, and it prints counts only. It cannot see orders the agent wrongly set aside as not about an order, because those never reach the Review queue; it prints how many such emails there are.
