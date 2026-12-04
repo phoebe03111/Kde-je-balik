@@ -7,6 +7,8 @@
  *   pnpm eval --model claude-haiku-5-5   another model
  *   pnpm eval --oracle         no API calls: checks the corpus, the questions and
  *                              the harness agree, as if the model were perfect
+ *   pnpm eval --suite qa --tools mcp    Q&A with the tools served by the MCP server
+ *   pnpm eval --suite qa --tools both   Q&A with in-process tools, then MCP tools, scores side by side
  *
  * A live run writes its scores, failed checks and raw model output to evals/runs/.
  */
@@ -19,6 +21,8 @@ import { AnthropicLlmClient, DEFAULT_MODEL, ExtractionFailedError } from "../src
 import { InMemoryRepository } from "../src/adapters/in-memory-repository";
 import { StaticMailSource } from "../src/adapters/static-mail-source";
 import { AnthropicQaAgent, QaFailedError } from "../src/adapters/anthropic-qa-agent";
+import { answeringWith, connectMcpHttp, mcpQaTools } from "../src/adapters/mcp-client-tools";
+import { serveMcpOverHttp } from "../src/adapters/mcp-server";
 import {
   createCore,
   isOpen,
@@ -29,6 +33,7 @@ import {
   type QaAgent,
   type QaRequest,
   type QaResult,
+  type QaTool,
   type QaToolCall,
 } from "../src/core/index";
 import { mapWithConcurrency } from "./concurrency";
@@ -53,6 +58,11 @@ const model = modelArg === -1 ? DEFAULT_MODEL : process.argv[modelArg + 1]!;
 const suiteArg = process.argv.indexOf("--suite");
 const suites = suiteArg === -1 ? ["ingest", "qa"] : [process.argv[suiteArg + 1]!];
 if (!suites.every((s) => s === "ingest" || s === "qa")) throw new Error("--suite is ingest or qa");
+type ToolSource = "in-process" | "mcp";
+const toolsArg = process.argv.indexOf("--tools");
+const toolsChoice = toolsArg === -1 ? "in-process" : process.argv[toolsArg + 1]!;
+if (!["in-process", "mcp", "both"].includes(toolsChoice)) throw new Error("--tools is in-process, mcp or both");
+const toolSources: ToolSource[] = toolsChoice === "both" ? ["in-process", "mcp"] : [toolsChoice as ToolSource];
 
 /** Hands the core extractions already made, so the core's sequential ingest makes no API calls. */
 class ReplayLlmClient implements LlmClient {
@@ -213,15 +223,58 @@ function saveRun(
   console.log(`\nRun saved to ${file}`);
 }
 
-/** A perfect Q&A agent for `--oracle`: answers each question with what the question expects. */
+/**
+ * A perfect Q&A agent for `--oracle`: answers each question with what the
+ * question expects. It reads the tools first and cites only Orders they return,
+ * so a tool path that loses or garbles data (an MCP server, say) fails here too.
+ */
 class OracleQaAgent implements QaAgent {
   constructor(private readonly drafts: Map<string, QaResult["draft"]>) {}
-  async answer({ question }: QaRequest): Promise<QaResult> {
-    return { draft: this.drafts.get(question)!, toolCalls: [] };
+  async answer({ question, tools }: QaRequest): Promise<QaResult> {
+    const draft = this.drafts.get(question)!;
+    const run = (name: string, input: unknown) => tools.find((t) => t.name === name)!.run(input);
+    const listed = (await run("list_orders", { which: "all" })) as { merchantOrderNumber: string }[];
+    const found = await Promise.all(
+      draft.orderNumbers.map(async (n) => {
+        const order = (await run("get_order", { merchantOrderNumber: n })) as { merchantOrderNumber?: string };
+        return order.merchantOrderNumber === n && listed.some((o) => o.merchantOrderNumber === n);
+      }),
+    );
+    const toolCalls: QaToolCall[] = [
+      { name: "list_orders", input: { which: "all" } },
+      ...draft.orderNumbers.map((n) => ({ name: "get_order", input: { merchantOrderNumber: n } })),
+    ];
+    return { draft: { ...draft, orderNumbers: draft.orderNumbers.filter((_, i) => found[i]) }, toolCalls };
   }
 }
 
-async function runQa() {
+/**
+ * The tracked corpus mailbox's read-only tools, served over Streamable HTTP on
+ * localhost and read back through an MCP client: what any MCP client would get.
+ */
+async function servedOverMcp(now: string): Promise<{ tools: QaTool[]; close(): Promise<void> }> {
+  const noAgent: QaAgent = {
+    answer: () => Promise.reject(new Error("The MCP server's core answers no questions")),
+  };
+  const { core } = await trackedMailbox(noAgent, now);
+  const server = await serveMcpOverHttp(core.qaTools());
+  const client = await connectMcpHttp(server.url);
+  return {
+    tools: await mcpQaTools(client),
+    async close() {
+      await client.close();
+      await server.close();
+    },
+  };
+}
+
+interface QaRun {
+  source: ToolSource;
+  scores: Record<QaCategory, CategoryScore>;
+  usage: AnthropicQaAgent["usage"] | null;
+}
+
+async function runQa(source: ToolSource): Promise<QaRun> {
   const suite = loadQaSuite();
   const startedAt = new Date().toISOString();
   const live = oracle ? null : new AnthropicQaAgent(model);
@@ -237,36 +290,42 @@ async function runQa() {
       ]),
     ),
   );
+  // In-process: each core hands its agent its own tools. MCP: every agent gets
+  // the tools of one MCP server over the same tracked state, which only reads.
+  const mcp = source === "mcp" ? await servedOverMcp(suite.now) : null;
 
   // Every question gets its own core over the same tracked state, so questions run in parallel.
   const errors: Record<string, string> = {};
   const runs: Record<string, { answer: Answer | null; toolCalls: QaToolCall[] }> = {};
   let done = 0;
-  await mapWithConcurrency(suite.questions, oracle ? 1 : CONCURRENCY, async (q: QaQuestion) => {
-    let toolCalls: QaToolCall[] = [];
-    const agent: QaAgent = live
-      ? {
-          async answer(request) {
-            const result = await live.answer(request);
-            toolCalls = result.toolCalls;
-            return result;
-          },
-        }
-      : oracleAgent;
-    const { core } = await trackedMailbox(agent, suite.now);
-    let answer: Answer | null = null;
-    try {
-      answer = await core.ask(q.question);
-    } catch (error) {
-      // A refusal, an off-schema answer or a runaway loop is the agent's own result; anything else stops the run.
-      if (!(error instanceof QaFailedError)) throw error;
-      errors[q.id] = error.message;
-    } finally {
-      done += 1;
-      if (live) process.stderr.write(`\rasking ${done}/${suite.questions.length}`);
-    }
-    runs[q.id] = { answer, toolCalls };
-  });
+  try {
+    await mapWithConcurrency(suite.questions, oracle ? 1 : CONCURRENCY, async (q: QaQuestion) => {
+      let toolCalls: QaToolCall[] = [];
+      const base: QaAgent = live ?? oracleAgent;
+      const recording: QaAgent = {
+        async answer(request) {
+          const result = await base.answer(request);
+          toolCalls = result.toolCalls;
+          return result;
+        },
+      };
+      const { core } = await trackedMailbox(mcp ? answeringWith(recording, mcp.tools) : recording, suite.now);
+      let answer: Answer | null = null;
+      try {
+        answer = await core.ask(q.question);
+      } catch (error) {
+        // A refusal, an off-schema answer or a runaway loop is the agent's own result; anything else stops the run.
+        if (!(error instanceof QaFailedError)) throw error;
+        errors[q.id] = error.message;
+      } finally {
+        done += 1;
+        if (live) process.stderr.write(`\rasking ${done}/${suite.questions.length} (${source} tools)`);
+      }
+      runs[q.id] = { answer, toolCalls };
+    });
+  } finally {
+    await mcp?.close();
+  }
   if (live) process.stderr.write("\n");
 
   // In oracle mode the messages are empty, so text checks cannot pass; leave them out there.
@@ -280,7 +339,7 @@ async function runQa() {
     .slice(0, 2);
 
   const mode = oracle ? "oracle (expected answers, no API calls; message checks skipped)" : model;
-  console.log(`\nQ&A eval · ${suite.questions.length} questions · ${mode}\n`);
+  console.log(`\nQ&A eval · ${suite.questions.length} questions · ${mode} · ${source} tools\n`);
   for (const [key, label] of Object.entries(QA_CATEGORIES) as [QaCategory, string][]) {
     console.log(`  ${label.padEnd(54)} ${fmt(scores[key])}`);
   }
@@ -306,15 +365,39 @@ async function runQa() {
       for (const p of problems) console.log(`  ${p}`);
     }
     if (failures.length > 0 || problems.length > 0) process.exitCode = 1;
-    return;
+    return { source, scores, usage: null };
   }
 
-  saveRun("-qa", live.usage, { questions: suite.questions.length, scores, weakest, failures, errors, runs }, startedAt);
+  saveRun(
+    source === "mcp" ? "-qa-mcp" : "-qa",
+    live.usage,
+    { tools: source, questions: suite.questions.length, scores, weakest, failures, errors, runs },
+    startedAt,
+  );
+  return { source, scores, usage: live.usage };
+}
+
+/** In-process and MCP scores side by side, with the tokens each used. */
+function printComparison(runs: QaRun[]) {
+  const head = runs.map((r) => r.source.padStart(14)).join("  ");
+  console.log(`\nQ&A eval · tools compared\n`);
+  console.log(`  ${"".padEnd(54)} ${head}`);
+  for (const [key, label] of Object.entries(QA_CATEGORIES) as [QaCategory, string][]) {
+    console.log(`  ${label.padEnd(54)} ${runs.map((r) => fmt(r.scores[key]).padEnd(12).padStart(14)).join("  ")}`);
+  }
+  if (runs.every((r) => r.usage)) {
+    const tokens = runs.map((r) => `${Math.round(r.usage!.inputTokens / 1000)}k in / ${(r.usage!.outputTokens / 1000).toFixed(1)}k out`);
+    console.log(`  ${"Tokens".padEnd(54)} ${tokens.map((t) => t.padStart(14)).join("  ")}`);
+  }
 }
 
 try {
   if (suites.includes("ingest")) await runIngestion();
-  if (suites.includes("qa")) await runQa();
+  if (suites.includes("qa")) {
+    const runs: QaRun[] = [];
+    for (const source of toolSources) runs.push(await runQa(source));
+    if (runs.length > 1) printComparison(runs);
+  }
 } catch (error) {
   process.stderr.write(`\nEval stopped, no run saved: ${error instanceof Error ? error.message : String(error)}\n`);
   process.stderr.write("A live run needs ANTHROPIC_API_KEY (copy .env.example to .env and fill it in).\n");

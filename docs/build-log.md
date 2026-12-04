@@ -194,6 +194,13 @@ Rules:
 - Verified by: `test/review-queue.test.ts` (partly refunded and partly cancelled Orders stay tracked; `partial` refused for other items), repository contract test.
 - Learned: when the answer is not in the email, no prompt will find it; give the person the choice, and make the destructive option say what it destroys.
 
+## 2026-12-04 · ticket 14 · tools served over MCP lost their strict input schema
+- Symptom: a new test comparing what an MCP client sees with what the in-process agent sees failed: both tools' input schemas came back with `additionalProperties: {}` instead of `false`.
+- Cause: the MCP SDK (v2) turns a zod input schema into JSON Schema in zod's input mode, where a plain `z.object` says nothing about extra properties; the client rebuilt that as an object open to anything. The in-process agent converts the same schema in output mode, which closes the object. The Q&A agent sends tools with `strict: true`, which the Anthropic API accepts only with `additionalProperties: false`, so a live MCP eval run would likely have failed on its first request, and the comparison would have measured a schema difference, not the transport.
+- Fix: both tools' inputs are `z.strictObject`, which closes the object in either mode, so every MCP client also sees that no other arguments are accepted. Rejected: patching the schema on the client side (other MCP clients would still see the open schema) and dropping `strict: true` for MCP tools (the two runs would then differ in more than the transport).
+- Verified by: `test/mcp-server.test.ts` "gives the agent the same tool names, descriptions and input schemas as the in-process tools"; `pnpm eval --oracle --suite qa --tools both` scores 100% on both sides; the live `--tools both` run scores 100% in every category on both sides, with no API error (`evals/history.md`, 2026-12-04).
+- Learned: the same zod schema can produce two different JSON Schemas depending on who converts it; compare what the far side actually receives.
+
 ## 2026-12-05 · ticket 22 · 4 of 5 Unmatched parcels belonged to a tracked Order
 - Symptom: the first Review queue scorecard on a real mailbox: the person attached 4 of 5 Unmatched parcels to tracked Orders.
 - Cause: the core linked a Parcel to an Order only through a Handoff email with the exact order number and the tracking number. Real emails broke that in three ways: a Handoff wrote the order number short (its last 6 digits); a Handoff named the carrier but no tracking number, while the carrier's email had the number but no order; and one Handoff counted only after the person tracked it, because the agent was unsure.

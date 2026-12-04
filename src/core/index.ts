@@ -6,7 +6,7 @@ import {
   type FollowUpThresholds,
 } from "./follow-up";
 import { project, UNKNOWN_MERCHANT } from "./projection";
-import { AnswerDraftSchema, groundAnswer, readOnlyTools, type Answer, type QaAgent } from "./qa";
+import { AnswerDraftSchema, groundAnswer, readOnlyTools, type Answer, type QaAgent, type QaTool } from "./qa";
 import type { Extraction } from "./extraction";
 import { sanitiseExtraction } from "./sanitise";
 import type {
@@ -291,6 +291,14 @@ export function createCore({
         tools: readOnlyTools(loadOrders),
       });
       return groundAnswer(AnswerDraftSchema.parse(draft), await loadOrders());
+    },
+
+    /**
+     * The read-only tools `ask` gives its agent, over this core's tracked data,
+     * for serving elsewhere (the MCP server). Each call reads the current state.
+     */
+    qaTools(): QaTool[] {
+      return readOnlyTools(loadOrders);
     },
   };
 }

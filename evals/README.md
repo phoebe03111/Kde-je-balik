@@ -11,6 +11,8 @@ pnpm eval                    # both suites, live model (default: Sonnet 5.5); sa
 pnpm eval --suite ingest     # one suite: ingest or qa
 pnpm eval --model claude-opus-5-5   # another model
 pnpm eval --oracle           # no API calls: replays the labels and expected answers as a perfect model would
+pnpm eval --suite qa --tools mcp    # Q&A with the tools served by the MCP server
+pnpm eval --suite qa --tools both   # Q&A twice, in-process tools then MCP tools, scores side by side
 ```
 
 `--oracle` should always score 100%. For ingestion, if it does not, a corpus label disagrees with the expected mailbox outcome or with the core. Run it after editing the corpus. The one exception is an Order with `knownGap`: an outcome the core cannot reach even from a perfect extraction. `--oracle` lists it separately; a live run counts it as a failure. No Order has one at present (the last, SK-77031, was fixed in ticket 15).
@@ -79,4 +81,12 @@ Each question can check:
 | Reply in the language of the question | every question: the reply's language, by counting function words |
 | Short reply that does not repeat its cards | every question: at most 45 words (`MAX_MESSAGE_WORDS`), and no order or tracking number of an Order the reply cites, since its card shows them |
 
-`--oracle` answers each question with its expected `kind` and Orders, skips the message checks, and also checks the question file against the tracked state: every named Order is tracked, and `openOrders` matches what the core considers open.
+`--oracle` answers each question with its expected `kind` and Orders, skips the message checks, and also checks the question file against the tracked state: every named Order is tracked, and `openOrders` matches what the core considers open. The oracle agent calls `list_orders` and `get_order` first and cites only Orders they return, so a tool path that loses data fails `--oracle` too.
+
+### In-process or MCP tools
+
+`--tools` picks where the agent's tools come from:
+
+- `in-process` (the default): the tools the core hands `ask`, called directly, as the app does.
+- `mcp`: the same core's tools served by the MCP server (`src/adapters/mcp-server.ts`) over Streamable HTTP on localhost, and read back through an MCP client (`src/adapters/mcp-client-tools.ts`). The agent sees the tool names, descriptions and input schemas the server lists, and each call is a `tools/call` request. `test/mcp-server.test.ts` checks that the names, descriptions, schemas and results match the in-process ones exactly, so a score difference comes from the model, not from the tools.
+- `both`: in-process, then MCP, then a table with both score sets and the tokens each used. A live run saves two run files, `…-qa.json` and `…-qa-mcp.json`, each with a `tools` field.
