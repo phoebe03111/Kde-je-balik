@@ -1,0 +1,19 @@
+{
+  "kind": "carrier_update",
+  "purchaseType": null,
+  "merchantName": "Svíčkárna Knot Brno",
+  "merchantOrderNumber": null,
+  "orderedAt": null,
+  "items": [],
+  "parcels": [
+    {
+      "carrier": "PPL",
+      "trackingNumber": "40312345678",
+      "status": "Ready for pickup",
+      "estimatedDelivery": null,
+      "pickupDeadline": "2026-12-02"
+    }
+  ],
+  "eventAt": "2026-11-25T13:05:00+01:00",
+  "unsure": false
+}

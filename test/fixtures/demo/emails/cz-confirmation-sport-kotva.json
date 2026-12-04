@@ -1,0 +1,7 @@
+{
+  "id": "cz-confirmation-sport-kotva",
+  "from": "eshop@sport-kotva.example",
+  "subject": "Objednávka KT-77120 přijata",
+  "receivedAt": "2026-11-18T16:05:00+01:00",
+  "body": "Dobrý den,\n\npřijali jsme Vaši objednávku KT-77120.\n\nBěžecké ponožky Merino – 2 páry\nLáhev na pití 0,75 l – 1 ks\n\nDoprava: Zásilkovna, výdejní místo\nCelkem: 897 Kč\n\nSport Kotva"
+}

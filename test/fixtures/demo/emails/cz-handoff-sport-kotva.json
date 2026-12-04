@@ -1,0 +1,7 @@
+{
+  "id": "cz-handoff-sport-kotva",
+  "from": "eshop@sport-kotva.example",
+  "subject": "Objednávka KT-77120 odeslána",
+  "receivedAt": "2026-11-20T11:30:00+01:00",
+  "body": "Dobrý den,\n\nVaše objednávka KT-77120 byla předána Zásilkovně.\n\nČíslo zásilky: Z 733 0412 589\n\nSport Kotva"
+}

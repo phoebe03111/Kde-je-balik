@@ -1,0 +1,22 @@
+{
+  "kind": "order_confirmation",
+  "purchaseType": "physical_goods",
+  "merchantName": "Svíčkárna Knot",
+  "merchantOrderNumber": "SV-50213",
+  "orderedAt": "2026-11-20",
+  "items": [
+    {
+      "name": "Sójová svíčka Levandule 200 g",
+      "nameEnglish": "Lavender soy candle 200 g",
+      "quantity": 2
+    },
+    {
+      "name": "Dárková krabička Knot",
+      "nameEnglish": "Knot gift box",
+      "quantity": 1
+    }
+  ],
+  "parcels": [],
+  "eventAt": null,
+  "unsure": false
+}

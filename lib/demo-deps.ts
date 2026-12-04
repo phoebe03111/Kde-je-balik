@@ -34,15 +34,32 @@ const NOT_IN_DEMO = new Set([
   "cz-forwarded-gift-from-friend",
 ]);
 
-export function demoDeps(): CoreDeps {
-  const ids = readdirSync(join(FIXTURES, "emails"))
+/**
+ * Extra emails for the Demo only (ticket 23), in `test/fixtures/demo/`: they show
+ * features the test fixtures do not exercise (a suggested Order for a Parcel, a
+ * partial refund, an email the agent set aside). Kept apart so the tests'
+ * whole-mailbox fixtures and their recorded Q&A runs stay as they are. Their
+ * extractions are written by hand, as a correct extraction would be.
+ */
+const DEMO_ONLY = "demo";
+
+const idsIn = (folder: string) =>
+  readdirSync(join(FIXTURES, folder))
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.slice(0, -5))
-    .filter((id) => !NOT_IN_DEMO.has(id))
     .sort();
+
+export function demoDeps(): CoreDeps {
+  const sources = [
+    ...idsIn("emails")
+      .filter((id) => !NOT_IN_DEMO.has(id))
+      .map((id) => ({ folder: "", id })),
+    ...idsIn(join(DEMO_ONLY, "emails")).map((id) => ({ folder: DEMO_ONLY, id })),
+  ];
+  const read = (kind: "emails" | "recorded", { folder, id }: { folder: string; id: string }) => readJson(join(folder, kind), id);
   return {
-    mailSource: new StaticMailSource(ids.map((id) => readJson("emails", id) as MailMessage)),
-    llm: new RecordedLlmClient(new Map(ids.map((id) => [id, readJson("recorded", id)]))),
+    mailSource: new StaticMailSource(sources.map((s) => read("emails", s) as MailMessage)),
+    llm: new RecordedLlmClient(new Map(sources.map((s) => [s.id, read("recorded", s)]))),
     repository: repositoryFromEnv(),
     now: () => DEMO_NOW,
   };

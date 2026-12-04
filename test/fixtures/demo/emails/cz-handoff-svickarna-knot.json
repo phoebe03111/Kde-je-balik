@@ -1,0 +1,7 @@
+{
+  "id": "cz-handoff-svickarna-knot",
+  "from": "objednavky@svickarna-knot.example",
+  "subject": "Objednávka SV-50213 je na cestě",
+  "receivedAt": "2026-11-22T08:40:00+01:00",
+  "body": "Dobrý den,\n\nVaši objednávku SV-50213 jsme dnes předali dopravci PPL. Číslo zásilky Vám pošle přímo dopravce.\n\nSvíčkárna Knot"
+}

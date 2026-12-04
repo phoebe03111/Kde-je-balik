@@ -1,0 +1,7 @@
+{
+  "id": "cz-confirmation-svickarna-knot",
+  "from": "objednavky@svickarna-knot.example",
+  "subject": "Potvrzení objednávky SV-50213",
+  "receivedAt": "2026-11-20T10:12:00+01:00",
+  "body": "Dobrý den,\n\nděkujeme za objednávku SV-50213.\n\nSójová svíčka Levandule 200 g – 2 ks\nDárková krabička Knot – 1 ks\n\nDoprava: PPL na adresu\nCelkem: 689 Kč\n\nSvíčkárna Knot"
+}

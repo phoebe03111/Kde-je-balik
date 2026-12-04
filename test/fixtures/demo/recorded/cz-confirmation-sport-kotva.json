@@ -1,0 +1,22 @@
+{
+  "kind": "order_confirmation",
+  "purchaseType": "physical_goods",
+  "merchantName": "Sport Kotva",
+  "merchantOrderNumber": "KT-77120",
+  "orderedAt": "2026-11-18",
+  "items": [
+    {
+      "name": "Běžecké ponožky Merino",
+      "nameEnglish": "Merino running socks",
+      "quantity": 2
+    },
+    {
+      "name": "Láhev na pití 0,75 l",
+      "nameEnglish": "Water bottle 0.75 l",
+      "quantity": 1
+    }
+  ],
+  "parcels": [],
+  "eventAt": null,
+  "unsure": false
+}

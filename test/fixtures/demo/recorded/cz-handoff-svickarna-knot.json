@@ -1,0 +1,19 @@
+{
+  "kind": "handoff",
+  "purchaseType": null,
+  "merchantName": "Svíčkárna Knot",
+  "merchantOrderNumber": "SV-50213",
+  "orderedAt": null,
+  "items": [],
+  "parcels": [
+    {
+      "carrier": "PPL",
+      "trackingNumber": null,
+      "status": "Handed to carrier",
+      "estimatedDelivery": null,
+      "pickupDeadline": null
+    }
+  ],
+  "eventAt": "2026-11-22T08:40:00+01:00",
+  "unsure": false
+}

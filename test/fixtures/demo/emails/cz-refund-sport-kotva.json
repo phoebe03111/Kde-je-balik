@@ -1,0 +1,7 @@
+{
+  "id": "cz-refund-sport-kotva",
+  "from": "platby@sport-kotva.example",
+  "subject": "Vrácení platby k objednávce KT-77120",
+  "receivedAt": "2026-11-21T10:02:00+01:00",
+  "body": "Dobrý den,\n\nk objednávce KT-77120 jsme Vám vrátili 598 Kč. Peníze uvidíte na účtu do 5 pracovních dnů.\n\nSport Kotva"
+}
