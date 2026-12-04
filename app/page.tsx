@@ -496,6 +496,7 @@ function ReviewCard({
           attachTargets={item.reason === "unmatched_parcel" || setAside ? attachTargets : null}
           canMarkMissed={setAside}
           orderNews={item.reason === "cancelled" || item.reason === "refunded" ? item.reason : null}
+          suggested={item.suggestedOrder}
           merchantName={item.merchantName && item.merchantName !== UNKNOWN_MERCHANT ? item.merchantName : null}
           sender={sender}
         />

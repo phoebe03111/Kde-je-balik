@@ -23,6 +23,7 @@ function waiting(id: string, reason: ReviewItem["reason"]): ReviewItem {
     items: [],
     sources: [],
     at: "2026-11-20T10:00:00Z",
+    suggestedOrder: null,
   };
 }
 

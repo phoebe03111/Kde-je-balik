@@ -28,6 +28,7 @@ export function ReviewActions({
   attachTargets,
   canMarkMissed,
   orderNews,
+  suggested,
   merchantName,
   sender,
 }: {
@@ -39,6 +40,8 @@ export function ReviewActions({
   canMarkMissed: boolean;
   /** For a cancelled or refunded Order: which news the merchant sent. Removing it removes the whole Order. */
   orderNews: "cancelled" | "refunded" | null;
+  /** The tracked Order the core suggests attaching to (ticket 22), preselected; null when it has none. */
+  suggested: { merchantOrderNumber: string; why: string[] } | null;
   /** The merchant the person can ignore; null when the item names none. */
   merchantName: string | null;
   /** The sender of the item's first email, as the mail source gives it. */
@@ -46,7 +49,8 @@ export function ReviewActions({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [target, setTarget] = useState(attachTargets?.[0]?.merchantOrderNumber ?? "");
+  const suggestion = suggested ? attachTargets?.find((t) => t.merchantOrderNumber === suggested.merchantOrderNumber) : undefined;
+  const [target, setTarget] = useState(suggestion?.merchantOrderNumber ?? attachTargets?.[0]?.merchantOrderNumber ?? "");
   const [reason, setReason] = useState<(typeof REMOVE_REASONS)[number] | "">("");
   const selectId = useId();
   const reasonId = useId();
@@ -106,6 +110,11 @@ export function ReviewActions({
           {orderNews ? "Remove this order" : "Remove"}
         </button>
       </div>
+      {suggestion && suggested && (
+        <p className="small suggestion">
+          Suggested: <strong>{suggestion.label}</strong> ({suggested.why.join(", ")})
+        </p>
+      )}
       {attachTargets && attachTargets.length > 0 && (
         <div className="attach-row">
           <label htmlFor={selectId} className="small">

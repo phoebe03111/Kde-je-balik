@@ -194,3 +194,10 @@ Rules:
 - Verified by: `test/review-queue.test.ts` (partly refunded and partly cancelled Orders stay tracked; `partial` refused for other items), repository contract test.
 - Learned: when the answer is not in the email, no prompt will find it; give the person the choice, and make the destructive option say what it destroys.
 
+## 2026-12-05 · ticket 22 · 4 of 5 Unmatched parcels belonged to a tracked Order
+- Symptom: the first Review queue scorecard on a real mailbox: the person attached 4 of 5 Unmatched parcels to tracked Orders.
+- Cause: the core linked a Parcel to an Order only through a Handoff email with the exact order number and the tracking number. Real emails broke that in three ways: a Handoff wrote the order number short (its last 6 digits); a Handoff named the carrier but no tracking number, while the carrier's email had the number but no order; and one Handoff counted only after the person tracked it, because the agent was unsure.
+- Fix: `src/core/linking.ts`. A short order number from the same shop links automatically when exactly one tracked Order fits (digits only, at least 6). Otherwise the Review queue suggests the likeliest Order (same shop, or a Handoff naming the same carrier without a tracking number, within the order's dates) and preselects it; the person still attaches. Rejected: attaching suggestions automatically, since a wrong link hides a Parcel inside the wrong Order.
+- Verified by: `test/linking.test.ts` (each rule and its limits on invented data). On the real facts projected with no decisions, read-only: one linked, three suggested exactly as the person attached, none suggested for the parcel that was not theirs.
+- Learned: the person's Attach decisions are the labels for the linking rules; replaying the facts with no decisions shows what a rule would have done.
+

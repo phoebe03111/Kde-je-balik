@@ -125,6 +125,11 @@ export interface ReviewItem {
   sources: Source[];
   /** When the latest of those emails says its news happened. */
   at: string;
+  /**
+   * For an Unmatched parcel: the tracked Order it most likely belongs to, and
+   * why (ticket 22). Only a suggestion; the person attaches. Null otherwise.
+   */
+  suggestedOrder: { merchantOrderNumber: string; why: string[] } | null;
 }
 
 /**

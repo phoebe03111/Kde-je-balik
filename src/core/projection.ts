@@ -11,6 +11,7 @@ import type {
   ReviewItem,
 } from "./types";
 import type { ParcelReport } from "./extraction";
+import { resolveOrder, suggestOrder } from "./linking";
 
 /** Once a Parcel reaches one of these, no later Event changes its status. */
 const TERMINAL_PARCEL_STATUSES: ReadonlySet<ParcelStatus> = new Set(["Delivered"]);
@@ -163,9 +164,10 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
   // 2. Parcels from Handoff emails, linked to their Order by merchant order number.
   // One Handoff email can name several Parcels.
   for (const fact of sorted) {
-    const { kind, merchantOrderNumber, parcels: reports } = fact.extraction;
+    const { kind, merchantOrderNumber, merchantName, parcels: reports } = fact.extraction;
     if (kind !== "handoff" || !merchantOrderNumber) continue;
-    const order = orders.get(merchantOrderNumber);
+    // The exact order number, or the same shop's number written short (ticket 22).
+    const order = resolveOrder(orders, merchantOrderNumber, merchantName);
     if (!order) continue;
     for (const { trackingNumber, carrier } of reports) {
       if (!trackingNumber) continue;
@@ -223,7 +225,7 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
     const at = factTime(fact);
 
     if (x.kind === "merchant_delivered" || x.kind === "order_cancelled" || x.kind === "order_refunded") {
-      const order = x.merchantOrderNumber ? orders.get(x.merchantOrderNumber) : undefined;
+      const order = resolveOrder(orders, x.merchantOrderNumber, x.merchantName);
       const kind: OrderEvent["kind"] =
         x.kind === "merchant_delivered" ? "merchant_delivered" : x.kind === "order_cancelled" ? "cancelled" : "refunded";
       const key = `${kind}|${x.merchantOrderNumber}|${Date.parse(at)}`;
@@ -246,7 +248,9 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
       if (!report.trackingNumber) continue;
       const draft = parcels.get(normaliseTrackingNumber(report.trackingNumber));
       if (!draft) continue;
-      if (x.kind === "handoff" && !draft.attached && x.merchantOrderNumber !== draft.orderNumber) continue;
+      if (x.kind === "handoff" && !draft.attached && resolveOrder(orders, x.merchantOrderNumber, x.merchantName)?.merchantOrderNumber !== draft.orderNumber) {
+        continue;
+      }
 
       const status: ParcelStatus | null = x.kind === "handoff" ? "Handed to carrier" : report.status;
       if (!status) continue;
@@ -307,11 +311,18 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
     else queue.push(orderItem(id, reason, order));
   }
 
+  // Suggestions point only at Orders the person tracks: the ones an Unmatched parcel can be attached to.
+  const tracked = new Map(shown.map((o) => [o.merchantOrderNumber, o]));
+
   // 6. Unmatched parcels: carrier or Handoff emails about a Parcel no Order explains.
   for (const [tracking, reports] of unmatched) {
     const id = reviewItemId.unmatched(tracking);
     if (decisions.get(id)?.action === "remove") continue;
-    queue.push(unmatchedItem(id, tracking, reports));
+    queue.push(unmatchedItem(id, tracking, reports, suggestOrder(tracked, applied, {
+      carrier: reports.find((r) => r.report.carrier)?.report.carrier ?? null,
+      merchantNames: reports.map((r) => r.fact.extraction.merchantName).filter((n): n is string => n !== null),
+      firstAt: factTime(reports[0]!.fact),
+    })));
   }
 
   return {
@@ -347,10 +358,16 @@ function orderItem(id: string, reason: OrderReason, order: Order): ReviewItem {
     items: order.items,
     sources: [order.source, ...news.map((e) => e.source)],
     at: news.at(-1)!.at,
+    suggestedOrder: null,
   };
 }
 
-function unmatchedItem(id: string, tracking: string, reports: { fact: Fact; report: ParcelReport }[]): ReviewItem {
+function unmatchedItem(
+  id: string,
+  tracking: string,
+  reports: { fact: Fact; report: ParcelReport }[],
+  suggestedOrder: ReviewItem["suggestedOrder"],
+): ReviewItem {
   const withStatus = reports.filter((r) => r.report.status);
   return {
     id,
@@ -364,6 +381,7 @@ function unmatchedItem(id: string, tracking: string, reports: { fact: Fact; repo
     items: [],
     sources: [...new Map(reports.map((r) => [r.fact.source.messageId, r.fact.source])).values()],
     at: factTime(reports.at(-1)!.fact),
+    suggestedOrder,
   };
 }
 
@@ -382,5 +400,6 @@ function unsureItem(id: string, fact: Fact): ReviewItem {
     items: x.items.map((item) => ({ ...item, nameEnglish: item.nameEnglish ?? item.name })),
     sources: [fact.source],
     at: factTime(fact),
+    suggestedOrder: null,
   };
 }
