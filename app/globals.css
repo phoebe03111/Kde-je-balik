@@ -224,6 +224,17 @@ h4 {
   color: #14532d;
 }
 
+.closed-orders > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+  min-height: 24px;
+}
+.closed-orders > .stack {
+  margin-top: 12px;
+}
+
 .timeline > summary {
   cursor: pointer;
   font-size: 14px;

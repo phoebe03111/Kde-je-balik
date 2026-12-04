@@ -38,3 +38,9 @@ Today an Order becomes Cancelled only from a merchant's cancellation email. When
 
 Checks: typecheck, 222 tests passed (1 skipped). No model calls.
 
+
+### 2026-12-05 · 20b: fold cancelled and refunded Orders
+
+The person asked not to show cancelled Orders. They are folded instead of hidden: below the other Orders, a closed "Show N cancelled or refunded orders" (`<details>`), so a mark can still be undone and a Q&A card can still link to its Order. `app/open-on-hash.tsx` opens the fold when the URL's fragment points inside it (not every browser does that for a closed `<details>`). Refunded Orders fold too; Collected, Received and Delivered stay in the list. The summary counts are unchanged. Page only, no data change.
+
+Also in 20b: within the same status (and pickup deadline), Orders are now sorted by their latest news from email, newest first, instead of by merchant name. On a real mailbox most Orders are Collected or Received with no deadline, so the old last key, the merchant name, decided almost everything. The person expected "by date".

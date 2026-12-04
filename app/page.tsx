@@ -17,6 +17,7 @@ import { appCore, appMode, appNow, askAvailability, mailboxCheckStatus, sourceHr
 import { formatDate, formatDateTime } from "../lib/format";
 import { AskBox } from "./ask-box";
 import { CollectedTick } from "./collected-tick";
+import { OpenOnHash } from "./open-on-hash";
 import { ReviewActions, type AttachTarget } from "./review-actions";
 
 // Collected ticks and Review queue decisions change the data, so the page is rendered per request.
@@ -59,14 +60,28 @@ interface Row {
   followUps: FollowUpReason[];
 }
 
-/** Orders that need attention first, then by status. */
+/** Orders that need attention first, then by status, then the most recent news first. */
 function byPressing(a: Row, b: Row): number {
   return (
     Number(b.followUps.length > 0) - Number(a.followUps.length > 0) ||
     RANK.indexOf(a.summary.status) - RANK.indexOf(b.summary.status) ||
     (a.summary.deadline ?? "9999").localeCompare(b.summary.deadline ?? "9999") ||
+    lastNews(b.order) - lastNews(a.order) ||
     a.order.merchantName.localeCompare(b.order.merchantName)
   );
+}
+
+/** When the Order last had news from an email: its confirmation date, a Parcel Event or an Order event. */
+function lastNews(order: Order): number {
+  const times = [
+    order.placedAt,
+    ...order.parcels.flatMap((p) => p.events.map((e) => e.at)),
+    ...order.events.map((e) => e.at),
+  ]
+    .filter((t): t is string => t !== null)
+    .map((t) => Date.parse(t))
+    .filter((t) => !Number.isNaN(t));
+  return times.length > 0 ? Math.max(...times) : 0;
 }
 
 function sourceHref(source: Source): string {
@@ -131,6 +146,10 @@ export default async function Page() {
     .map((order) => ({ order, summary: summarise(order), followUps: followUps.get(order.merchantOrderNumber) ?? [] }))
     .sort(byPressing);
   const count = (...statuses: Status[]) => rows.filter((r) => statuses.includes(r.summary.status)).length;
+  // Cancelled and refunded Orders are closed and have nothing left to follow: folded below the others.
+  const isClosedOff = (r: Row) => r.summary.status === "Cancelled" || r.summary.status === "Refunded";
+  const active = rows.filter((r) => !isClosedOff(r));
+  const closed = rows.filter(isClosedOff);
   const queue = await core.reviewQueue();
   const ignored = await core.ignoreList();
   const checkLine = await mailboxCheckStatus();
@@ -184,10 +203,24 @@ export default async function Page() {
 
       <section className="stack">
         <h2>Orders</h2>
+        <OpenOnHash />
         {rows.length === 0 ? (
           <p className="card empty">No orders tracked yet.</p>
         ) : (
-          rows.map((row) => <OrderCard key={row.order.merchantOrderNumber} row={row} />)
+          active.map((row) => <OrderCard key={row.order.merchantOrderNumber} row={row} />)
+        )}
+        {/* Cancelled and refunded Orders are closed: folded away, but still there to undo a mark or follow a Q&A card. */}
+        {closed.length > 0 && (
+          <details className="closed-orders">
+            <summary>
+              Show {closed.length} cancelled or refunded order{closed.length === 1 ? "" : "s"}
+            </summary>
+            <div className="stack">
+              {closed.map((row) => (
+                <OrderCard key={row.order.merchantOrderNumber} row={row} />
+              ))}
+            </div>
+          </details>
         )}
       </section>
 
