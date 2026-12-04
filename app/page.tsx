@@ -13,7 +13,7 @@ import {
 } from "../src/core/index";
 import { orderAnchor } from "../lib/ask-result";
 import { headers } from "next/headers";
-import { appCore, appMode, appNow, askAvailability, sourceHref as sourceLink } from "../lib/app-core";
+import { appCore, appMode, appNow, askAvailability, mailboxCheckStatus, sourceHref as sourceLink } from "../lib/app-core";
 import { formatDate, formatDateTime } from "../lib/format";
 import { AskBox } from "./ask-box";
 import { CollectedTick } from "./collected-tick";
@@ -119,6 +119,7 @@ export default async function Page() {
   const count = (...statuses: Status[]) => rows.filter((r) => statuses.includes(r.summary.status)).length;
   const queue = await core.reviewQueue();
   const ignored = await core.ignoreList();
+  const checkLine = await mailboxCheckStatus();
   const senders = new Map(
     await Promise.all(
       queue.map(async (item) => [item.id, (await core.source(item.sources[0]!.messageId))?.from ?? null] as const),
@@ -149,6 +150,11 @@ export default async function Page() {
             ? "Personal mode, read-only from your Gmail."
             : `Demo mode with invented emails, as of ${formatDateTime(appNow().toISOString())}.`}
         </p>
+        {checkLine && (
+          <p className={checkLine.attention ? "small check-status check-attention" : "small muted check-status"} role={checkLine.attention ? "status" : undefined}>
+            {checkLine.text}
+          </p>
+        )}
       </header>
 
       <AskBox availability={await askAvailability(await headers())} />

@@ -7,6 +7,7 @@ import {
 } from "./follow-up";
 import { project, UNKNOWN_MERCHANT } from "./projection";
 import { AnswerDraftSchema, groundAnswer, readOnlyTools, type Answer, type QaAgent } from "./qa";
+import type { Extraction } from "./extraction";
 import { sanitiseExtraction } from "./sanitise";
 import type {
   IgnoreEntry,
@@ -59,8 +60,24 @@ export interface CoreDeps {
   followUp?: Partial<FollowUpThresholds>;
 }
 
+export interface IngestOptions {
+  /** Read at most this many new emails with the model; the rest wait for the next run. */
+  limit?: number;
+  /**
+   * Go on past an email the model could not extract, instead of stopping the run.
+   * The email is not stored, so the next run tries it again.
+   */
+  skipFailed?: boolean;
+}
+
 export interface IngestResult {
   orders: Order[];
+  /** New emails the model read and that were stored. */
+  read: number;
+  /** New emails the model failed on (only with `skipFailed`); tried again next run. */
+  failed: number;
+  /** New emails left for a later run because of `limit`. */
+  waiting: number;
 }
 
 /** The sender's address, lowercase: "Shop <Orders@Shop.example>" is "orders@shop.example". */
@@ -102,12 +119,20 @@ export function createCore({
      * rebuild every Order, Parcel and Event from all stored facts. Email from a
      * sender on the Ignore list is skipped: it is not read by the model or stored.
      */
-    async ingest(): Promise<IngestResult> {
+    async ingest({ limit = Infinity, skipFailed = false }: IngestOptions = {}): Promise<IngestResult> {
       const seen = new Set((await repository.listFacts()).map((f) => f.source.messageId));
       const ignoredSenders = new Set(
         (await repository.listIgnored()).filter((e) => e.kind === "sender").map((e) => e.value),
       );
-      for (const id of await mailSource.listIds()) {
+      const fresh = (await mailSource.listIds()).filter((id) => !seen.has(id));
+      let read = 0;
+      let failed = 0;
+      let waiting = 0;
+      for (const [i, id] of fresh.entries()) {
+        if (read + failed >= limit) {
+          waiting = fresh.length - i;
+          break;
+        }
         if (seen.has(id)) continue;
         const message = await mailSource.get(id);
         // Gone since it was listed (deleted, or moved to Spam): nothing to read.
@@ -115,15 +140,24 @@ export function createCore({
         seen.add(id);
         const sender = senderAddress(message.from);
         if (sender && ignoredSenders.has(sender)) continue;
+        let raw: Extraction;
+        try {
+          raw = await llm.extract(message);
+        } catch (error) {
+          if (!skipFailed) throw error;
+          failed++;
+          continue;
+        }
         // The email is untrusted data: it only ever becomes one sanitised fact about itself.
-        const extraction = sanitiseExtraction(await llm.extract(message), message.receivedAt);
+        const extraction = sanitiseExtraction(raw, message.receivedAt);
         await repository.saveFact({
           source: { messageId: message.id },
           receivedAt: message.receivedAt,
           extraction,
         });
+        read++;
       }
-      return { orders: await loadOrders() };
+      return { orders: await loadOrders(), read, failed, waiting };
     },
 
     /** Every tracked Order, as the last ingest and the person's ticks left it. */

@@ -24,6 +24,7 @@ Create a **new Neon project** (not a branch of the Demo project), for example `k
 pnpm db:migrate --personal supabase/migrations/20261202000000_initial_schema.sql
 pnpm db:migrate --personal supabase/migrations/20261204000000_review_decision_reason.sql
 pnpm db:migrate --personal supabase/migrations/20261204010000_review_decision_after_sales.sql
+pnpm db:migrate --personal supabase/migrations/20261204020000_mailbox_checks.sql
 ```
 
 The `qa_usage` migration holds Demo mode's visitor limits; Personal mode has none, so it does not need that table.
@@ -67,6 +68,32 @@ pnpm personal:ingest
 Each new email costs one extraction on the default model: about $0.007 for a short notification, up to about $0.02 for a long HTML email. `--dry-run` prints that range for the emails waiting, and a real run prints what it actually cost. Emails already stored are never read or charged again, so running it again only reads new mail. Opening the page never reads mail.
 
 Then start the app with `pnpm dev`. Each Source link opens the original email in Gmail; the app never shows an email's body itself.
+
+A manual run is recorded like a daily check, so the app's header shows it.
+
+## 6. Daily mailbox check
+
+A launchd job runs `pnpm personal:check` once a day, so new mail is read without you asking:
+
+```
+scripts/mailbox-check-launchd.sh install        # daily at 07:30; or e.g. install 6 15
+scripts/mailbox-check-launchd.sh status         # loaded? last exit code and log lines
+scripts/mailbox-check-launchd.sh run            # run once now (reads mail: costs money)
+scripts/mailbox-check-launchd.sh uninstall
+```
+
+Each check:
+
+- reads mail received since the last fully successful check, plus two days of margin (at least 3 days, at most `GMAIL_BACKFILL_DAYS`). A missed day (the Mac was off), a failed check or one that hit the limit does not move that start, so the next check covers those days. Emails already stored are skipped, so nothing is read or charged twice.
+- reads at most `MAILBOX_CHECK_LIMIT` new emails (50 by default, about $0.70). More than that means the search probably matches something it should not: the rest wait, and the header says so. Look with `pnpm personal:ingest --dry-run`, then read them with `pnpm personal:ingest` (no limit) or raise the limit.
+- goes on past an email the model fails on; that email is tried again next time.
+- skips itself if another check started less than two hours ago and has not finished.
+
+The app's header shows the latest check: when, how many new emails, and any failure. It turns amber when a check failed, hit the limit, or none ran for 36 hours. Nothing is sent outside the app. The job's own log is `~/Library/Logs/kde-je-balik/mailbox-check.log` (times, counts and cost only).
+
+If the Mac is asleep at the set time, launchd runs the check when it wakes. If the Gmail login expires (`invalid_grant` in the header), run `pnpm gmail:login` again.
+
+**If `status` shows "Operation not permitted":** macOS keeps background jobs out of Desktop, Documents and Downloads. Either move the repo elsewhere (for example `~/code/kde-je-balik`) and run `install` again from there, or give the `node` binary that `install` printed Full Disk Access in System Settings → Privacy & Security. Moving the repo is the narrower choice.
 
 ## What is stored
 

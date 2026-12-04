@@ -77,6 +77,11 @@ export class GmailMailSource implements MailSource {
     return [filter, `newer_than:${this.options.days}d -in:spam -in:trash`, excluded].filter(Boolean).join(" ");
   }
 
+  /** The same source over another window, e.g. only the days since the last mailbox check. */
+  withDays(days: number): GmailMailSource {
+    return new GmailMailSource({ ...this.options, days });
+  }
+
   /** The same source with other sender domains left out, e.g. none, to compare counts. */
   withExclude(exclude: string[]): GmailMailSource {
     return new GmailMailSource({ ...this.options, exclude });

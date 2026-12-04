@@ -12,7 +12,7 @@ The deployed app has no Personal-mode code path: it only builds the Demo core on
 
 ## 1. The database
 
-The Demo database needs every migration in `supabase/migrations/`, oldest first, applied before the code that uses it is deployed. To apply one from your machine, with the Demo `DATABASE_URL` in `.env.local`:
+The Demo database needs every migration in `supabase/migrations/` except those whose header says "Personal mode only" (`mailbox_checks`), oldest first, applied before the code that uses it is deployed. To apply one from your machine, with the Demo `DATABASE_URL` in `.env.local`:
 
 ```sh
 pnpm db:migrate supabase/migrations/20261203000000_qa_usage.sql

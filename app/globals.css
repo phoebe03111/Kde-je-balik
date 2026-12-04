@@ -620,6 +620,13 @@ h4 {
   margin: 0;
   color: #7f1d1d;
 }
+.check-status {
+  margin: 4px 0 0;
+}
+.check-attention {
+  color: #713f12;
+  font-weight: 600;
+}
 .ignore-list {
   padding: 14px 20px;
 }

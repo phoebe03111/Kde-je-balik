@@ -3,7 +3,8 @@ import type { Core } from "../src/core/index";
 import { gmailUrl } from "../src/adapters/gmail-mail-source";
 import { askAvailability as demoAvailability, DEMO_NOW, demoCore } from "./demo-core";
 import type { AskAvailability } from "./ask-result";
-import { personalCore } from "./personal-core";
+import { checkStatus, type CheckStatus } from "./mailbox-check-status";
+import { latestMailboxCheck, personalCore } from "./personal-core";
 
 export type AppMode = "demo" | "personal";
 
@@ -27,6 +28,12 @@ export function appNow(): Date {
 /** Where a Source opens: the in-app viewer in Demo mode, the original email in Gmail in Personal mode. */
 export function sourceHref(messageId: string): string {
   return appMode() === "personal" ? gmailUrl(messageId) : `/source/${encodeURIComponent(messageId)}`;
+}
+
+/** Personal mode: one line on the latest mailbox check. Demo mode has no mailbox, so none. */
+export async function mailboxCheckStatus(): Promise<CheckStatus | null> {
+  if (appMode() !== "personal") return null;
+  return checkStatus(await latestMailboxCheck(), new Date());
 }
 
 /** Personal mode runs on the person's own key with no visitor limits. */

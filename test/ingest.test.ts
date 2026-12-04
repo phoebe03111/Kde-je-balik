@@ -120,3 +120,54 @@ describe("ingest: reading only new mail", () => {
     expect(orders.map((o) => o.merchantOrderNumber)).toEqual(["KL-204871"]);
   });
 });
+
+describe("ingest: limits and failures, for the daily mailbox check", () => {
+  const ids = ["cz-confirmation-kosmetika-lipa", "en-confirmation-pinecraft-books", "cz-confirmation-lampy-svit"];
+
+  it("reads at most `limit` new emails; the rest wait and are read on the next run", async () => {
+    const repository = new InMemoryRepository();
+    const core = createCore({
+      mailSource: new StaticMailSource(loadEmails(ids)),
+      llm: new RecordedLlmClient(loadRecordings(ids)),
+      repository,
+    });
+
+    expect(await core.ingest({ limit: 2 })).toMatchObject({ read: 2, failed: 0, waiting: 1 });
+    expect(await core.ingest({ limit: 2 })).toMatchObject({ read: 1, failed: 0, waiting: 0 });
+    expect(await core.ingest({ limit: 2 })).toMatchObject({ read: 0, failed: 0, waiting: 0 });
+    expect(await repository.listFacts()).toHaveLength(3);
+  });
+
+  it("with skipFailed, goes on past an email the model fails on and tries it again next run", async () => {
+    const recorded = new RecordedLlmClient(loadRecordings(ids));
+    let failOn: string | null = "en-confirmation-pinecraft-books";
+    const llm = {
+      extract: async (message: Parameters<typeof recorded.extract>[0]) => {
+        if (message.id === failOn) throw new Error("model overloaded");
+        return recorded.extract(message);
+      },
+    };
+    const repository = new InMemoryRepository();
+    const core = createCore({ mailSource: new StaticMailSource(loadEmails(ids)), llm, repository });
+
+    expect(await core.ingest({ skipFailed: true })).toMatchObject({ read: 2, failed: 1, waiting: 0 });
+    failOn = null;
+    expect(await core.ingest({ skipFailed: true })).toMatchObject({ read: 1, failed: 0, waiting: 0 });
+    expect((await repository.listFacts()).map((f) => f.source.messageId).sort()).toEqual([...ids].sort());
+  });
+
+  it("without skipFailed, a model failure stops the run, keeping what was already stored", async () => {
+    const recorded = new RecordedLlmClient(loadRecordings(ids));
+    const llm = {
+      extract: async (message: Parameters<typeof recorded.extract>[0]) => {
+        if (message.id === ids[1]) throw new Error("model overloaded");
+        return recorded.extract(message);
+      },
+    };
+    const repository = new InMemoryRepository();
+    const core = createCore({ mailSource: new StaticMailSource(loadEmails(ids)), llm, repository });
+
+    await expect(core.ingest()).rejects.toThrow("model overloaded");
+    expect((await repository.listFacts()).map((f) => f.source.messageId)).toEqual([ids[0]]);
+  });
+});

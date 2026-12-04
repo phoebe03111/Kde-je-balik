@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backfillDays, personalDeps } from "../lib/personal-deps";
+import { backfillDays, checkLimit, personalCheckLog, personalDeps } from "../lib/personal-deps";
 
 describe("Personal mode setup guards", () => {
   it("never runs on Vercel", () => {
@@ -24,5 +24,18 @@ describe("Personal mode setup guards", () => {
     expect(backfillDays({ GMAIL_BACKFILL_DAYS: "30" })).toBe(30);
     expect(() => backfillDays({ GMAIL_BACKFILL_DAYS: "-1" })).toThrow();
     expect(() => backfillDays({ GMAIL_BACKFILL_DAYS: "lots" })).toThrow();
+  });
+
+  it("records mailbox checks only in Personal mode's own database", () => {
+    expect(() => personalCheckLog({ VERCEL: "1", PERSONAL_DATABASE_URL: "postgres://personal" })).toThrow(/never on Vercel/);
+    expect(() => personalCheckLog({ PERSONAL_DATABASE_URL: "postgres://demo", DATABASE_URL: "postgres://demo" })).toThrow(
+      /must not be the Demo database/,
+    );
+  });
+
+  it("reads at most 50 new emails per scheduled check unless MAILBOX_CHECK_LIMIT says otherwise", () => {
+    expect(checkLimit({})).toBe(50);
+    expect(checkLimit({ MAILBOX_CHECK_LIMIT: "20" })).toBe(20);
+    expect(() => checkLimit({ MAILBOX_CHECK_LIMIT: "0" })).toThrow(/MAILBOX_CHECK_LIMIT/);
   });
 });

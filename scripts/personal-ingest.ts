@@ -11,11 +11,10 @@
  * The dry run prints domains and counts only: never a subject, body, snippet,
  * display name or full address. It writes nothing anywhere.
  */
-import { AnthropicLlmClient } from "../src/adapters/anthropic-llm-client";
-import { costUsd } from "../src/adapters/anthropic-prices";
 import { GmailMailSource } from "../src/adapters/gmail-mail-source";
 import { topDomains } from "../src/adapters/gmail-senders";
 import { createCore } from "../src/core/index";
+import { personalMailboxCheck } from "../lib/personal-check";
 import { personalDeps } from "../lib/personal-deps";
 
 /**
@@ -52,11 +51,16 @@ if (process.argv.includes("--dry-run")) {
   if (others > 0) console.log(`  ${"others".padEnd(width)}  ${others}`);
   console.log("\nNothing was read or stored. To leave domains out, list them in GMAIL_EXCLUDE (comma-separated).");
 } else {
-  const llm = deps.llm as AnthropicLlmClient;
   console.log(`${ids.length} matching emails, ${fresh.length} not read yet.`);
-  const { orders } = await createCore(deps).ingest();
-  const { inputTokens, outputTokens, servedBy } = llm.usage;
-  console.log(`Done. Tracking ${orders.length} orders.`);
-  console.log(`Tokens: ${inputTokens} in, ${outputTokens} out, about $${costUsd(servedBy, inputTokens, outputTokens).toFixed(2)}`);
+  // Recorded as a manual mailbox check, so the app shows it like the daily one.
+  const result = await personalMailboxCheck("manual");
+  if (!result) {
+    console.log("Another mailbox check is running (the daily job?). Try again when it has finished.");
+  } else {
+    const orders = await createCore(deps).orders();
+    console.log(`${result.outcome}: ${result.read} read, ${result.failed} failed. Tracking ${orders.length} orders.`);
+    if (result.costUsd !== null) console.log(`About $${result.costUsd.toFixed(2)}`);
+    if (result.error) console.log(result.error);
+  }
 }
 process.exit(0);
