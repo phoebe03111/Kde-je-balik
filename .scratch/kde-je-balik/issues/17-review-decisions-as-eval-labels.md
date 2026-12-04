@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-human (implemented on `ticket/17-review-decisions-as-eval-labels`, awaiting review)
+**Status:** resolved
 
 ## Why
 
