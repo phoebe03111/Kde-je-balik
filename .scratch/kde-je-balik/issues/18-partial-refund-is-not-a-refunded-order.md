@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Why
 
@@ -26,3 +26,28 @@ That is a trap for the person: Remove on an Order's item removes the whole Order
 - Returns as their own flow (a parcel going back to the merchant).
 
 ## Comments
+
+### 2026-12-04 · Seen in the manual eval
+
+A real case: the person asked the shop to drop one item, the payment provider emailed that an amount was refunded for the order, and the rest was delivered. The agent extracted `order_refunded`, the Order went to the Review queue as `refunded`, and the person, reading it as an after-sales email, chose Remove, which removed the whole delivered Order. The decision was deleted by hand to bring the Order back.
+
+What this changes in the plan: **the refund email alone cannot tell partial from full.** It states an amount, not the order total, and the agent reads one email at a time. So narrowing the prompt is not enough. Options, to decide in triage:
+
+- Let the person decide: a refunded Order's Review queue item offers "Fully refunded (close it)" and "Partly refunded (keep tracking)". The item is already in the queue for the person's decision; this only names the two real choices. Cheapest, and the person knows.
+- Extract the refunded amount and the order total, and let the core compare. Needs both in emails (confirmations do not always state a total) and a currency check.
+
+Either way, Remove on an Order's item must say it removes the whole Order (see the Review queue dead ends in the build log).
+
+### 2026-12-04 · Triage: the person decides; the original scope is set aside
+
+The person chose the first option above. The original scope (narrow the prompt or add a `refundScope` field, corpus cases, a live eval) is set aside: the manual eval showed one email cannot carry the answer, and the cancelled or refunded Order already waits in the Review queue for the person.
+
+**Built:**
+
+- A new Review queue decision, `partial` (migration `20261205000000_review_decision_partial.sql`), only for a cancelled or refunded Order. The projection then records the merchant's email as a `partly_cancelled` or `partly_refunded` Order event and changes no status, so the Order is tracked as usual and can be marked received.
+- The queue item offers "Only part of it: keep tracking", "Fully refunded" (or "Fully cancelled", the old Track), and "Remove this order", which now asks for confirmation. The explanation says that one email cannot tell partial from full and that removing removes the whole Order.
+- A later full cancellation or refund still comes back: a partly cancelled Order that is then refunded gets a new `refunded` item to decide.
+- Not changed: the extraction prompt, the schema, the Q&A tool view (it does not show partial refunds).
+
+Checks: typecheck, 213 tests passed (1 skipped), `pnpm eval --oracle` 100%. No model calls.
+

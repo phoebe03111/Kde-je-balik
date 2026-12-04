@@ -286,6 +286,42 @@ describe("review queue: the person's decisions", () => {
     expect((await core.orders()).map((o) => o.merchantName)).toEqual([UNKNOWN_MERCHANT]);
   });
 
+  it("keeps a partly refunded Order tracked as usual, with the refund on its timeline (ticket 18)", async () => {
+    const { core } = setup(FERNHILL);
+    await core.ingest();
+    const [item] = await core.reviewQueue();
+    expect(item!.reason).toBe("refunded");
+
+    await core.resolveReview(item!.id, { action: "partial" });
+
+    const [order] = await core.orders();
+    expect(await core.reviewQueue()).toEqual([]);
+    expect(order!.status).toBe("Placed");
+    expect(isOpen(order!)).toBe(true);
+    expect(order!.events.map((e) => e.kind)).toEqual(["partly_refunded"]);
+    await core.setCollected(order!.merchantOrderNumber, true);
+    expect(summarise((await core.orders())[0]!).status).toBe("Collected");
+  });
+
+  it("keeps a partly cancelled Order tracked as usual", async () => {
+    const { core } = setup(LAMPY_SVIT);
+    await core.ingest();
+    const [item] = await core.reviewQueue();
+    await core.resolveReview(item!.id, { action: "partial" });
+
+    const [order] = await core.orders();
+    expect(order!.status).toBe("Placed");
+    expect(order!.events.map((e) => e.kind)).toEqual(["partly_cancelled"]);
+  });
+
+  it("refuses 'partial' for anything but a cancelled or refunded Order", async () => {
+    const { core } = setup([...KOSMETIKA_LIPA, UNMATCHED, FRIEND]);
+    await core.ingest();
+    for (const item of await core.reviewQueue()) {
+      await expect(core.resolveReview(item.id, { action: "partial" })).rejects.toThrow();
+    }
+  });
+
   it("attaches an email the agent set aside to a tracked Order, as a timeline entry only (ticket 19)", async () => {
     const { core } = setup([...KOSMETIKA_LIPA, FRIEND], { [FRIEND]: UNPLACED });
     await core.ingest();

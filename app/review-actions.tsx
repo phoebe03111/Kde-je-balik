@@ -27,6 +27,7 @@ export function ReviewActions({
   canTrack,
   attachTargets,
   canMarkMissed,
+  orderNews,
   merchantName,
   sender,
 }: {
@@ -36,6 +37,8 @@ export function ReviewActions({
   attachTargets: AttachTarget[] | null;
   /** An email the agent set aside: the person can say it is about an order that is not on the list. */
   canMarkMissed: boolean;
+  /** For a cancelled or refunded Order: which news the merchant sent. Removing it removes the whole Order. */
+  orderNews: "cancelled" | "refunded" | null;
   /** The merchant the person can ignore; null when the item names none. */
   merchantName: string | null;
   /** The sender of the item's first email, as the mail source gives it. */
@@ -60,12 +63,23 @@ export function ReviewActions({
 
   return (
     <div className="review-actions">
-      {canTrack && (
+      {orderNews ? (
         <div className="review-buttons">
-          <button type="button" className="button button-small" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "track" }))}>
-            Track
+          <button type="button" className="button button-small" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "partial" }))}>
+            Only part of it: keep tracking
+          </button>
+          <button type="button" className="button button-small button-quiet" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "track" }))}>
+            {orderNews === "refunded" ? "Fully refunded" : "Fully cancelled"}
           </button>
         </div>
+      ) : (
+        canTrack && (
+          <div className="review-buttons">
+            <button type="button" className="button button-small" disabled={pending} onClick={() => run(() => resolveReview(itemId, { action: "track" }))}>
+              Track
+            </button>
+          </div>
+        )
       )}
       <div className="remove-row">
         <label htmlFor={reasonId} className="small">
@@ -83,9 +97,13 @@ export function ReviewActions({
           type="button"
           className="button button-small button-quiet"
           disabled={pending}
-          onClick={() => run(() => resolveReview(itemId, reason ? { action: "remove", reason } : { action: "remove" }))}
+          onClick={() => {
+            // An Order's item removes the whole Order for good: ask first.
+            if (orderNews && !window.confirm("Remove this whole order from the list for good? Later emails will not bring it back.")) return;
+            run(() => resolveReview(itemId, reason ? { action: "remove", reason } : { action: "remove" }));
+          }}
         >
-          Remove
+          {orderNews ? "Remove this order" : "Remove"}
         </button>
       </div>
       {attachTargets && attachTargets.length > 0 && (

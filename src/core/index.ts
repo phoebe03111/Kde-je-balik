@@ -180,6 +180,9 @@ export function createCore({
      */
     async resolveReview(itemId: string, decision: ReviewAction): Promise<void> {
       const item = await findReviewItem(itemId);
+      if (decision.action === "partial" && item.reason !== "cancelled" && item.reason !== "refunded") {
+        throw new Error("Only a cancelled or refunded Order can be partly cancelled or refunded");
+      }
       if (decision.action === "track" && item.kind === "other") {
         throw new Error("The agent could not place this email, so there is nothing to track");
       }

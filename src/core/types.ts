@@ -46,8 +46,11 @@ export interface ParcelEvent {
 
 /** A dated Order-level Event. A merchant's "delivered" email never sets Parcel status. */
 export interface OrderEvent {
-  /** `linked_email`: an email the agent set aside, which the person attached to this Order. */
-  kind: "merchant_delivered" | "cancelled" | "refunded" | "linked_email";
+  /**
+   * `linked_email`: an email the agent set aside, which the person attached to this Order.
+   * `partly_cancelled`, `partly_refunded`: a cancellation or refund the person said covers only part of the Order.
+   */
+  kind: "merchant_delivered" | "cancelled" | "refunded" | "partly_cancelled" | "partly_refunded" | "linked_email";
   at: string;
   source: Source;
 }
@@ -124,6 +127,12 @@ export type RemoveReason = (typeof REMOVE_REASONS)[number] | "misclassified" | "
 /** What the person decided about a Review queue item. */
 export type ReviewAction =
   | { action: "track" }
+  /**
+   * Only for a cancelled or refunded Order: the cancellation or refund covers only
+   * part of it (one item dropped, a discount), so the Order is tracked as usual.
+   * One email cannot tell, since it states an amount and not the order total.
+   */
+  | { action: "partial" }
   | { action: "remove"; reason?: RemoveReason }
   /**
    * It belongs to this tracked Order. For an Unmatched parcel, or for an email

@@ -47,7 +47,7 @@ _Avoid_: Arrived, completed
 ### Review and modes
 
 **Review queue**:
-Items waiting for the person to decide whether to track or remove them: cancelled or refunded orders, Unmatched parcels, and extractions the agent is unsure about.
+Items waiting for the person to decide whether to track or remove them: cancelled or refunded orders, Unmatched parcels, and extractions the agent is unsure about. For a cancelled or refunded order the person can also say it was only partly cancelled or refunded (one item dropped, a discount): it is then tracked as usual. One email cannot tell partial from full, since it states an amount and not the order total.
 _Avoid_: Inbox, exceptions
 
 **Unmatched parcel**:

@@ -226,6 +226,11 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
       const key = `${kind}|${x.merchantOrderNumber}|${Date.parse(at)}`;
       if (!order || orderEventKeys.has(key)) continue;
       orderEventKeys.add(key);
+      // The person said this cancellation or refund covers only part of the Order: it changes no status.
+      if (kind !== "merchant_delivered" && decisions.get(reviewItemId.order(order.merchantOrderNumber, kind))?.action === "partial") {
+        order.events.push({ kind: kind === "cancelled" ? "partly_cancelled" : "partly_refunded", at, source: fact.source });
+        continue;
+      }
       order.events.push({ kind, at, source: fact.source });
       // Refunded outranks Cancelled; a cancelled or refunded Order is never reopened by email.
       if (kind === "refunded") order.status = "Refunded";

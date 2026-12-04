@@ -303,6 +303,8 @@ const ORDER_EVENT_TEXT: Record<OrderEvent["kind"], string> = {
   merchant_delivered: "Merchant says delivered (not a carrier status)",
   cancelled: "Merchant cancelled the order",
   refunded: "Merchant refunded the order",
+  partly_cancelled: "Merchant cancelled part of the order (you said)",
+  partly_refunded: "Merchant refunded part of the order (you said)",
   linked_email: "Email you linked to this order",
 };
 
@@ -378,9 +380,9 @@ function reviewExplanation(item: ReviewItem): string {
     case "unmatched_parcel":
       return "A carrier wrote about this parcel, but no order email explains it. Attach it to an order, track it on its own, or remove it.";
     case "cancelled":
-      return "Keep it on the list as Cancelled, or remove it.";
+      return "The merchant wrote that this order was cancelled. If only part of it was (say, one item), keep tracking it as usual. Removing it removes the whole order for good.";
     case "refunded":
-      return "Keep it on the list as Refunded, or remove it.";
+      return "The merchant wrote about a refund for this order. One email cannot tell a full refund from a partial one. If only part was refunded, keep tracking it as usual. Removing it removes the whole order for good.";
     case "unsure":
       return item.kind === "other"
         ? "The agent thinks this email is not about an order, but was not sure. Read it. If it is about one of your orders, attach it to that order; if it is about an order not on the list, say so; otherwise remove it."
@@ -445,6 +447,7 @@ function ReviewCard({
           canTrack={item.kind !== "other"}
           attachTargets={item.reason === "unmatched_parcel" || setAside ? attachTargets : null}
           canMarkMissed={setAside}
+          orderNews={item.reason === "cancelled" || item.reason === "refunded" ? item.reason : null}
           merchantName={item.merchantName && item.merchantName !== UNKNOWN_MERCHANT ? item.merchantName : null}
           sender={sender}
         />

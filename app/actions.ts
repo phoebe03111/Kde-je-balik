@@ -73,7 +73,7 @@ function cleanReviewAction(decision: ReviewAction): ReviewAction {
 function isReviewAction(value: unknown): value is ReviewAction {
   if (typeof value !== "object" || value === null) return false;
   const { action, merchantOrderNumber, reason } = value as Record<string, unknown>;
-  if (action === "track") return true;
+  if (action === "track" || action === "partial") return true;
   if (action === "remove") {
     return reason === undefined || reason === "misclassified" || (REMOVE_REASONS as readonly unknown[]).includes(reason);
   }

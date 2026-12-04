@@ -187,11 +187,13 @@ describe.each(ADAPTERS)("Repository contract: %s", (name, makeHarness) => {
       await repo.saveDecision({ itemId: "parcel:Z123456", action: "attach", merchantOrderNumber: "KL-204871", at: "t1" });
       await repo.saveDecision({ itemId: "order:LS-88:cancelled", action: "track", at: "t2" });
       await repo.saveDecision({ itemId: "email:msg-9", action: "remove", at: "t3" });
+      await repo.saveDecision({ itemId: "order:FH-1:refunded", action: "partial", at: "t5" });
       await repo.saveDecision({ itemId: "order:LS-88:cancelled", action: "remove", at: "t4" });
 
       const decisions = [...(await repo.listDecisions())].sort((a, b) => a.itemId.localeCompare(b.itemId));
       expect(decisions).toEqual([
         { itemId: "email:msg-9", action: "remove", at: "t3" },
+        { itemId: "order:FH-1:refunded", action: "partial", at: "t5" },
         { itemId: "order:LS-88:cancelled", action: "remove", at: "t4" },
         { itemId: "parcel:Z123456", action: "attach", merchantOrderNumber: "KL-204871", at: "t1" },
       ]);

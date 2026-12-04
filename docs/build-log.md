@@ -187,3 +187,10 @@ Rules:
 - Verified by: `test/review-queue.test.ts` (attach a set-aside email; refuse attaching one the agent placed), `test/collected.test.ts`, `test/review-scorecard.test.ts`.
 - Learned: the eval labels the person gives are only as good as the actions offered; a missing "the agent was wrong" button means the miss is never counted.
 
+## 2026-12-04 · ticket 18 · a partial refund removed a delivered Order
+- Symptom: in the manual eval, a delivered Order disappeared from the list. The person had asked the shop to drop one item; the payment provider emailed that an amount was refunded for the order. The agent extracted `order_refunded`, the Order went to the Review queue as refunded, and the person chose Remove with the reason "after-sales", reading the item as that email. Remove on an Order's item removes the whole Order for good.
+- Cause: two things. The refund email cannot tell partial from full (it states an amount, not the order total), so the agent's `order_refunded` was a fair reading of one email. And the Review queue offered only Track (keep it as Refunded) or Remove (drop the Order), with nothing for "only part of it", and Remove did not say it meant the whole Order.
+- Fix: the decision row was deleted by hand to bring the Order back. A new decision `partial` keeps a cancelled or refunded Order tracked as usual, with the email on its timeline. "Remove this order" asks for confirmation. Rejected for now: telling partial from full in the extraction (prompt or a scope field), because the information is not in the email.
+- Verified by: `test/review-queue.test.ts` (partly refunded and partly cancelled Orders stay tracked; `partial` refused for other items), repository contract test.
+- Learned: when the answer is not in the email, no prompt will find it; give the person the choice, and make the destructive option say what it destroys.
+

@@ -27,6 +27,7 @@ pnpm db:migrate --personal supabase/migrations/20261204010000_review_decision_af
 pnpm db:migrate --personal supabase/migrations/20261204020000_mailbox_checks.sql
 pnpm db:migrate --personal supabase/migrations/20261204030000_review_decision_misclassified.sql
 pnpm db:migrate --personal supabase/migrations/20261204040000_review_decision_not_mine.sql
+pnpm db:migrate --personal supabase/migrations/20261205000000_review_decision_partial.sql
 ```
 
 The `qa_usage` migration holds Demo mode's visitor limits; Personal mode has none, so it does not need that table.
