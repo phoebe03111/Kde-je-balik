@@ -184,7 +184,10 @@ export function createCore({
         throw new Error("The agent could not place this email, so there is nothing to track");
       }
       if (decision.action === "attach") {
-        if (item.reason !== "unmatched_parcel") throw new Error("Only an Unmatched parcel can be attached to an Order");
+        const setAside = item.reason === "unsure" && item.kind === "other";
+        if (item.reason !== "unmatched_parcel" && !setAside) {
+          throw new Error("Only an Unmatched parcel or an email the agent set aside can be attached to an Order");
+        }
         const tracked = (await loadOrders()).some((o) => o.merchantOrderNumber === decision.merchantOrderNumber);
         if (!tracked) throw new Error(`No tracked Order ${decision.merchantOrderNumber}`);
       }

@@ -43,6 +43,21 @@ describe("orders: reading tracked Orders without ingesting", () => {
 });
 
 describe("setCollected: the person ticks an Order as Collected", () => {
+  it("closes an Order that no email ever reports as delivered or picked up (ticket 19)", async () => {
+    for (const fixtures of [KOSMETIKA_LIPA.slice(0, 1), KOSMETIKA_LIPA.slice(0, 3)]) {
+      const core = coreWith(fixtures);
+      await core.ingest();
+      const before = summarise(order(await core.orders(), "KL-204871")).status;
+      expect(["Placed", "In transit"]).toContain(before);
+
+      await core.setCollected("KL-204871", true);
+      const kl = order(await core.orders(), "KL-204871");
+      expect(summarise(kl).status).toBe("Collected");
+      expect(isOpen(kl)).toBe(false);
+      expect(await core.followUps()).toEqual([]);
+    }
+  });
+
   it("sets the Order to Collected and closes it", async () => {
     const core = coreWith(KOSMETIKA_LIPA);
     await core.ingest();

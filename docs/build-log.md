@@ -172,3 +172,18 @@ Rules:
 - Second symptom: that dry run then failed looking up senders with 403 `usageLimits/rateLimitExceeded` (Google's reason code only; read-only scope was fine). Eight unpaced parallel metadata requests outran Gmail's per-user rate limit, and five retries waiting 31 s in all did not outlast it. Now: 4 in parallel, requests started at most every 50 ms (about 40% of the limit), Retry-After honoured, six retries.
 - Verified by: `test/gmail-senders.test.ts` (query building, domain parsing, top-15 tally) and `test/gmail-mail-source.test.ts` (metadata-only lookup, pacing, Retry-After, retries).
 - Learned: a filter tuned on a synthetic corpus says nothing about recall or volume on real mail; a free dry run against the real mailbox before the first paid run is what caught it, and showing sender domains with counts turned the tuning into a few quick decisions only the person could make.
+
+## 2026-12-04 · ticket 19 · the Q&A said "the merchant says delivered" for any Order event
+- Symptom: found while adding a fourth kind of Order event (an email the person links to an Order). The Q&A tool view set `merchantSaysDelivered` to `order.events.length > 0`, so a cancelled or refunded Order also reported that the merchant said it was delivered. No eval caught it: the Q&A corpus has no question about a cancelled Order's delivery.
+- Cause: when the field was written, merchant delivery was the only Order event; cancellation and refund events were added later without revisiting it.
+- Fix: `order.events.some((e) => e.kind === "merchant_delivered")`.
+- Verified by: `test/qa-tool-view.test.ts`, which fails on the old line for cancelled, refunded and linked events. `pnpm eval --oracle` still 100%.
+- Learned: a boolean derived from "the list is not empty" silently changes meaning when the list gains new kinds; derive it from the kind it is about.
+
+## 2026-12-04 · ticket 19 · the manual eval found three Review queue dead ends
+- Symptom: in the first manual eval on a real mailbox, the person found (1) home deliveries with no delivered email stuck at Out for delivery with no way to close them, (2) emails the agent set aside as not about an order that were shipping notices, with no Track and no Attach offered, and (3) that the only way to clear them was a button labelled Remove, which reads as "this is not an order".
+- Cause: the Collected tick was shown only for a Parcel Ready for pickup; an unsure email guessed `other` has no order data, so Track has nothing to add and Attach (by tracking number) has nothing to match; and the first fix offered a Remove reason "agent missed it", which kept the contradiction.
+- Fix: the tick shows on every open Order ("Mark as received" unless at a pickup point). A set-aside email can be attached to a tracked Order by the person, which adds an "Email you linked" timeline entry and changes no status; or marked "About an order not on the list". Both count as the agent's miss in `pnpm personal:scorecard`. Considered: re-reading the email with the model and a hint, which could recover a tracking number; left for later because each click costs money.
+- Verified by: `test/review-queue.test.ts` (attach a set-aside email; refuse attaching one the agent placed), `test/collected.test.ts`, `test/review-scorecard.test.ts`.
+- Learned: the eval labels the person gives are only as good as the actions offered; a missing "the agent was wrong" button means the miss is never counted.
+

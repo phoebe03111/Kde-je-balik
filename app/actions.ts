@@ -67,14 +67,16 @@ function cleanReviewAction(decision: ReviewAction): ReviewAction {
 
 /**
  * Server actions take any value from the browser: accept only the three decision
- * shapes. A remove reason must be one the person can pick (`ignored_sender` is
- * the core's own).
+ * shapes. A remove reason must be one the person can pick, or `misclassified`
+ * from its own button (`ignored_sender` is the core's own).
  */
 function isReviewAction(value: unknown): value is ReviewAction {
   if (typeof value !== "object" || value === null) return false;
   const { action, merchantOrderNumber, reason } = value as Record<string, unknown>;
   if (action === "track") return true;
-  if (action === "remove") return reason === undefined || (REMOVE_REASONS as readonly unknown[]).includes(reason);
+  if (action === "remove") {
+    return reason === undefined || reason === "misclassified" || (REMOVE_REASONS as readonly unknown[]).includes(reason);
+  }
   return action === "attach" && typeof merchantOrderNumber === "string";
 }
 

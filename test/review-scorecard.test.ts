@@ -34,6 +34,8 @@ const facts = [
   fact("m5", "carrier_update"),
   fact("m6", "other"),
   fact("m7", "other"),
+  fact("m8", "other", true),
+  fact("m9", "other", true),
 ];
 
 describe("Review queue scorecard", () => {
@@ -42,7 +44,9 @@ describe("Review queue scorecard", () => {
     decisions: [
       { itemId: "email:m1", action: "track", at: "t" },
       { itemId: "email:m2", action: "remove", reason: "duplicate", at: "t" },
-      { itemId: "email:m3", action: "remove", reason: "ignored_sender", at: "t" },
+      { itemId: "email:m3", action: "remove", reason: "misclassified", at: "t" },
+      { itemId: "email:m8", action: "attach", merchantOrderNumber: "KL-1", at: "t" },
+      { itemId: "email:m9", action: "remove", reason: "not_an_order", at: "t" },
       { itemId: "parcel:Z123", action: "attach", merchantOrderNumber: "KL-1", at: "t" },
       { itemId: "parcel:Z456", action: "remove", at: "t" },
       { itemId: "order:LS-88:refunded", action: "track", at: "t" },
@@ -57,11 +61,11 @@ describe("Review queue scorecard", () => {
 
   it("counts each decision and waiting item under its Review reason", () => {
     expect(card).toEqual({
-      facts: 7,
-      kinds: { order_confirmation: 2, other: 4, carrier_update: 1 },
+      facts: 9,
+      kinds: { order_confirmation: 2, other: 6, carrier_update: 1 },
       unsure: {
         order_confirmation: { track: 1, "remove:duplicate": 1 },
-        other: { "remove:ignored_sender": 1, waiting: 1 },
+        other: { "remove:misclassified": 1, attach: 1, "remove:not_an_order": 1, waiting: 1 },
       },
       unmatchedParcels: { attach: 1, remove: 1, waiting: 1 },
       cancelledOrRefunded: { track: 1 },
@@ -74,6 +78,7 @@ describe("Review queue scorecard", () => {
     const text = formatScorecard(card).join("\n");
     expect(text).toContain("order_confirmation: remove:duplicate 1 · track 1 (track 50% of decided)");
     expect(text).toContain("Unmatched parcels: attach 1 · remove 1 · waiting 1 (attach 50% of decided)");
+    expect(text).toContain("other: attach 1 · remove:misclassified 1 · remove:not_an_order 1 · waiting 1 (agent missed 67% of decided)");
     expect(text).toContain("Not reviewable: 2 email(s)");
     for (const secret of ["Lampy Svit", "LS-88", "Z999", "Z123", "KL-1", "m1", "a@b.example"]) {
       expect(text).not.toContain(secret);

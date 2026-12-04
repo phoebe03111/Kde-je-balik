@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { REMOVE_REASONS, type RemoveReason } from "../src/core/types";
+import { REMOVE_REASONS } from "../src/core/types";
 import { ignore, resolveReview } from "./actions";
 
 /** The reasons the person can give for a remove. Optional, and only for counting (ticket 17). */
@@ -25,13 +25,16 @@ export function ReviewActions({
   itemId,
   canTrack,
   attachTargets,
+  canMarkMissed,
   merchantName,
   sender,
 }: {
   itemId: string;
   canTrack: boolean;
-  /** Tracked Orders an Unmatched parcel can be attached to; null for other items. */
+  /** Tracked Orders the item can be attached to (an Unmatched parcel, or an email the agent set aside); null otherwise. */
   attachTargets: AttachTarget[] | null;
+  /** An email the agent set aside: the person can say it is about an order that is not on the list. */
+  canMarkMissed: boolean;
   /** The merchant the person can ignore; null when the item names none. */
   merchantName: string | null;
   /** The sender of the item's first email, as the mail source gives it. */
@@ -40,7 +43,7 @@ export function ReviewActions({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [target, setTarget] = useState(attachTargets?.[0]?.merchantOrderNumber ?? "");
-  const [reason, setReason] = useState<RemoveReason | "">("");
+  const [reason, setReason] = useState<(typeof REMOVE_REASONS)[number] | "">("");
   const selectId = useId();
   const reasonId = useId();
 
@@ -67,7 +70,7 @@ export function ReviewActions({
         <label htmlFor={reasonId} className="small">
           Why remove? (optional)
         </label>
-        <select id={reasonId} value={reason} disabled={pending} onChange={(e) => setReason(e.target.value as RemoveReason | "")}>
+        <select id={reasonId} value={reason} disabled={pending} onChange={(e) => setReason(e.target.value as (typeof REMOVE_REASONS)[number] | "")}>
           <option value="">No reason</option>
           {REMOVE_REASONS.map((r) => (
             <option key={r} value={r}>
@@ -103,6 +106,19 @@ export function ReviewActions({
             onClick={() => run(() => resolveReview(itemId, { action: "attach", merchantOrderNumber: target }))}
           >
             Attach
+          </button>
+        </div>
+      )}
+      {canMarkMissed && (
+        <div className="review-buttons">
+          <button
+            type="button"
+            className="button button-small button-quiet"
+            disabled={pending}
+            title="The agent was wrong: this email is about an order, but that order is not on the list."
+            onClick={() => run(() => resolveReview(itemId, { action: "remove", reason: "misclassified" }))}
+          >
+            About an order not on the list
           </button>
         </div>
       )}

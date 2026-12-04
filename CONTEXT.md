@@ -37,8 +37,8 @@ The carrier reports the Parcel is at a pickup point. It carries a collection dea
 _Avoid_: Arrived, waiting
 
 **Collected**:
-The person has taken the Parcel from the pickup point. Only the person can set it; it is never inferred from email.
-_Avoid_: Picked up, received, delivered
+The person has the Order: taken from the pickup point, or delivered to them when no email says so. Only the person can set it; it is never inferred from email. The app labels the tick "collected" when a Parcel is Ready for pickup and "received" otherwise; it is one mark.
+_Avoid_: Picked up, delivered (Delivered is the carrier's own report)
 
 **Delivered**:
 The carrier confirms delivery to the person's address. A merchant's own "delivered" email is not enough to set it.

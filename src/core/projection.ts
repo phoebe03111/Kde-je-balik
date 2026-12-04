@@ -99,7 +99,9 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
   const queue: ReviewItem[] = [];
 
   // 0. An extraction the agent is unsure about counts only once the person tracks it.
+  // An email the person attached to an Order adds only a timeline entry: its extraction holds no order data.
   const applied: Fact[] = [];
+  const linked: { fact: Fact; orderNumber: string }[] = [];
   for (const fact of facts) {
     if (!fact.extraction.unsure) {
       applied.push(fact);
@@ -108,6 +110,7 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
     const id = reviewItemId.unsure(fact.source.messageId);
     const decision = decisions.get(id);
     if (decision?.action === "track") applied.push(fact);
+    else if (decision?.action === "attach") linked.push({ fact, orderNumber: decision.merchantOrderNumber });
     else if (!decision) queue.push(unsureItem(id, fact));
   }
 
@@ -262,6 +265,14 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
   for (const { merchantOrderNumber, at } of person.collected ?? []) {
     const order = orders.get(merchantOrderNumber);
     if (order) order.collectedAt = at;
+  }
+
+  // 4b. Emails the person attached to an Order: a timeline entry, no status change.
+  for (const { fact, orderNumber } of linked) {
+    const order = orders.get(orderNumber);
+    if (!order) continue;
+    order.events.push({ kind: "linked_email", at: factTime(fact), source: fact.source });
+    order.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   }
 
   // 5. Orders the person has to decide on. Removing any of an Order's items

@@ -166,7 +166,7 @@ function toolView(order: Order, withTimeline: boolean) {
     open: isOpen(order),
     status: orderStatus(order),
     pickupDeadline: deadline(order),
-    merchantSaysDelivered: order.events.length > 0,
+    merchantSaysDelivered: order.events.some((e) => e.kind === "merchant_delivered"),
     parcels: order.parcels.map((p) => ({
       ...parcelSummary(p),
       lastEventAt: p.events.at(-1)?.at ?? null,

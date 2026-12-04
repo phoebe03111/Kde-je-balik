@@ -100,13 +100,14 @@ export function formatScorecard(card: Scorecard): string[] {
           .map(([k, n]) => `${k} ${n}`)
           .join(" · ");
   const total = (counts: Record<string, number>) => Object.values(counts).reduce((s, n) => s + n, 0);
-  const share = (counts: Outcomes, keyPrefix: string) => {
+  /** The share of decided items whose outcome is one of `keys` (a key also matches its `key:reason` forms). */
+  const share = (counts: Outcomes, label: string, keys: string[]) => {
     const decided = total(counts) - (counts.waiting ?? 0);
     if (decided === 0) return "";
     const n = Object.entries(counts)
-      .filter(([k]) => k === keyPrefix || k.startsWith(`${keyPrefix}:`))
+      .filter(([k]) => keys.some((key) => k === key || k.startsWith(`${key}:`)))
       .reduce((s, [, v]) => s + v, 0);
-    return ` (${keyPrefix} ${Math.round((100 * n) / decided)}% of decided)`;
+    return ` (${label} ${Math.round((100 * n) / decided)}% of decided)`;
   };
 
   const lines = [`Facts: ${card.facts} · ${list(card.kinds)}`, "", "Unsure emails, by the kind the agent guessed:"];
@@ -114,11 +115,15 @@ export function formatScorecard(card: Scorecard): string[] {
   if (guesses.length === 0) lines.push("  none");
   for (const kind of guesses) {
     const counts = card.unsure[kind]!;
-    lines.push(`  ${kind}: ${list(counts)}${share(counts, "track")}`);
+    // An email the agent called `other` cannot be tracked: the telling share is how often it was
+    // about an order after all (attached to one, or marked as about an order not on the list).
+    const telling =
+      kind === "other" ? share(counts, "agent missed", ["attach", "remove:misclassified"]) : share(counts, "track", ["track"]);
+    lines.push(`  ${kind}: ${list(counts)}${telling}`);
   }
   lines.push(
     "",
-    `Unmatched parcels: ${list(card.unmatchedParcels)}${share(card.unmatchedParcels, "attach")}`,
+    `Unmatched parcels: ${list(card.unmatchedParcels)}${share(card.unmatchedParcels, "attach", ["attach"])}`,
     `Cancelled or refunded Orders: ${list(card.cancelledOrRefunded)}`,
     `Ignore list: ${card.ignored.senders} sender(s), ${card.ignored.merchants} merchant(s)`,
     "",

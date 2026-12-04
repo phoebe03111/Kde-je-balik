@@ -46,7 +46,8 @@ export interface ParcelEvent {
 
 /** A dated Order-level Event. A merchant's "delivered" email never sets Parcel status. */
 export interface OrderEvent {
-  kind: "merchant_delivered" | "cancelled" | "refunded";
+  /** `linked_email`: an email the agent set aside, which the person attached to this Order. */
+  kind: "merchant_delivered" | "cancelled" | "refunded" | "linked_email";
   at: string;
   source: Source;
 }
@@ -110,17 +111,22 @@ export interface ReviewItem {
 /**
  * Why a Review queue item was removed. The person picks one of REMOVE_REASONS,
  * or none (`after_sales`: about an Order, but nothing to track, such as a
- * complaint or a discount for a damaged item); `ignored_sender` is set by the core when ignoring a sender removes
+ * complaint or a discount for a damaged item). `misclassified` has its own
+ * button: the agent set the email aside as not about an order, but it is, and
+ * there is no tracked Order to attach it to. `ignored_sender` is set by the core when ignoring a sender removes
  * the sender's other waiting items. A fixed list, so nothing personal is typed in.
  */
 export const REMOVE_REASONS = ["not_an_order", "after_sales", "duplicate", "not_interested"] as const;
-export type RemoveReason = (typeof REMOVE_REASONS)[number] | "ignored_sender";
+export type RemoveReason = (typeof REMOVE_REASONS)[number] | "misclassified" | "ignored_sender";
 
 /** What the person decided about a Review queue item. */
 export type ReviewAction =
   | { action: "track" }
   | { action: "remove"; reason?: RemoveReason }
-  /** Only for an Unmatched parcel: it belongs to this tracked Order. */
+  /**
+   * It belongs to this tracked Order. For an Unmatched parcel, or for an email
+   * the agent set aside (unsure, guessed `other`) that the person knows is about the Order.
+   */
   | { action: "attach"; merchantOrderNumber: string };
 
 export type ReviewDecision = ReviewAction & { itemId: string; at: string };

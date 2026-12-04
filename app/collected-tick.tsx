@@ -3,8 +3,11 @@
 import { useOptimistic, useTransition } from "react";
 import { setCollected } from "./actions";
 
-/** The person's Collected tick: the only way an Order becomes Collected. */
-export function CollectedTick({ orderNumber, collected }: { orderNumber: string; collected: boolean }) {
+/**
+ * The person's Collected tick: the only way an Order becomes Collected. The
+ * label says "collected" or "received" to fit the Order.
+ */
+export function CollectedTick({ orderNumber, collected, label }: { orderNumber: string; collected: boolean; label: string }) {
   const [pending, startTransition] = useTransition();
   const [checked, setChecked] = useOptimistic(collected);
 
@@ -22,7 +25,7 @@ export function CollectedTick({ orderNumber, collected }: { orderNumber: string;
           });
         }}
       />
-      Mark as collected
+      {label}
     </label>
   );
 }

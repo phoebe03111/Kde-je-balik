@@ -209,12 +209,14 @@ describe.each(ADAPTERS)("Repository contract: %s", (name, makeHarness) => {
       await fresh();
       await repo.saveDecision({ itemId: "email:msg-9", action: "remove", reason: "not_an_order", at: "t1" });
       await repo.saveDecision({ itemId: "email:msg-8", action: "remove", reason: "after_sales", at: "t5" });
+      await repo.saveDecision({ itemId: "email:msg-6", action: "remove", reason: "misclassified", at: "t6" });
       await repo.saveDecision({ itemId: "email:msg-7", action: "remove", reason: "ignored_sender", at: "t2" });
       await repo.saveDecision({ itemId: "order:LS-88:cancelled", action: "remove", reason: "duplicate", at: "t3" });
       await repo.saveDecision({ itemId: "order:LS-88:cancelled", action: "track", at: "t4" });
 
       const decisions = [...(await repo.listDecisions())].sort((a, b) => a.itemId.localeCompare(b.itemId));
       expect(decisions).toEqual([
+        { itemId: "email:msg-6", action: "remove", reason: "misclassified", at: "t6" },
         { itemId: "email:msg-7", action: "remove", reason: "ignored_sender", at: "t2" },
         { itemId: "email:msg-8", action: "remove", reason: "after_sales", at: "t5" },
         { itemId: "email:msg-9", action: "remove", reason: "not_an_order", at: "t1" },

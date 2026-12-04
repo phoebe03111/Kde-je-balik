@@ -286,6 +286,32 @@ describe("review queue: the person's decisions", () => {
     expect((await core.orders()).map((o) => o.merchantName)).toEqual([UNKNOWN_MERCHANT]);
   });
 
+  it("attaches an email the agent set aside to a tracked Order, as a timeline entry only (ticket 19)", async () => {
+    const { core } = setup([...KOSMETIKA_LIPA, FRIEND], { [FRIEND]: UNPLACED });
+    await core.ingest();
+    const before = (await core.orders()).find((o) => o.merchantOrderNumber === "KL-204871")!;
+    const setAside = (await core.reviewQueue()).find((i) => i.reason === "unsure")!;
+
+    await core.resolveReview(setAside.id, { action: "attach", merchantOrderNumber: "KL-204871" });
+
+    const after = (await core.orders()).find((o) => o.merchantOrderNumber === "KL-204871")!;
+    expect(await core.reviewQueue()).toEqual([]);
+    expect(after.events).toEqual([expect.objectContaining({ kind: "linked_email", source: { messageId: FRIEND } })]);
+    expect({ ...after, events: [] }).toEqual({ ...before, events: [] });
+    expect(summarise(after).status).toBe(summarise(before).status);
+  });
+
+  it("refuses to attach an unsure email the agent did place: that one is tracked instead", async () => {
+    const { core } = setup([...KOSMETIKA_LIPA, FRIEND]);
+    await core.ingest();
+    const unsure = (await core.reviewQueue()).find((i) => i.reason === "unsure")!;
+    expect(unsure.kind).not.toBe("other");
+
+    await expect(
+      core.resolveReview(unsure.id, { action: "attach", merchantOrderNumber: "KL-204871" }),
+    ).rejects.toThrow();
+  });
+
   it("refuses to attach to an Order that is not tracked, or to attach anything but an Unmatched parcel", async () => {
     const { core } = setup([...KOSMETIKA_LIPA, UNMATCHED, ...LAMPY_SVIT]);
     await core.ingest();

@@ -82,6 +82,15 @@ function SourceLink({ source, className, children }: { source: Source; className
   );
 }
 
+/**
+ * The person's tick, in words that fit the Order: "Collected" for a Parcel
+ * waiting at a pickup point, "Received" for one that comes to the door or whose
+ * emails say nothing. It is the same Collected mark either way.
+ */
+function haveWord(order: Order): "Collected" | "Received" {
+  return order.parcels.some((p) => p.status === "Ready for pickup") ? "Collected" : "Received";
+}
+
 function statusNote({ order, summary }: Row): string {
   switch (summary.status) {
     case "Placed":
@@ -99,7 +108,7 @@ function statusNote({ order, summary }: Row): string {
     case "Exception":
       return "The carrier reported a problem";
     case "Collected":
-      return "Marked collected by you";
+      return `Marked ${haveWord(order).toLowerCase()} by you`;
     case "Delivered":
       return "Delivered by the carrier";
     case "Cancelled":
@@ -204,7 +213,9 @@ function OrderCard({ row }: { row: Row }) {
   const deadlineSoon = followUps.find((r) => r.kind === "deadline_soon");
   const stuck = followUps.filter((r) => r.kind === "stuck");
   const stage = STAGE[summary.status];
-  const canTick = order.collectedAt !== null || order.parcels.some((p) => p.status === "Ready for pickup");
+  // Any open Order can be ticked: some carriers never email that a parcel was delivered or picked up (ticket 19).
+  const canTick = order.collectedAt !== null || isOpen(order);
+  const word = haveWord(order);
   const carriers = [...new Set(order.parcels.map((p) => p.carrier).filter((c) => c !== null))];
   const shipping =
     carriers.length > 0
@@ -232,7 +243,9 @@ function OrderCard({ row }: { row: Row }) {
 
         <div className="order-status">
           <div className="status-line">
-            <span className={`pill pill-${summary.status.toLowerCase().replaceAll(" ", "-")}`}>{summary.status}</span>
+            <span className={`pill pill-${summary.status.toLowerCase().replaceAll(" ", "-")}`}>
+              {summary.status === "Collected" ? word : summary.status}
+            </span>
             <span className="note">{statusNote(row)}</span>
           </div>
           {stage >= 0 && (
@@ -256,7 +269,9 @@ function OrderCard({ row }: { row: Row }) {
         </div>
 
         <div className="order-actions">
-          {canTick && <CollectedTick orderNumber={order.merchantOrderNumber} collected={order.collectedAt !== null} />}
+          {canTick && (
+            <CollectedTick orderNumber={order.merchantOrderNumber} collected={order.collectedAt !== null} label={`Mark as ${word.toLowerCase()}`} />
+          )}
           <SourceLink source={order.source} className="small">
             Open original email
           </SourceLink>
@@ -288,6 +303,7 @@ const ORDER_EVENT_TEXT: Record<OrderEvent["kind"], string> = {
   merchant_delivered: "Merchant says delivered (not a carrier status)",
   cancelled: "Merchant cancelled the order",
   refunded: "Merchant refunded the order",
+  linked_email: "Email you linked to this order",
 };
 
 function Timeline({ order }: { order: Order }) {
@@ -367,7 +383,7 @@ function reviewExplanation(item: ReviewItem): string {
       return "Keep it on the list as Refunded, or remove it.";
     case "unsure":
       return item.kind === "other"
-        ? "This email mentions a purchase but is not from a merchant or carrier the agent recognises. Read it, then remove it or ignore its sender."
+        ? "The agent thinks this email is not about an order, but was not sure. Read it. If it is about one of your orders, attach it to that order; if it is about an order not on the list, say so; otherwise remove it."
         : `This looks like ${KIND_TEXT[item.kind ?? "other"]}, but the agent had to guess. Track it if that is right.`;
   }
 }
@@ -392,6 +408,8 @@ function ReviewCard({
   attachTargets: AttachTarget[];
 }) {
   const title = item.merchantName ?? item.carrier ?? sender ?? "Unknown sender";
+  // An email the agent set aside: no order data to track, but the person can say where it belongs.
+  const setAside = item.reason === "unsure" && item.kind === "other";
   const details = [
     item.merchantOrderNumber && `Order ${item.merchantOrderNumber}`,
     item.trackingNumber && `Parcel ${item.trackingNumber}${item.carrier ? ` · ${item.carrier}` : ""}`,
@@ -425,7 +443,8 @@ function ReviewCard({
         <ReviewActions
           itemId={item.id}
           canTrack={item.kind !== "other"}
-          attachTargets={item.reason === "unmatched_parcel" ? attachTargets : null}
+          attachTargets={item.reason === "unmatched_parcel" || setAside ? attachTargets : null}
+          canMarkMissed={setAside}
           merchantName={item.merchantName && item.merchantName !== UNKNOWN_MERCHANT ? item.merchantName : null}
           sender={sender}
         />
