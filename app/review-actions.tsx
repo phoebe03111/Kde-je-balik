@@ -7,6 +7,7 @@ import { ignore, resolveReview } from "./actions";
 /** The reasons the person can give for a remove. Optional, and only for counting (ticket 17). */
 const REMOVE_REASON_LABELS: Record<(typeof REMOVE_REASONS)[number], string> = {
   not_an_order: "Not an order",
+  after_sales: "After-sales (support, complaint)",
   duplicate: "Duplicate",
   not_interested: "Not interested",
 };

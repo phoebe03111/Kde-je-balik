@@ -46,3 +46,7 @@ The public corpus (`evals/corpus/`) is invented, so it shows behaviour, not accu
 **Before merging:** apply the migration to the Demo database first (`docs/deploy-demo.md`), or the deployed page fails reading `review_decisions.reason`. Apply it to the Personal database too (`docs/personal-mode.md`).
 
 Checks: typecheck, 185 tests passed (1 skipped), `pnpm build` passes. No model calls.
+
+### 2026-12-04 · 17b: `after_sales` reason
+
+The person asked how to handle an order-related email that needs no tracking (a damaged item, then support mail asking for a discount). Remove it; but `not_an_order` would hide that the agent was unsure about after-sales mail specifically. Added `after_sales` (migration `20261204010000_review_decision_after_sales.sql`, which replaces the reason check). If the scorecard shows many, the extraction prompt should name support, complaints and claims (reklamace) under `other`. A partial refund from such a thread is ticket 18.

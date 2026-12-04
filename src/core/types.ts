@@ -108,11 +108,12 @@ export interface ReviewItem {
 }
 
 /**
- * Why a Review queue item was removed. The person picks one of the first three,
- * or none; `ignored_sender` is set by the core when ignoring a sender removes
+ * Why a Review queue item was removed. The person picks one of REMOVE_REASONS,
+ * or none (`after_sales`: about an Order, but nothing to track, such as a
+ * complaint or a discount for a damaged item); `ignored_sender` is set by the core when ignoring a sender removes
  * the sender's other waiting items. A fixed list, so nothing personal is typed in.
  */
-export const REMOVE_REASONS = ["not_an_order", "duplicate", "not_interested"] as const;
+export const REMOVE_REASONS = ["not_an_order", "after_sales", "duplicate", "not_interested"] as const;
 export type RemoveReason = (typeof REMOVE_REASONS)[number] | "ignored_sender";
 
 /** What the person decided about a Review queue item. */

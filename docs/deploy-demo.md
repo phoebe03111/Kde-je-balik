@@ -17,6 +17,7 @@ The Demo database needs every migration in `supabase/migrations/`, oldest first,
 ```sh
 pnpm db:migrate supabase/migrations/20261203000000_qa_usage.sql
 pnpm db:migrate supabase/migrations/20261204000000_review_decision_reason.sql
+pnpm db:migrate supabase/migrations/20261204010000_review_decision_after_sales.sql
 ```
 
 Each file runs once; running it again fails because the tables exist.
