@@ -8,6 +8,9 @@ coverage/
 .env*
 !.env.example
 
+# Personal-mode notes with real mailbox content (manual evals): never committed
+.private/
+
 # OS
 .DS_Store
 
