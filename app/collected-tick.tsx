@@ -5,8 +5,8 @@ import { setCancelled, setCollected } from "./actions";
 
 /**
  * The person's own mark on an Order: Collected (the only way an Order becomes
- * Collected; the label says "collected" or "received" to fit the Order), or,
- * with kind "cancelled", cancelled by them (ticket 20).
+ * Collected; the page calls it "received"), or, with kind "cancelled",
+ * cancelled by them (ticket 20).
  */
 export function CollectedTick({
   orderNumber,

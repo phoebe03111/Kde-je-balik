@@ -70,6 +70,10 @@ export interface Order {
   merchantName: string;
   merchantOrderNumber: string;
   status: OrderStatus;
+  /**
+   * YYYY-MM-DD: the confirmation's own order date, else the day it arrived.
+   * Null for an Order found only through its Parcel (no confirmation).
+   */
   placedAt: string | null;
   items: Item[];
   source: Source;

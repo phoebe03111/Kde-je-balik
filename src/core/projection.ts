@@ -135,7 +135,8 @@ export function project(facts: Fact[], person: PersonInput = {}): Projection {
       merchantName,
       merchantOrderNumber,
       status: "Placed",
-      placedAt: orderedAt,
+      // The email's own order date, else the day the confirmation arrived: it is sent when the order is placed.
+      placedAt: orderedAt ?? fact.receivedAt.slice(0, 10),
       // Facts stored before Items had an English name fall back to the name as written.
       items: items.map((item) => ({ ...item, nameEnglish: item.nameEnglish ?? item.name })),
       source: fact.source,

@@ -60,28 +60,32 @@ interface Row {
   followUps: FollowUpReason[];
 }
 
-/** Orders that need attention first, then by status, then the most recent news first. */
+/**
+ * Open Orders first, most pressing at the top: those that need attention, then
+ * by status, then the nearest pickup deadline. Finished Orders (Collected,
+ * Received, Delivered) are one group below. Within each, the newest order first.
+ */
 function byPressing(a: Row, b: Row): number {
-  return (
-    Number(b.followUps.length > 0) - Number(a.followUps.length > 0) ||
-    RANK.indexOf(a.summary.status) - RANK.indexOf(b.summary.status) ||
-    (a.summary.deadline ?? "9999").localeCompare(b.summary.deadline ?? "9999") ||
-    lastNews(b.order) - lastNews(a.order) ||
-    a.order.merchantName.localeCompare(b.order.merchantName)
-  );
+  const openA = isOpen(a.order);
+  const openB = isOpen(b.order);
+  if (openA !== openB) return openA ? -1 : 1;
+  if (openA) {
+    const pressing =
+      Number(b.followUps.length > 0) - Number(a.followUps.length > 0) ||
+      RANK.indexOf(a.summary.status) - RANK.indexOf(b.summary.status) ||
+      (a.summary.deadline ?? "9999").localeCompare(b.summary.deadline ?? "9999");
+    if (pressing) return pressing;
+  }
+  return orderDate(b.order) - orderDate(a.order) || a.order.merchantName.localeCompare(b.order.merchantName);
 }
 
-/** When the Order last had news from an email: its confirmation date, a Parcel Event or an Order event. */
-function lastNews(order: Order): number {
-  const times = [
-    order.placedAt,
-    ...order.parcels.flatMap((p) => p.events.map((e) => e.at)),
-    ...order.events.map((e) => e.at),
-  ]
-    .filter((t): t is string => t !== null)
+/** When the Order was placed: its confirmation's date, else its earliest email news (an Order found only through its Parcel). */
+function orderDate(order: Order): number {
+  if (order.placedAt) return Date.parse(order.placedAt);
+  const times = [...order.parcels.flatMap((p) => p.events.map((e) => e.at)), ...order.events.map((e) => e.at)]
     .map((t) => Date.parse(t))
     .filter((t) => !Number.isNaN(t));
-  return times.length > 0 ? Math.max(...times) : 0;
+  return times.length > 0 ? Math.min(...times) : 0;
 }
 
 function sourceHref(source: Source): string {
@@ -103,12 +107,14 @@ function cancelledByYou(order: Order): boolean {
 }
 
 /**
- * The person's tick, in words that fit the Order: "Collected" for a Parcel
- * waiting at a pickup point, "Received" for one that comes to the door or whose
- * emails say nothing. It is the same Collected mark either way.
+ * The status as the page shows it. Collected (the person's tick) and Delivered
+ * (the carrier's report) both mean the person has it: one label, "Received";
+ * the note says who said so. Cancelled by the person's own mark says so.
  */
-function haveWord(order: Order): "Collected" | "Received" {
-  return order.parcels.some((p) => p.status === "Ready for pickup") ? "Collected" : "Received";
+function statusLabel(order: Order, status: Status): string {
+  if (status === "Collected" || status === "Delivered") return "Received";
+  if (cancelledByYou(order)) return "Cancelled by you";
+  return status;
 }
 
 function statusNote({ order, summary }: Row): string {
@@ -128,7 +134,7 @@ function statusNote({ order, summary }: Row): string {
     case "Exception":
       return "The carrier reported a problem";
     case "Collected":
-      return `Marked ${haveWord(order).toLowerCase()} by you`;
+      return order.collectedAt ? `You marked it received on ${formatDate(order.collectedAt.slice(0, 10))}` : "You marked it received";
     case "Delivered":
       return "Delivered by the carrier";
     case "Cancelled":
@@ -255,7 +261,6 @@ function OrderCard({ row }: { row: Row }) {
   const canTick = order.collectedAt !== null || isOpen(order);
   // The person can cancel any open Order, and undo their own cancellation; a Collected Order is not open (ticket 20).
   const canCancel = isOpen(order) || cancelledByYou(order);
-  const word = haveWord(order);
   const carriers = [...new Set(order.parcels.map((p) => p.carrier).filter((c) => c !== null))];
   const shipping =
     carriers.length > 0
@@ -284,7 +289,7 @@ function OrderCard({ row }: { row: Row }) {
         <div className="order-status">
           <div className="status-line">
             <span className={`pill pill-${summary.status.toLowerCase().replaceAll(" ", "-")}`}>
-              {summary.status === "Collected" ? word : cancelledByYou(order) ? "Cancelled by you" : summary.status}
+              {statusLabel(order, summary.status)}
             </span>
             <span className="note">{statusNote(row)}</span>
           </div>
@@ -310,7 +315,7 @@ function OrderCard({ row }: { row: Row }) {
 
         <div className="order-actions">
           {canTick && (
-            <CollectedTick orderNumber={order.merchantOrderNumber} collected={order.collectedAt !== null} label={`Mark as ${word.toLowerCase()}`} />
+            <CollectedTick orderNumber={order.merchantOrderNumber} collected={order.collectedAt !== null} label="Mark as received" />
           )}
           {canCancel && (
             <CollectedTick orderNumber={order.merchantOrderNumber} collected={cancelledByYou(order)} label="Mark as cancelled by me" kind="cancelled" />
