@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 14 44 44">
+  <!-- Balík from mascot.tsx, cropped close, with a bolder face so it reads at 16px. -->
+  <g stroke="#3d3226" stroke-width="2">
+    <rect x="14" y="27" width="36" height="25" rx="4" fill="#f3d6a4" />
+    <rect x="12" y="20" width="40" height="9" rx="3" fill="#e6bd7f" />
+  </g>
+  <rect x="28" y="21" width="8" height="7" fill="#8fd0c4" />
+  <circle cx="25" cy="38" r="2.6" fill="#3d3226" />
+  <circle cx="39" cy="38" r="2.6" fill="#3d3226" />
+  <path d="M28 43.5 q4 4 8 0" fill="none" stroke="#3d3226" stroke-width="2.6" stroke-linecap="round" />
+</svg>
