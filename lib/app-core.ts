@@ -30,7 +30,7 @@ export function sourceHref(messageId: string): string {
   return appMode() === "personal" ? gmailUrl(messageId) : `/source/${encodeURIComponent(messageId)}`;
 }
 
-/** Personal mode: one line on the latest mailbox check. Demo mode has no mailbox, so none. */
+/** Personal mode: one line on the latest mailbox check, none if it failed. Demo mode has no mailbox, so none. */
 export async function mailboxCheckStatus(): Promise<CheckStatus | null> {
   if (appMode() !== "personal") return null;
   return checkStatus(await latestMailboxCheck(), new Date());

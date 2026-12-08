@@ -93,9 +93,9 @@ Each check:
 - goes on past an email the model fails on; that email is tried again next time.
 - skips itself if another check started less than two hours ago and has not finished.
 
-The app's header shows the latest check: when, how many new emails, and any failure. It turns amber when a check failed, hit the limit, or none ran for 36 hours. Nothing is sent outside the app. The job's own log is `~/Library/Logs/kde-je-balik/mailbox-check.log` (times, counts and cost only).
+The app's header shows the latest check: when, and how many new emails. It turns amber when a check hit the limit or none ran for 36 hours. After a failed check it shows nothing; `status` and the log have the error. Nothing is sent outside the app. The job's own log is `~/Library/Logs/kde-je-balik/mailbox-check.log` (times, counts and cost only).
 
-If the Mac is asleep at the set time, launchd runs the check when it wakes. If the Gmail login expires (`invalid_grant` in the header), run `pnpm gmail:login` again.
+If the Mac is asleep at the set time, launchd runs the check when it wakes. If the Gmail login expires (`invalid_grant` in the log), run `pnpm gmail:login` again.
 
 **If `status` shows "Operation not permitted":** macOS keeps background jobs out of Desktop, Documents and Downloads. Either move the repo elsewhere (for example `~/code/kde-je-balik`) and run `install` again from there, or give the `node` binary that `install` printed Full Disk Access in System Settings → Privacy & Security. Moving the repo is the narrower choice.
 

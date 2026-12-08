@@ -20,19 +20,19 @@ const NOW = new Date("2026-12-04T12:00:00Z");
 describe("the Personal-mode mailbox check line", () => {
   it("says when the mailbox was last checked and how many new emails it read", () => {
     expect(checkStatus(check({}), NOW)).toEqual({ text: "Mailbox checked Fri 4 Dec, 07:30: 3 new emails.", attention: false });
-    expect(checkStatus(check({ read: 1 }), NOW).text).toContain("1 new email.");
+    expect(checkStatus(check({ read: 1 }), NOW)?.text).toContain("1 new email.");
   });
 
-  it("asks for attention when there is no check, a failure, or mail over the limit", () => {
+  it("asks for attention when there is no check, or mail over the limit", () => {
     expect(checkStatus(null, NOW)).toMatchObject({ attention: true, text: expect.stringContaining("pnpm personal:ingest") });
-    expect(checkStatus(check({ outcome: "failed", read: 0, error: "Error: invalid_grant" }), NOW)).toEqual({
-      text: "The mailbox check Fri 4 Dec, 07:30 failed: Error: invalid_grant",
-      attention: true,
-    });
     expect(checkStatus(check({ outcome: "over_limit", read: 50, waiting: 70 }), NOW)).toMatchObject({
       attention: true,
       text: expect.stringContaining("70 more waiting"),
     });
+  });
+
+  it("shows nothing for a failed check, so no technical error reaches the page", () => {
+    expect(checkStatus(check({ outcome: "failed", read: 0, error: "Error: write CONNECTION_CLOSED" }), NOW)).toBeNull();
   });
 
   it("mentions emails that will be tried again, without alarm", () => {

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
 import { repositoryFromEnv } from "../src/adapters/repository-from-env";
 import { StaticMailSource } from "../src/adapters/static-mail-source";
-import type { CoreDeps, MailMessage } from "../src/core/index";
+import type { CoreDeps, MailMessage, Repository } from "../src/core/index";
 
 /**
  * Demo mode's data: the core on synthetic emails, with recorded extractions in
@@ -26,12 +26,16 @@ function readJson(folder: string, id: string): unknown {
 
 /**
  * Fixtures that exist for the tests' edge cases, not for the demo. Demo mode
- * shows the Review queue with a few items, so the page stays about Orders.
+ * shows the Review queue with three items, each a different kind of decision,
+ * so the page stays about Orders.
  */
 const NOT_IN_DEMO = new Set([
   "en-confirmation-fernhill-outfitters",
   "en-refund-fernhill-outfitters",
   "cz-forwarded-gift-from-friend",
+  "cz-zasilkovna-unmatched",
+  "cz-confirmation-lampy-svit",
+  "cz-cancelled-lampy-svit",
 ]);
 
 /**
@@ -49,6 +53,23 @@ const idsIn = (folder: string) =>
     .map((f) => f.slice(0, -5))
     .sort();
 
+/**
+ * The repository, reading only facts from the given emails. The live Demo's
+ * database keeps facts of emails that have since left the Demo; without this
+ * they would stay on the page.
+ */
+export function withFactsFrom(ids: ReadonlySet<string>, repository: Repository): Repository {
+  return new Proxy(repository, {
+    get(target, key) {
+      if (key === "listFacts") {
+        return async () => (await target.listFacts()).filter((f) => ids.has(f.source.messageId));
+      }
+      const value: unknown = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
 export function demoDeps(): CoreDeps {
   const sources = [
     ...idsIn("emails")
@@ -60,7 +81,7 @@ export function demoDeps(): CoreDeps {
   return {
     mailSource: new StaticMailSource(sources.map((s) => read("emails", s) as MailMessage)),
     llm: new RecordedLlmClient(new Map(sources.map((s) => [s.id, read("recorded", s)]))),
-    repository: repositoryFromEnv(),
+    repository: withFactsFrom(new Set(sources.map((s) => s.id)), repositoryFromEnv()),
     now: () => DEMO_NOW,
   };
 }

@@ -6,14 +6,18 @@ const OVERDUE_MS = 36 * 60 * 60 * 1000;
 
 export interface CheckStatus {
   text: string;
-  /** Something for the person to act on: a failure, an over-limit check, or no recent check. */
+  /** Something for the person to act on: an over-limit check, or no recent check. */
   attention: boolean;
 }
 
 const emails = (n: number) => `${n} new email${n === 1 ? "" : "s"}`;
 
-/** One line about the latest mailbox check, for the Personal-mode header. */
-export function checkStatus(latest: MailboxCheck | null, now: Date): CheckStatus {
+/**
+ * One line about the latest mailbox check, for the Personal-mode header. None
+ * for a failed check: its error is technical, and the next check reads the same
+ * days again. The error stays in `mailbox_checks` and the job's log.
+ */
+export function checkStatus(latest: MailboxCheck | null, now: Date): CheckStatus | null {
   if (!latest) {
     return { text: "The mailbox has not been checked yet: run pnpm personal:ingest.", attention: true };
   }
@@ -39,6 +43,6 @@ export function checkStatus(latest: MailboxCheck | null, now: Date): CheckStatus
         attention: true,
       };
     case "failed":
-      return { text: `The mailbox check ${when} failed: ${latest.error ?? "unknown error"}`, attention: true };
+      return null;
   }
 }

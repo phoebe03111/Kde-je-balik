@@ -20,6 +20,7 @@ import { AskBox } from "./ask-box";
 import { CollectedTick } from "./collected-tick";
 import { OpenOnHash } from "./open-on-hash";
 import { HeaderArt } from "./header-art";
+import { ItemsTitle } from "./items-title";
 import { OrderDialog } from "./order-dialog";
 import { ParcelArt } from "./parcel-art";
 import { RouteProgress } from "./route-progress";
@@ -182,7 +183,7 @@ export default async function Page() {
           <p className="masthead-line">
             {mode === "personal"
               ? "Read-only from your Gmail"
-              : `Demo · invented emails · as of ${formatDateTime(now.toISOString())}`}
+              : "Demo"}
           </p>
           {checkLine && (
             <p className={checkLine.attention ? "check-status check-attention" : "check-status"} role={checkLine.attention ? "status" : undefined}>
@@ -263,7 +264,8 @@ function OrderRow({ row, now }: { row: Row; now: Date }) {
   const carriers = [...new Set(order.parcels.map((p) => p.carrier).filter((c) => c !== null))];
   const hasItems = order.items.length > 0;
   const titleId = `${orderAnchor(order.merchantOrderNumber)}-title`;
-  const title = hasItems ? order.items.map(itemText).join(", ") : order.merchantName;
+  const items = order.items.map(itemText);
+  const title = hasItems ? <ItemsTitle items={items} /> : order.merchantName;
   const label = statusLabel(order, summary.status);
   const detail = statusDetail(row);
   const news = lastNews(order);
@@ -345,6 +347,20 @@ function OrderRow({ row, now }: { row: Row; now: Date }) {
         </header>
 
         <RouteProgress status={summary.status} label={label} large />
+
+        {order.items.length > 1 && (
+          <section className="dialog-items" aria-label="Items">
+            <h3>{order.items.length} items</h3>
+            <ul>
+              {order.items.map((item, i) => (
+                <li key={i}>
+                  <span>{item.nameEnglish}</span>
+                  {item.quantity > 1 && <span className="item-quantity">×{item.quantity}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <dl className="dialog-facts">
           <dt>Order</dt>

@@ -268,6 +268,69 @@ p {
   line-height: 1.35;
   text-wrap: pretty;
 }
+/* The first Item, cut to fit, then "+2 more", which never is. */
+.items-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+/* Clamped, not nowrap: an unbreakable line would stretch the row or the chat bubble around it. */
+.items-first {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.reply-order .items-first {
+  -webkit-line-clamp: 2;
+}
+.items-more {
+  flex: none;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--muted);
+}
+/* The details have room for the whole name. */
+.dialog-head .items-title {
+  display: inline;
+}
+.dialog-head .items-first {
+  display: inline;
+}
+.dialog-head .items-more {
+  white-space: nowrap;
+}
+/* One line between Items, so a name that wraps is not read as two. */
+.dialog-items h3 {
+  margin-bottom: 4px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.dialog-items ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dialog-items li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  font-size: var(--fs-md);
+  line-height: 1.35;
+}
+.dialog-items li + li {
+  border-top: 1px solid var(--line);
+}
+.item-quantity {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .order-state {
   display: flex;
   flex-wrap: wrap;
@@ -1121,6 +1184,8 @@ details[open] > summary::before {
   right: 24px;
   bottom: 112px;
   width: min(420px, calc(100vw - 48px));
+  /* Taller than the greeting needs: open space above the suggestions, for the chat to grow into. */
+  min-height: min(464px, calc(100dvh - 140px));
   max-height: min(640px, calc(100dvh - 140px));
   display: flex;
   flex-direction: column;
@@ -1446,6 +1511,9 @@ details[open] > summary::before {
   .order-top {
     flex-direction: column;
   }
+  .order-what .items-first {
+    -webkit-line-clamp: 2;
+  }
   .review-main {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1472,6 +1540,7 @@ details[open] > summary::before {
     bottom: 0;
     left: 0;
     width: auto;
+    min-height: min(464px, 85dvh);
     max-height: 85dvh;
     border-radius: 22px 22px 0 0;
     box-shadow: 0 -20px 60px -20px rgb(22 32 29 / 0.45);

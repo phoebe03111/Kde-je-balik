@@ -5,6 +5,7 @@ import { MAX_QUESTION_LENGTH, orderAnchor, type AnsweredOrder, type AskAvailabil
 import { formatDate } from "../lib/format";
 import { displayStatus, statusTone } from "../lib/status-display";
 import { askQuestion } from "./actions";
+import { ItemsTitle } from "./items-title";
 import { Mascot, type Mood } from "./mascot";
 import { ParcelArt } from "./parcel-art";
 
@@ -92,6 +93,33 @@ export function AskBox({ availability, mode }: { availability: AskAvailability; 
     sessionStorage.setItem("balik-hint-seen", "1");
     setHint(false);
     panel.current?.querySelector<HTMLInputElement>(".composer input:not(:disabled)")?.focus();
+  }, [open]);
+
+  // A click outside the chat closes it; focus stays with what was clicked. The
+  // press must start outside too, so selecting text past the edge, or the click
+  // an answer's card sends to its Order row, does not close it. An Order's details
+  // lie on top of the chat: closing them leaves the chat as it was.
+  useEffect(() => {
+    if (!open) return;
+    const isOutside = (e: Event) => {
+      const path = e.composedPath();
+      if (path.some((el) => el instanceof HTMLDialogElement)) return false;
+      return !path.includes(panel.current!) && !path.includes(launcher.current!);
+    };
+    let pressedOutside = false;
+    const onPress = (e: PointerEvent) => {
+      pressedOutside = isOutside(e);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (pressedOutside && isOutside(e)) setOpen(false);
+      pressedOutside = false;
+    };
+    document.addEventListener("pointerdown", onPress);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("pointerdown", onPress);
+      document.removeEventListener("click", onClick);
+    };
   }, [open]);
 
   const close = () => {
@@ -340,7 +368,7 @@ function OrderChip({ order }: { order: AnsweredOrder }) {
     >
       <ParcelArt status={order.status} size={36} />
       <span className="reply-order-what">
-        <strong>{order.items.length > 0 ? order.items.join(", ") : order.merchantName}</strong>
+        <strong>{order.items.length > 0 ? <ItemsTitle items={order.items} /> : order.merchantName}</strong>
         <span className="meta">{order.merchantName}</span>
       </span>
       <span className="reply-order-status">

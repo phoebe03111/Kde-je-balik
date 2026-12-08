@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoDeps } from "../lib/demo-deps";
+import { demoDeps, withFactsFrom } from "../lib/demo-deps";
 import { createCore, summarise } from "../src/core/index";
 import { InMemoryRepository } from "../src/adapters/in-memory-repository";
 
@@ -17,12 +17,30 @@ describe("the Demo mailbox's extra emails", () => {
   it("queue a Parcel with a suggested Order, a refund that was partial, and an email the agent set aside", async () => {
     const queue = await (await demo()).reviewQueue();
 
+    expect(queue).toHaveLength(3);
     expect(queue.find((i) => i.trackingNumber === "40312345678")).toMatchObject({
       reason: "unmatched_parcel",
       suggestedOrder: { merchantOrderNumber: "SV-50213", why: ["same shop", "its shipping email names the same carrier", "no parcel yet"] },
     });
     expect(queue.find((i) => i.merchantOrderNumber === "KT-77120" && i.reason === "refunded")).toBeDefined();
     expect(queue.find((i) => i.reason === "unsure" && i.sources[0]!.messageId === "cz-question-sport-kotva")).toMatchObject({ kind: "other" });
+  });
+
+  it("leave out facts of emails no longer in the Demo, which its database still holds", async () => {
+    const stored = new InMemoryRepository();
+    const deps = demoDeps();
+    await createCore({ ...deps, repository: stored }).ingest();
+    const [fact] = await stored.listFacts();
+    await stored.saveFact({ ...fact!, source: { messageId: "left-the-demo" } });
+
+    const ids = new Set((await stored.listFacts()).map((f) => f.source.messageId));
+    ids.delete("left-the-demo");
+    const demoOnly = withFactsFrom(ids, stored);
+
+    expect((await stored.listFacts()).map((f) => f.source.messageId)).toContain("left-the-demo");
+    expect((await demoOnly.listFacts()).map((f) => f.source.messageId)).not.toContain("left-the-demo");
+    await demoOnly.addIgnored({ kind: "merchant", value: "Zvoneček" });
+    expect(await stored.listIgnored()).toHaveLength(1);
   });
 
   it("let a visitor attach the Parcel, link the email, and keep the partly refunded Order tracked", async () => {
