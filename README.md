@@ -135,4 +135,4 @@ To run against Postgres, set `REPOSITORY=postgres` and `DATABASE_URL` in `.env.l
 
 ## Privacy
 
-The app reads email read-only. Demo mode never touches a real mailbox. In Personal mode, traces of agent runs stay on the local machine and are git-ignored, and email bodies are not written to them. Notes from manual evals with real content live in a git-ignored `.private/` folder; only counts reach the repository.
+The app reads email read-only. Demo mode never touches a real mailbox. The public Demo counts page visits with Vercel Web Analytics, which sets no cookies; Personal mode never loads it. In Personal mode, traces of agent runs stay on the local machine and are git-ignored, and email bodies are not written to them. Notes from manual evals with real content live in a git-ignored `.private/` folder; only counts reach the repository.

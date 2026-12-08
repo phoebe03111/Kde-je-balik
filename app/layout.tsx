@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { appMode } from "../lib/app-core";
 import { Instrument_Sans } from "next/font/google";
 import "./globals.css";
@@ -18,11 +19,19 @@ export function generateMetadata(): Metadata {
   };
 }
 
+/** Visitor counts for the public Demo only: never in Personal mode, and never off Vercel. */
+function countsVisits(): boolean {
+  return appMode() === "demo" && process.env.VERCEL === "1";
+}
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={sans.variable}>
       {/* Browser extensions add classes to <body> before React loads; ignore those attributes only. */}
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        {countsVisits() && <Analytics />}
+      </body>
     </html>
   );
 }
