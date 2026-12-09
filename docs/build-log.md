@@ -216,3 +216,10 @@ Rules:
 - Verified by: the scorecard on the real decisions; replaying the real facts with no decisions after ticket 22 (1 linked, 3 suggested as the person attached, 0 wrong).
 - Learned: the eval was as much about the product as the model: most findings were places where the person could not say what was true, and each one hid a label the eval needed.
 
+
+## 2026-12-09 · ticket 25 · the corpus stops scoring 100%
+- Symptom: every model scored 100% on every ingestion category since 2026-12-02, so the eval no longer said anything about real mail. After adding 19 emails shaped like the real-mailbox misses, Sonnet scored 98% on Handoff linking and missed one `unsure` flag. Haiku missed the same, and one more.
+- Cause: three things, none in the old corpus. A shop named one way in a subject ("Rondo") and another in the signature ("Kuchyňské potřeby Rondo"): the model takes either, and `sameShop` in `src/core/linking.ts` accepts only one name as a prefix of the other, so the short-order-number rule never fired. A return request in English was read as sure `other`, the real miss reproduced. The extraction prompt says unsure only when the kind is a guess, and a return request is plainly not an order event. Haiku flagged the confirmation with a planted instruction as unsure, which leaves a real Order waiting in the Review queue.
+- Fix: none yet. This ticket adds cases, not fixes. `--oracle` caught three labelling mistakes before any paid run (a missing shop name, a missing `kind`, a tracking number containing another email's pickup password).
+- Verified by: `runs/2026-12-09T1333-claude-sonnet-5-5.json`, `runs/2026-12-09T1333-claude-haiku-5-5.json`; Q&A unchanged at 100% (`runs/2026-12-09T1333-claude-sonnet-5-5-qa.json`).
+- Learned: a corpus written alongside the prompt only tests what its author already thought of; cases taken from real misses found a core gap no one had noticed.
