@@ -3,7 +3,7 @@ import { checkStatus } from "../lib/mailbox-check-status";
 import type { MailboxCheck } from "../src/core/mailbox-check";
 
 const check = (overrides: Partial<MailboxCheck>): MailboxCheck => ({
-  trigger: "scheduled",
+  trigger: "button",
   startedAt: "2026-12-04T06:30:00Z",
   finishedAt: "2026-12-04T06:31:00Z",
   outcome: "ok",
@@ -23,8 +23,11 @@ describe("the Personal-mode mailbox check line", () => {
     expect(checkStatus(check({ read: 1 }), NOW)?.text).toContain("1 new email.");
   });
 
-  it("asks for attention when there is no check, or mail over the limit", () => {
-    expect(checkStatus(null, NOW)).toMatchObject({ attention: true, text: expect.stringContaining("pnpm personal:ingest") });
+  it("says when the mailbox was never checked, without alarm", () => {
+    expect(checkStatus(null, NOW)).toEqual({ text: "The mailbox has not been checked yet.", attention: false });
+  });
+
+  it("asks for attention when mail is over the per-check limit", () => {
     expect(checkStatus(check({ outcome: "over_limit", read: 50, waiting: 70 }), NOW)).toMatchObject({
       attention: true,
       text: expect.stringContaining("70 more waiting"),
@@ -42,13 +45,14 @@ describe("the Personal-mode mailbox check line", () => {
     });
   });
 
-  it("flags a check over 36 hours old, and one that never finished", () => {
-    const later = new Date("2026-12-06T12:00:00Z");
-    expect(checkStatus(check({}), later)).toMatchObject({ attention: true, text: expect.stringContaining("daily job installed") });
-    expect(checkStatus(check({ finishedAt: null, outcome: null }), NOW)).toMatchObject({ attention: false });
-    expect(checkStatus(check({ finishedAt: null, outcome: null }), later)).toMatchObject({
-      attention: true,
-      text: expect.stringContaining("never finished"),
-    });
+  it("does not warn about an old check: there is no schedule to miss", () => {
+    const weekLater = new Date("2026-12-11T12:00:00Z");
+    expect(checkStatus(check({}), weekLater)).toEqual({ text: "Mailbox checked Fri 4 Dec, 07:30: 3 new emails.", attention: false });
+  });
+
+  it("shows a running check, and nothing once its process has surely died", () => {
+    const running = check({ finishedAt: null, outcome: null });
+    expect(checkStatus(running, new Date("2026-12-04T06:35:00Z"))?.text).toBe("Checking the mailbox (started Fri 4 Dec, 07:30)…");
+    expect(checkStatus(running, NOW)).toBeNull();
   });
 });

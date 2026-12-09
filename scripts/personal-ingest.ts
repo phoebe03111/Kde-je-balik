@@ -52,10 +52,10 @@ if (process.argv.includes("--dry-run")) {
   console.log("\nNothing was read or stored. To leave domains out, list them in GMAIL_EXCLUDE (comma-separated).");
 } else {
   console.log(`${ids.length} matching emails, ${fresh.length} not read yet.`);
-  // Recorded as a manual mailbox check, so the app shows it like the daily one.
+  // Recorded as a manual mailbox check, so the app shows it like a button check.
   const result = await personalMailboxCheck("manual");
   if (!result) {
-    console.log("Another mailbox check is running (the daily job?). Try again when it has finished.");
+    console.log("Another mailbox check is running (from the page?). Try again when it has finished.");
   } else {
     const orders = await createCore(deps).orders();
     console.log(`${result.outcome}: ${result.read} read, ${result.failed} failed. Tracking ${orders.length} orders.`);

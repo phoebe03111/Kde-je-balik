@@ -13,6 +13,7 @@ import {
 } from "../src/core/index";
 import { orderAnchor } from "../lib/ask-result";
 import { headers } from "next/headers";
+import { CheckMailButton } from "./check-mail-button";
 import { appCore, appMode, appNow, askAvailability, mailboxCheckStatus, sourceHref as sourceLink } from "../lib/app-core";
 import { formatAgo, formatDate, formatDateTime, formatDay } from "../lib/format";
 import { displayStatus, statusTone } from "../lib/status-display";
@@ -190,6 +191,7 @@ export default async function Page() {
               {checkLine.text}
             </p>
           )}
+          {mode === "personal" && <CheckMailButton />}
         </div>
         <HeaderArt />
       </header>

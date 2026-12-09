@@ -5,9 +5,31 @@ import { headers } from "next/headers";
 import { MAX_QUESTION_LENGTH, type AskResult } from "../lib/ask-result";
 import { appCore, appMode } from "../lib/app-core";
 import { askDemo, canAsk, demoBudget, demoVisitor } from "../lib/demo-core";
+import { personalMailboxCheck } from "../lib/personal-check";
 import { askPersonal } from "../lib/personal-core";
 import { closedMessage } from "../lib/ask-result";
 import { REMOVE_REASONS, type Answer, type ReviewAction } from "../src/core/index";
+
+/**
+ * Personal mode's "Check for new mail" button (ticket 28): read the mail since
+ * the last ok check, at most MAILBOX_CHECK_LIMIT new emails. Returns a short
+ * line for the person when the header line cannot say it: another check is
+ * running, or this one failed. The technical error stays in `mailbox_checks`.
+ */
+export async function checkMail(): Promise<string | null> {
+  if (appMode() !== "personal") throw new Error("Only Personal mode reads a mailbox");
+  let result;
+  try {
+    result = await personalMailboxCheck("button");
+  } catch {
+    // The check could not even be recorded: the database is unreachable.
+    return "The check could not start. Try again in a minute.";
+  }
+  revalidatePath("/");
+  if (!result) return "A check is already running.";
+  if (result.outcome === "failed") return "The check failed. Try again in a minute; it will read the same days.";
+  return null;
+}
 
 /** The Collected tick. The core refuses an Order it does not track. */
 export async function setCollected(merchantOrderNumber: string, collected: boolean): Promise<void> {

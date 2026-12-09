@@ -14,7 +14,7 @@ What it can do with your mailbox: list and read messages matching the shopping a
 4. If the client type is asked, choose **Desktop app**. Copy the client ID and client secret.
 5. On **Data access**, add the scope `https://www.googleapis.com/auth/gmail.readonly` and nothing else.
 
-If Personal is not offered for your account, use the fallback instead: user type **External**, add yourself as a test user, then on **Audience** press **Publish app** so the status is **In production** (do not submit for verification). You will see an "unverified app" warning once when you log in: choose Advanced → continue. Do not leave the app in **Testing**: its refresh tokens expire after 7 days and the daily check (ticket 13) would stop.
+If Personal is not offered for your account, use the fallback instead: user type **External**, add yourself as a test user, then on **Audience** press **Publish app** so the status is **In production** (do not submit for verification). You will see an "unverified app" warning once when you log in: choose Advanced → continue. Do not leave the app in **Testing**: its refresh tokens expire after 7 days and checking for new mail would stop working.
 
 ## 2. Create Personal mode's database
 
@@ -29,6 +29,7 @@ pnpm db:migrate --personal supabase/migrations/20261204030000_review_decision_mi
 pnpm db:migrate --personal supabase/migrations/20261204040000_review_decision_not_mine.sql
 pnpm db:migrate --personal supabase/migrations/20261205000000_review_decision_partial.sql
 pnpm db:migrate --personal supabase/migrations/20261205010000_person_cancelled_mark.sql
+pnpm db:migrate --personal supabase/migrations/20261209000000_mailbox_check_button.sql
 ```
 
 The `qa_usage` migration holds Demo mode's visitor limits; Personal mode has none, so it does not need that table.
@@ -73,31 +74,20 @@ Each new email costs one extraction on the default model: about $0.007 for a sho
 
 Then start the app with `pnpm dev`. Each Source link opens the original email in Gmail; the app never shows an email's body itself.
 
-A manual run is recorded like a daily check, so the app's header shows it.
+A manual run is recorded like a button check, so the app's header shows it.
 
-## 6. Daily mailbox check
+## 6. Check for new mail
 
-A launchd job runs `pnpm personal:check` once a day, so new mail is read without you asking:
-
-```
-scripts/mailbox-check-launchd.sh install        # daily at 07:30; or e.g. install 6 15
-scripts/mailbox-check-launchd.sh status         # loaded? last exit code and log lines
-scripts/mailbox-check-launchd.sh run            # run once now (reads mail: costs money)
-scripts/mailbox-check-launchd.sh uninstall
-```
+The page's header has one button, **Check for new mail**. Opening the page never reads mail; pressing the button does. There is no schedule. (Until ticket 28 a daily launchd job did this. If you installed it, remove it: `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.kde-je-balik.mailbox-check.plist`, then delete that file.)
 
 Each check:
 
-- reads mail received since the last fully successful check, plus two days of margin (at least 3 days, at most `GMAIL_BACKFILL_DAYS`). A missed day (the Mac was off), a failed check or one that hit the limit does not move that start, so the next check covers those days. Emails already stored are skipped, so nothing is read or charged twice.
+- reads mail received since the last fully successful check, plus two days of margin (at least 3 days, at most `GMAIL_BACKFILL_DAYS`). A failed check or one that hit the limit does not move that start, so the next check covers those days. Emails already stored are skipped, so nothing is read or charged twice.
 - reads at most `MAILBOX_CHECK_LIMIT` new emails (50 by default, about $0.70). More than that means the search probably matches something it should not: the rest wait, and the header says so. Look with `pnpm personal:ingest --dry-run`, then read them with `pnpm personal:ingest` (no limit) or raise the limit.
 - goes on past an email the model fails on; that email is tried again next time.
-- skips itself if another check started less than two hours ago and has not finished.
+- does not start if another check started less than two hours ago and has not finished.
 
-The app's header shows the latest check: when, and how many new emails. It turns amber when a check hit the limit or none ran for 36 hours. After a failed check it shows nothing; `status` and the log have the error. Nothing is sent outside the app. The job's own log is `~/Library/Logs/kde-je-balik/mailbox-check.log` (times, counts and cost only).
-
-If the Mac is asleep at the set time, launchd runs the check when it wakes. If the Gmail login expires (`invalid_grant` in the log), run `pnpm gmail:login` again.
-
-**If `status` shows "Operation not permitted":** macOS keeps background jobs out of Desktop, Documents and Downloads. Either move the repo elsewhere (for example `~/code/kde-je-balik`) and run `install` again from there, or give the `node` binary that `install` printed Full Disk Access in System Settings → Privacy & Security. Moving the repo is the narrower choice.
+The header shows the latest check: when, and how many new emails. It turns amber when a check hit the limit. A failed check says "The check failed" under the button, and the header line keeps showing nothing for it; the error itself stays in `mailbox_checks`. If the Gmail login expires, the check fails: run `pnpm gmail:login` again.
 
 ## What is stored
 

@@ -8,17 +8,17 @@ import { backfillDays, checkLimit, personalCheckLog, personalDeps } from "./pers
 /**
  * One Personal-mode mailbox check, recorded in `mailbox_checks`.
  *
- * - scheduled (the daily job): reads the days since the last ok check, at most
- *   MAILBOX_CHECK_LIMIT new emails.
+ * - button (the page's "Check for new mail"): reads the days since the last ok
+ *   check, at most MAILBOX_CHECK_LIMIT new emails.
  * - manual (`pnpm personal:ingest`): reads the whole backfill window, no limit.
  */
-export function personalMailboxCheck(trigger: CheckTrigger) {
+export function personalMailboxCheck(trigger: Exclude<CheckTrigger, "scheduled">) {
   return runMailboxCheck({
     log: personalCheckLog(),
     trigger,
     now: () => new Date(),
     backfillDays: backfillDays(),
-    limit: trigger === "scheduled" ? checkLimit() : undefined,
+    limit: trigger === "button" ? checkLimit() : undefined,
     fullWindow: trigger === "manual",
     ingestFor(days) {
       const deps = personalDeps();

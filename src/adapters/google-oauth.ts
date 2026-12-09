@@ -44,7 +44,7 @@ export function consentUrl(client: OAuthClient, redirectUri: string, codeChallen
     code_challenge: codeChallenge,
     code_challenge_method: "S256",
     state,
-    // A refresh token, so the daily check can run without the person.
+    // A refresh token, so a check can run without a new login each time.
     access_type: "offline",
     prompt: "consent",
   });

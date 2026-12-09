@@ -18,9 +18,9 @@ type Env = Record<string, string | undefined>;
  * database. There is no in-memory option: every restart would extract the
  * whole backfill again, at the model's price.
  *
- * Opening the page never reads mail. Ingest runs only from the daily job
- * (`pnpm personal:check`) or by hand (`pnpm personal:ingest`), because each new
- * email costs an extraction.
+ * Opening the page never reads mail. Ingest runs only when the person asks:
+ * the page's "Check for new mail" button or `pnpm personal:ingest`, because each
+ * new email costs an extraction.
  */
 export function personalDeps(env: Env = process.env): CoreDeps {
   const url = personalDatabaseUrl(env);
@@ -57,7 +57,7 @@ export function personalCheckLog(env: Env = process.env): MailboxCheckLog {
   return new PostgresMailboxCheckLog(personalDb(url));
 }
 
-/** How many new emails one scheduled check may read: `MAILBOX_CHECK_LIMIT`, 50 by default (about $0.70). */
+/** How many new emails one button check may read: `MAILBOX_CHECK_LIMIT`, 50 by default (about $0.70). */
 export function checkLimit(env: Env = process.env): number {
   const limit = Number(env.MAILBOX_CHECK_LIMIT ?? 50);
   if (!Number.isInteger(limit) || limit < 1) throw new Error("MAILBOX_CHECK_LIMIT must be a whole number of emails");

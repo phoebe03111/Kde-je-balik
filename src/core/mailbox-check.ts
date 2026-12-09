@@ -1,11 +1,12 @@
 /**
- * The mailbox check (ticket 13): one ingest run in Personal mode, by the daily
- * job or by hand, and the record of how it went. The record holds counts, an
+ * The mailbox check (tickets 13 and 28): one ingest run in Personal mode, from
+ * the page's "Check for new mail" button or by hand, and the record of how it went. The record holds counts, an
  * error message and times only: never a subject, sender or body.
  */
 import type { IngestOptions, IngestResult } from "./index";
 
-export type CheckTrigger = "scheduled" | "manual";
+/** `scheduled` only on old records: the daily job was replaced by the button (ticket 28). */
+export type CheckTrigger = "button" | "manual" | "scheduled";
 
 /**
  * - `ok`: every new email was read.

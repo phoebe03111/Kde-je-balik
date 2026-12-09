@@ -21,7 +21,7 @@ export async function personalCore(): Promise<Core> {
   return personalState().core;
 }
 
-/** The latest mailbox check (daily or by hand), for the page header. */
+/** The latest mailbox check (from the button or by hand), for the page header. */
 export async function latestMailboxCheck(): Promise<MailboxCheck | null> {
   return personalCheckLog().latest();
 }

@@ -47,7 +47,7 @@ function fakeIngest(result: Omit<IngestResult, "orders"> | Error) {
 
 describe("running a mailbox check", () => {
   const run = (log: MailboxCheckLog, ingest: ReturnType<typeof fakeIngest>, now = NOW) =>
-    runMailboxCheck({ log, trigger: "scheduled", now: () => now, backfillDays: 90, limit: 50, ...ingest });
+    runMailboxCheck({ log, trigger: "button", now: () => now, backfillDays: 90, limit: 50, ...ingest });
 
   it("records an ok check, and the next check reads only since then", async () => {
     const log = new InMemoryMailboxCheckLog();
@@ -58,7 +58,7 @@ describe("running a mailbox check", () => {
     const second = fakeIngest({ read: 0, failed: 0, waiting: 0 });
     await run(log, second, new Date("2026-12-05T07:30:00Z"));
     expect(second.calls[0]!.days).toBe(3);
-    expect(await log.latest()).toMatchObject({ outcome: "ok", trigger: "scheduled", finishedAt: "2026-12-05T07:30:00.000Z" });
+    expect(await log.latest()).toMatchObject({ outcome: "ok", trigger: "button", finishedAt: "2026-12-05T07:30:00.000Z" });
   });
 
   it("names partial and over-limit checks, which do not move the window forward", async () => {
@@ -88,7 +88,7 @@ describe("running a mailbox check", () => {
     const log = new InMemoryMailboxCheckLog();
     const result = await runMailboxCheck({
       log,
-      trigger: "scheduled",
+      trigger: "button",
       now: () => NOW,
       backfillDays: 90,
       ingestFor: () => {
@@ -134,7 +134,7 @@ describe("mailbox check log on Postgres (PGlite)", () => {
 
   it("starts, blocks a second start, finishes, and reports the latest and last ok check", async () => {
     expect(await log.latest()).toBeNull();
-    const id = await log.start("scheduled", "2026-12-04T07:30:00.000Z");
+    const id = await log.start("button", "2026-12-04T07:30:00.000Z");
     expect(id).not.toBeNull();
     expect(await log.start("manual", "2026-12-04T07:31:00.000Z")).toBeNull();
     expect(await log.latest()).toMatchObject({ startedAt: "2026-12-04T07:30:00.000Z", finishedAt: null, outcome: null });
@@ -142,7 +142,7 @@ describe("mailbox check log on Postgres (PGlite)", () => {
     const ok: CheckResult = { outcome: "ok", read: 2, failed: 0, waiting: 0, costUsd: 0.03, error: null };
     await log.finish(id!, "2026-12-04T07:32:00.000Z", ok);
     expect(await log.latest()).toEqual({
-      trigger: "scheduled",
+      trigger: "button",
       startedAt: "2026-12-04T07:30:00.000Z",
       finishedAt: "2026-12-04T07:32:00.000Z",
       ...ok,
@@ -156,7 +156,7 @@ describe("mailbox check log on Postgres (PGlite)", () => {
 
   it("lets a new check start once an unfinished one is over two hours old", async () => {
     await pg.exec("truncate mailbox_checks");
-    await log.start("scheduled", "2026-12-06T07:30:00.000Z");
+    await log.start("button", "2026-12-06T07:30:00.000Z");
     expect(await log.start("manual", "2026-12-06T09:31:00.000Z")).not.toBeNull();
   });
 });

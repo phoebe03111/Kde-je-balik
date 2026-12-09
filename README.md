@@ -17,7 +17,7 @@ It is also a deliberate exercise in building an agent that can be trusted: groun
 | Data | 30 invented emails (Czech and English), including Review queue cases: a Parcel with a suggested Order, a partial refund, an email the agent set aside | My own mailbox, read-only |
 | Where | Public site on Vercel + Neon Postgres | Private, on my machine |
 | Q&A | Limited: 10 questions per visitor per day, $5 per month in total | Not limited |
-| Status | Live | In daily use: Gmail read-only, checked every morning by a launchd job |
+| Status | Live | In daily use: Gmail read-only, checked when I press "Check for new mail" |
 
 The deployed site contains no Personal-mode code path and never gets Gmail credentials.
 
@@ -69,7 +69,7 @@ Postgres (Neon): one database for the Demo, a separate one for Personal mode.
 - `collected` — the person's own mark per Order: received, or cancelled by them.
 - `review_decisions` and `ignore_list` — what the person decided about the Review queue (with an optional reason from a fixed list) and which senders to ignore.
 - `qa_usage` (Demo) — per-question cost and token counts, for the limits in [ADR 0004](docs/adr/0004-demo-qa-limits-counted-in-postgres.md).
-- `mailbox_checks` (Personal) — each daily check's time, counts, cost and error line.
+- `mailbox_checks` (Personal) — each mailbox check's time, counts, cost and error line.
 
 It does not store email bodies, phone numbers or addresses. Pickup codes, PINs and tokens are stripped from extractions, and the eval checks that none survive. The Q&A limit uses a visitor id that is an HMAC of the day and the IP address; the IP address, the question and the answer are never stored.
 
