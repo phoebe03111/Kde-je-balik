@@ -6,7 +6,7 @@ A parcel-tracking agent. It reads a person's email, follows every confirmed orde
 
 ## Why I built it
 
-Every online order in Czechia produces a trail of emails in two or three languages: the shop's confirmation, the carrier's tracking updates, a pickup-point notice with a deadline. The facts are in the inbox, but nobody wants to piece them together. This project turns that trail into a list of Orders and Parcels with a timeline, and flags what needs action (a pickup deadline in two days, a parcel that has gone quiet).
+Every online order in Czechia produces a trail of emails, such as the shop's confirmation, the carrier's tracking updates and a pickup-point notice with a deadline. They come from different senders, each in its own format. The facts are all in my inbox, but keeping track meant opening email after email. I built this project to do it for me: it turns that trail into a list of Orders and Parcels with a timeline, and flags what needs action (a pickup deadline in two days, a parcel that has gone quiet).
 
 It is also a deliberate exercise in building an agent that can be trusted: grounded answers, no write access, prompt-injection tests, and measured accuracy.
 
@@ -14,12 +14,12 @@ It is also a deliberate exercise in building an agent that can be trusted: groun
 
 | | Demo mode | Personal mode |
 |---|---|---|
-| Data | 30 invented emails (Czech and English), including Review queue cases: a Parcel with a suggested Order, a partial refund, an email the agent set aside | My own mailbox, read-only |
-| Where | Public site on Vercel + Neon Postgres | Private, on my machine |
+| Data | 30 invented emails (Czech and English), including Review queue cases: a Parcel with a suggested Order, a partial refund, an email the agent set aside | My own Gmail, read-only |
+| Where | Public site on Vercel + Neon Postgres | The app runs only on my machine; its data is in a separate Neon database |
 | Q&A | Limited: 10 questions per visitor per day, $5 per month in total | Not limited |
-| Status | Live | In daily use: Gmail read-only, checked when I press "Check for new mail" |
+| Status | Live | In daily use: checked when I press "Check for new mail" |
 
-The deployed site contains no Personal-mode code path and never gets Gmail credentials.
+The deployed site runs Demo mode only: Personal mode refuses to start on Vercel, and the deployment never gets Gmail credentials.
 
 ## How it works
 
@@ -50,7 +50,7 @@ Ports and adapters. The core is created with its dependencies passed in (`mailSo
 
 ## MCP server
 
-The Q&A agent's two read-only tools (`list_orders`, `get_order`) are also an MCP server, built with the official TypeScript SDK, so any MCP client (Claude Code, Claude Desktop, an IDE) can ask about parcels. It offers no write tool. See [ADR 0005](docs/adr/0005-qa-tools-as-mcp-server.md).
+The Q&A agent's two read-only tools (`list_orders`, `get_order`) are also an MCP server, built with the official TypeScript SDK, so any MCP client can ask about parcels. It offers no write tool. See [ADR 0005](docs/adr/0005-qa-tools-as-mcp-server.md).
 
 ```sh
 pnpm mcp                                  # Demo mailbox over stdio
