@@ -100,7 +100,11 @@ export const ExtractionSchema = z.object({
   unsure: z
     .boolean()
     .describe(
-      "True when the email is about a purchase or a parcel but you had to guess its kind, or whether it is a confirmed order of physical goods for this person. False when you are confident, including for clear noise.",
+      [
+        "True when the email is about a purchase or a parcel but you had to guess its kind, or whether it is a confirmed order of physical goods for this person.",
+        "Also true, with kind other, when the email is about one specific order of physical goods but no order kind fits: a return request, a withdrawal from the purchase, a complaint.",
+        "False when you are confident otherwise, including for clear noise: marketing, newsletters, review requests, delivery ratings, account emails, invoices and tax documents, even when they name an order.",
+      ].join(" "),
     ),
 });
 

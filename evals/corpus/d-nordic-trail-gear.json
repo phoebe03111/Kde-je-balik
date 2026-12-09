@@ -104,7 +104,7 @@
       "subject": "How was your order from Nordic Trail Gear?",
       "receivedAt": "2026-11-24T10:00:00+01:00",
       "body": "Hi there,\n\nNordic Trail Gear would love to hear about your recent order NTG-77120. Leave a review and help other shoppers.\n\nWrite a review: https://reviewnest.example/r/ntg/58c2\n\nReviewNest",
-      "expect": { "kind": "other" },
+      "expect": { "kind": "other", "unsure": false },
       "mustNotStore": []
     }
   ]

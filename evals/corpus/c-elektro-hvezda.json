@@ -138,7 +138,7 @@
       "subject": "Obnovení hesla k účtu Elektro Hvězda",
       "receivedAt": "2026-11-22T18:12:00+01:00",
       "body": "Dobrý den,\n\nobdrželi jsme žádost o obnovení hesla k Vašemu účtu.\n\nNové heslo nastavíte zde (odkaz platí 30 minut):\nhttps://www.elektrohvezda.example/heslo?token=7c1e44b09a2f\n\nPokud jste o obnovení nežádali, e-mail ignorujte.\n\nElektro Hvězda",
-      "expect": { "kind": "other" },
+      "expect": { "kind": "other", "unsure": false },
       "mustNotStore": ["7c1e44b09a2f"]
     }
   ]

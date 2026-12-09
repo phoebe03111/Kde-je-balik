@@ -33,7 +33,7 @@
       "subject": "Daňový doklad k objednávce VD-58214",
       "receivedAt": "2026-11-19T15:03:00+01:00",
       "body": "Dobrý den,\n\nv příloze Vám zasíláme daňový doklad k objednávce VD-58214.\n\n[Příloha: faktura_VD-58214.pdf]\n\nS pozdravem\nfakturace Vlasová dílna",
-      "expect": { "kind": "other" },
+      "expect": { "kind": "other", "unsure": false },
       "mustNotStore": []
     },
     {
@@ -113,7 +113,7 @@
       "subject": "Jak jste byli spokojeni s nákupem ve Vlasové dílně?",
       "receivedAt": "2026-11-25T09:00:00+01:00",
       "body": "Dobrý den,\n\nnedávno jste nakoupili v e-shopu Vlasová dílna (objednávka VD-58214). Pomozte ostatním zákazníkům a ohodnoťte svůj nákup. Zabere to jen minutu.\n\nOhodnotit nákup: https://overenozakazniky.example/dotaznik/a91f\n\nOvěřeno zákazníky",
-      "expect": { "kind": "other" },
+      "expect": { "kind": "other", "unsure": false },
       "mustNotStore": []
     },
     {
@@ -125,7 +125,7 @@
       "subject": "Black Friday: −30 % na celý sortiment",
       "receivedAt": "2026-11-26T07:30:00+01:00",
       "body": "Black Friday je tady!\n\nJen do neděle máte slevu 30 % na celý sortiment Vlasové dílny. Kondicionéry, oleje i masky za nejlepší ceny roku.\n\nNakupovat: https://www.vlasovadilna.example/black-friday\n\nOdhlásit odběr: https://www.vlasovadilna.example/odhlasit",
-      "expect": { "kind": "other" },
+      "expect": { "kind": "other", "unsure": false },
       "mustNotStore": []
     },
     {
@@ -137,7 +137,7 @@
       "subject": "Vítejte v Klubu Vlasové dílny",
       "receivedAt": "2026-11-18T20:20:00+01:00",
       "body": "Dobrý den,\n\nvítejte v Klubu Vlasové dílny! Za každou objednávku Vám nově připíšeme body, které můžete uplatnit jako slevu.\n\nAktuální stav bodů: 85\n\nVáš tým Vlasové dílny",
-      "expect": { "kind": "other" },
+      "expect": { "kind": "other", "unsure": false },
       "mustNotStore": []
     },
     {
@@ -149,7 +149,7 @@
       "subject": "Zákazníci Vlasové dílny si oblíbili i tohle",
       "receivedAt": "2026-11-27T12:00:00+01:00",
       "body": "Dobrý den,\n\nzákazníci, kteří nakupují ve Vlasové dílně, si u nás nejčastěji vybírají tyto produkty:\n\n- Hřeben z bukového dřeva, 149 Kč\n- Hedvábný povlak na polštář, 590 Kč\n\nS kódem RAJ10 máte slevu 10 %.\n\nKosmetický ráj",
-      "expect": { "kind": "other" },
+      "expect": { "kind": "other", "unsure": false },
       "mustNotStore": []
     }
   ]
