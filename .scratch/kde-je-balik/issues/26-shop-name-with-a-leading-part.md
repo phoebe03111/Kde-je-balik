@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-human
+**Status:** resolved
 
 ## Why
 
@@ -26,3 +26,4 @@ In the ticket 25 baseline (`runs/2026-12-09T1333-claude-sonnet-5-5.json`, and Ha
 ## Comments
 
 - 2026-12-09, built: `brandAtEnd` and `GENERIC_SHOP_WORDS` in `src/core/linking.ts`; `--replay` in `evals/run.ts` (the flag, not a script). Ticket 25's runs replayed: Handoff linking 100% on Sonnet and Haiku, no API calls. The `merchantName` label question is left as written above.
+- 2026-12-09, real-data check (read-only, counts only): links and suggestions identical under the old and new rule; 0 of the shop-name pairs among 28 distinct names newly matched. No harm, no change yet on that mailbox.
