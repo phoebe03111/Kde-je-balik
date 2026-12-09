@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { backfillDays, checkLimit, personalCheckLog, personalDeps } from "../lib/personal-deps";
+import { tokenFilePath } from "../src/adapters/google-oauth";
 
 describe("Personal mode setup guards", () => {
   it("never runs on Vercel", () => {
@@ -33,9 +36,16 @@ describe("Personal mode setup guards", () => {
     );
   });
 
-  it("reads at most 50 new emails per scheduled check unless MAILBOX_CHECK_LIMIT says otherwise", () => {
+  it("reads at most 50 new emails per check unless MAILBOX_CHECK_LIMIT says otherwise", () => {
     expect(checkLimit({})).toBe(50);
     expect(checkLimit({ MAILBOX_CHECK_LIMIT: "20" })).toBe(20);
     expect(() => checkLimit({ MAILBOX_CHECK_LIMIT: "0" })).toThrow(/MAILBOX_CHECK_LIMIT/);
+  });
+
+  // `cp .env.example .env` leaves these set but empty: that means the default (ticket 29).
+  it("treats an empty optional setting as unset", () => {
+    expect(backfillDays({ GMAIL_BACKFILL_DAYS: "" })).toBe(90);
+    expect(checkLimit({ MAILBOX_CHECK_LIMIT: "" })).toBe(50);
+    expect(tokenFilePath({ GMAIL_TOKEN_FILE: "" })).toBe(join(homedir(), ".config", "kde-je-balik", "gmail-token.json"));
   });
 });

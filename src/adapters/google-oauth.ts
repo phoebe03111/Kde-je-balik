@@ -22,7 +22,7 @@ const fs = () => process.getBuiltinModule("node:fs");
 
 /** Where the refresh token lives: outside the repo, readable by the person only. */
 export function tokenFilePath(env: Record<string, string | undefined> = process.env): string {
-  return env.GMAIL_TOKEN_FILE ?? join(homedir(), ".config", "kde-je-balik", "gmail-token.json");
+  return env.GMAIL_TOKEN_FILE || join(homedir(), ".config", "kde-je-balik", "gmail-token.json");
 }
 
 export function oauthClientFromEnv(env: Record<string, string | undefined> = process.env): OAuthClient {

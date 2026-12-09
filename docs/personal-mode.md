@@ -37,7 +37,6 @@ The `qa_usage` migration holds Demo mode's visitor limits; Personal mode has non
 ## 3. Settings in `.env.local`
 
 ```
-APP_MODE=personal
 PERSONAL_DATABASE_URL=<the new Neon project's connection string>
 GOOGLE_CLIENT_ID=<from step 1>
 GOOGLE_CLIENT_SECRET=<from step 1>
@@ -46,7 +45,15 @@ ANTHROPIC_API_KEY=<already in .env>
 
 `.env.local` is ignored by git. Optional: `GMAIL_BACKFILL_DAYS` (default 90), `GMAIL_QUERY` (replaces the built-in search, see `DEFAULT_GMAIL_FILTER` in `src/adapters/gmail-mail-source.ts`), `GMAIL_EXCLUDE` (sender domains to leave out, see below), `GMAIL_TOKEN_FILE`.
 
-To switch back to Demo mode, remove `APP_MODE` or set it to `demo`.
+Which mode runs is chosen when you start the app:
+
+| Command | Mode |
+|---|---|
+| `pnpm dev:personal` | Personal mode, whatever `.env.local` says |
+| `pnpm dev:demo` | Demo mode, whatever `.env.local` says |
+| `pnpm dev` | `APP_MODE` from `.env.local` or `.env`; Demo mode if it is not set |
+
+Only one of them can run at a time: stop one (Ctrl+C) before starting the other. Questions asked in Demo mode use your `ANTHROPIC_API_KEY` too.
 
 ## 4. Log in to Gmail
 
@@ -72,7 +79,9 @@ pnpm personal:ingest
 
 Each new email costs one extraction on the default model: about $0.007 for a short notification, up to about $0.02 for a long HTML email. `--dry-run` prints that range for the emails waiting, and a real run prints what it actually cost. Emails already stored are never read or charged again, so running it again only reads new mail. Opening the page never reads mail.
 
-Then start the app with `pnpm dev`. Each Source link opens the original email in Gmail; the app never shows an email's body itself.
+Then start the app with `pnpm dev:personal`. Each Source link opens the original email in Gmail; the app never shows an email's body itself.
+
+`pnpm dev`, `pnpm dev:personal`, `pnpm dev:demo` and `pnpm start` listen on `127.0.0.1` only, so the page opens on this computer and nowhere else. Do not start the app with plain `next dev` or `next start`, or with `-H 0.0.0.0`: they listen on every network interface, and anyone on the same Wi-Fi could open your Orders, ask questions on your API key and start a mailbox check. The page has no login.
 
 A manual run is recorded like a button check, so the app's header shows it.
 

@@ -59,14 +59,14 @@ export function personalCheckLog(env: Env = process.env): MailboxCheckLog {
 
 /** How many new emails one button check may read: `MAILBOX_CHECK_LIMIT`, 50 by default (about $0.70). */
 export function checkLimit(env: Env = process.env): number {
-  const limit = Number(env.MAILBOX_CHECK_LIMIT ?? 50);
+  const limit = Number(env.MAILBOX_CHECK_LIMIT || 50);
   if (!Number.isInteger(limit) || limit < 1) throw new Error("MAILBOX_CHECK_LIMIT must be a whole number of emails");
   return limit;
 }
 
 /** The backfill window in days: `GMAIL_BACKFILL_DAYS`, 90 by default. */
 export function backfillDays(env: Env = process.env): number {
-  const days = Number(env.GMAIL_BACKFILL_DAYS ?? 90);
+  const days = Number(env.GMAIL_BACKFILL_DAYS || 90);
   if (!Number.isInteger(days) || days < 1) throw new Error("GMAIL_BACKFILL_DAYS must be a whole number of days");
   return days;
 }
