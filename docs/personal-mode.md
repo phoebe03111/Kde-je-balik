@@ -77,6 +77,8 @@ Then read it:
 pnpm personal:ingest
 ```
 
+It reads the last `GMAIL_BACKFILL_DAYS` days of mail (90 by default) and nothing older, so an order placed before then is not tracked. To go further back, raise `GMAIL_BACKFILL_DAYS` before the run; the dry run shows how many more emails that means and what they cost.
+
 Each new email costs one extraction on the default model: about $0.007 for a short notification, up to about $0.02 for a long HTML email. `--dry-run` prints that range for the emails waiting, and a real run prints what it actually cost. Emails already stored are never read or charged again, so running it again only reads new mail. Opening the page never reads mail.
 
 Then start the app with `pnpm dev:personal`. Each Source link opens the original email in Gmail; the app never shows an email's body itself.
@@ -95,6 +97,8 @@ Each check:
 - reads at most `MAILBOX_CHECK_LIMIT` new emails (50 by default, about $0.70). More than that means the search probably matches something it should not: the rest wait, and the header says so. Look with `pnpm personal:ingest --dry-run`, then read them with `pnpm personal:ingest` (no limit) or raise the limit.
 - goes on past an email the model fails on; that email is tried again next time.
 - does not start if another check started less than two hours ago and has not finished.
+
+What has been read stays: nothing expires, so an Order tracked months ago is still on the page. The window only limits how far back one check looks. If more than `GMAIL_BACKFILL_DAYS` days pass between successful checks, a check reads only the last `GMAIL_BACKFILL_DAYS` days and the oldest part of the break is never read. After such a break, raise `GMAIL_BACKFILL_DAYS` to cover it and run `pnpm personal:ingest` once (it always reads the whole window); emails already stored are skipped.
 
 The header shows the latest check: when, and how many new emails. It turns amber when a check hit the limit. A failed check says "The check failed" under the button, and the header line keeps showing nothing for it; the error itself stays in `mailbox_checks`. If the Gmail login expires, the check fails: run `pnpm gmail:login` again.
 

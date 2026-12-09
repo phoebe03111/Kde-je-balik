@@ -133,6 +133,7 @@ To run against Postgres, set `REPOSITORY=postgres` and `DATABASE_URL` in `.env.l
 - The Q&A eval builds its mailbox from emails only, so it does not cover the person's own marks.
 - The Demo runs on invented emails, so it shows the behaviour, not accuracy on a real mailbox.
 - Extraction is tuned for Czech e-shops and carriers; other markets would need new corpus and labels.
+- Personal mode looks back at most 90 days (`GMAIL_BACKFILL_DAYS`) at a time: the first run reads nothing older, and a break of more than 90 days between checks leaves its oldest days unread unless the window is raised for one run. What has been read is kept.
 
 ## Privacy
 
