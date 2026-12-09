@@ -5,7 +5,9 @@
       "mcp__claude-in-chrome__tabs_context_mcp",
       "ClaudeInChromeDomain(localhost:3007)",
       "ClaudeInChromeDomain(localhost:3000)",
-      "ClaudeInChromeDomain(kde-je-balik.vercel.app)"
+      "ClaudeInChromeDomain(kde-je-balik.vercel.app)",
+      "ClaudeInChromeDomain(localhost:3457)",
+      "mcp__claude-in-chrome__tabs_create_mcp"
     ]
   }
 }
