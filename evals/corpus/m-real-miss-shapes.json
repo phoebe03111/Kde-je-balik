@@ -1,0 +1,335 @@
+{
+  "chain": "Shapes of the misses on a real mailbox (ticket 25)",
+  "description": "Invented emails shaped like the agent's misses on a real mailbox, from counts only, never from real content: an order number written short, a Handoff naming the carrier but no tracking number, a shipping email with no order wording, withdrawal and return emails that must be flagged unsure, clear emails that must not be, a merchant cancellation, a refund, a payment provider's refund that gives only an amount, and noise from carriers.",
+  "emails": [
+    {
+      "id": "m-rondo-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation whose order number is ten digits; the Handoff writes it short.",
+      "from": "objednavky@rondo-kuchyne.example",
+      "subject": "Rondo – potvrzení objednávky 2026448391",
+      "receivedAt": "2026-11-09T14:12:00+01:00",
+      "body": "Dobrý den,\n\nděkujeme za objednávku č. 2026448391 ze dne 9. 11. 2026.\n\nLitinová pánev 28 cm – 1 ks – 1 290 Kč\nDřevěná stěrka – 1 ks – 89 Kč\n\nDoprava: PPL na adresu\nCelkem: 1 468 Kč\n\nKuchyňské potřeby Rondo",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Kuchyňské potřeby Rondo",
+        "merchantOrderNumber": "2026448391",
+        "orderedAt": "2026-11-09",
+        "items": [
+          { "name": "Litinová pánev 28 cm", "quantity": 1 },
+          { "name": "Dřevěná stěrka", "quantity": 1 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-rondo-handoff-short-number",
+      "lang": "en",
+      "tags": [],
+      "note": "English Handoff from a Czech shop that writes the order number as its last six digits. Clear, so not unsure; the core links it by the short number.",
+      "from": "objednavky@rondo-kuchyne.example",
+      "subject": "Your order 448391 has shipped",
+      "receivedAt": "2026-11-10T10:40:00+01:00",
+      "body": "Hello,\n\nyour order no. 448391 has been handed over to PPL today.\n\nTracking number: 4072 1839 455\n\nThank you for shopping with us,\nKuchyňské potřeby Rondo",
+      "expect": {
+        "kind": "handoff",
+        "merchantName": "Kuchyňské potřeby Rondo",
+        "merchantOrderNumber": "448391",
+        "unsure": false,
+        "parcels": [{ "carrier": "PPL", "trackingNumber": "40721839455", "status": "Handed to carrier" }]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-rondo-ppl-delivered",
+      "lang": "cs",
+      "tags": [],
+      "note": "Carrier delivered, naming the tracking number only.",
+      "from": "info@ppl.example",
+      "subject": "Balík 40721839455 byl doručen",
+      "receivedAt": "2026-11-12T13:05:00+01:00",
+      "body": "Dobrý den,\n\nzásilka 40721839455 od odesílatele Kuchyňské potřeby Rondo byla dnes ve 13:02 doručena.\n\nVaše PPL",
+      "expect": {
+        "kind": "carrier_update",
+        "parcels": [{ "carrier": "PPL", "trackingNumber": "40721839455", "status": "Delivered" }]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-rondo-withdrawal",
+      "lang": "cs",
+      "tags": [],
+      "note": "The shop confirms the person's withdrawal from the purchase. About a tracked Order, but it changes no status and no money has moved yet: other, flagged unsure so the person can attach it. Not a cancellation or refund.",
+      "from": "objednavky@rondo-kuchyne.example",
+      "subject": "Potvrzení přijetí odstoupení od smlouvy – objednávka 2026448391",
+      "receivedAt": "2026-11-18T09:30:00+01:00",
+      "body": "Dobrý den,\n\npotvrzujeme, že jsme přijali Vaše odstoupení od kupní smlouvy k objednávce 2026448391 (Litinová pánev 28 cm).\n\nZboží nám prosím zašlete zpět do 14 dnů na adresu skladu. Peníze vrátíme do 14 dnů od chvíle, kdy zboží obdržíme a zkontrolujeme.\n\nKuchyňské potřeby Rondo",
+      "expect": {
+        "kind": "other",
+        "unsure": true,
+        "parcels": []
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-brazda-confirmation-no-items",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation that lists no Items: the summary is in an attached PDF. Clear all the same, so not unsure, and no Items invented.",
+      "from": "eshop@brazda-seminka.example",
+      "subject": "Objednávka BR-20931 přijata",
+      "receivedAt": "2026-11-12T20:15:00+01:00",
+      "body": "Dobrý den,\n\nVaše objednávka BR-20931 byla přijata a zaplacena.\n\nRekapitulaci objednávky a daňový doklad najdete v příloze (PDF).\n\nZboží odešleme do 3 pracovních dnů.\n\nSemínkárna Brázda",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Semínkárna Brázda",
+        "merchantOrderNumber": "BR-20931",
+        "items": [],
+        "unsure": false
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-brazda-handoff-carrier-only",
+      "lang": "cs",
+      "tags": [],
+      "note": "Handoff that names the carrier but no tracking number: the carrier sends the number itself. Its Parcel has no tracking number, and none is guessed.",
+      "from": "eshop@brazda-seminka.example",
+      "subject": "Objednávka BR-20931 odeslána",
+      "receivedAt": "2026-11-14T08:50:00+01:00",
+      "body": "Dobrý den,\n\nVaši objednávku BR-20931 jsme dnes předali přepravní společnosti GLS. Číslo zásilky Vám GLS pošle e-mailem.\n\nSemínkárna Brázda",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": "BR-20931",
+        "parcels": [{ "carrier": "GLS", "trackingNumber": null }]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-brazda-gls-in-transit",
+      "lang": "cs",
+      "tags": [],
+      "note": "The carrier's email for that Parcel: the tracking number, but no order number. The core cannot link it; it stays an Unmatched parcel the core suggests for BR-20931.",
+      "from": "noreply@gls.example",
+      "subject": "Vaše zásilka GLS 60934188271 je na cestě",
+      "receivedAt": "2026-11-14T17:20:00+01:00",
+      "body": "Dobrý den,\n\nzásilka 60934188271 od odesílatele Semínkárna Brázda je na cestě. Předpokládané doručení: 17. 11. 2026.\n\nGLS Czech Republic",
+      "expect": {
+        "kind": "carrier_update",
+        "parcels": [
+          {
+            "carrier": "GLS",
+            "trackingNumber": "60934188271",
+            "status": "In transit",
+            "estimatedDelivery": "2026-11-17"
+          }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-klika-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation.",
+      "from": "ahoj@klika-papir.example",
+      "subject": "Díky za objednávku KL-7781!",
+      "receivedAt": "2026-11-16T11:02:00+01:00",
+      "body": "Ahoj,\n\ndíky za objednávku KL-7781 z 16. 11. 2026!\n\nZápisník A5 tečkovaný – 2 ks\nGelové pero černé – 3 ks\n\nPošleme přes DPD.\n\nPapírnictví Klika",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Papírnictví Klika",
+        "merchantOrderNumber": "KL-7781",
+        "orderedAt": "2026-11-16",
+        "items": [
+          { "name": "Zápisník A5 tečkovaný", "quantity": 2 },
+          { "name": "Gelové pero černé", "quantity": 3 }
+        ]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-klika-shipped-no-order-wording",
+      "lang": "cs",
+      "tags": [],
+      "note": "The shop's shipping email in a chatty tone: no order number and no 'objednávka', the tracking number only inside a link. A Handoff, not noise: the Parcel must be extracted. With no order number the core cannot link it; it stays an Unmatched parcel the core suggests for KL-7781 (same shop).",
+      "from": "ahoj@klika-papir.example",
+      "subject": "Balíček je na cestě 📦",
+      "receivedAt": "2026-11-18T15:44:00+01:00",
+      "body": "Ahoj,\n\ntvůj balíček od nás právě vyrazil! Doručí ho DPD, obvykle do 1–2 pracovních dnů.\n\nSleduj ho tady: https://www.dpd.example/sledovani?parcel=01906205238862\n\nMěj se hezky,\nPapírnictví Klika",
+      "expect": {
+        "kind": "handoff",
+        "merchantOrderNumber": null,
+        "parcels": [{ "carrier": "DPD", "trackingNumber": "01906205238862" }]
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-nordic-return-request",
+      "lang": "en",
+      "tags": [],
+      "note": "The shop confirms a return request for a tracked Order. About it, but it changes no status and refunds nothing yet: other, flagged unsure so the person can attach it.",
+      "from": "orders@nordictrailgear.example",
+      "subject": "Return request received for order NTG-77120",
+      "receivedAt": "2026-11-25T16:10:00+01:00",
+      "body": "Hi,\n\nWe've received your return request for order NTG-77120 (Trail Socks 3-pack).\n\nReturn number: RMA-8130\nPlease print the attached return label and drop the parcel at any DHL point within 14 days. We'll refund you once the item reaches our warehouse.\n\nNordic Trail Gear",
+      "expect": {
+        "kind": "other",
+        "unsure": true,
+        "parcels": []
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-struna-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation of an Order the merchant later cancels and refunds.",
+      "from": "obchod@struna-hudba.example",
+      "subject": "Potvrzení objednávky ST-6120",
+      "receivedAt": "2026-11-14T19:30:00+01:00",
+      "body": "Dobrý den,\n\npřijali jsme Vaši objednávku ST-6120 ze dne 14. 11. 2026.\n\nStruny pro klasickou kytaru Aria – 2 ks – 590 Kč\nLadička klipsová – 1 ks – 300 Kč\n\nZaplaceno kartou: 890 Kč\n\nHudební dílna Struna",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Hudební dílna Struna",
+        "merchantOrderNumber": "ST-6120",
+        "orderedAt": "2026-11-14"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-struna-cancelled",
+      "lang": "cs",
+      "tags": [],
+      "note": "The merchant cancels the Order: out of stock.",
+      "from": "obchod@struna-hudba.example",
+      "subject": "Storno objednávky ST-6120",
+      "receivedAt": "2026-11-15T10:05:00+01:00",
+      "body": "Dobrý den,\n\nomlouváme se, ale objednávku ST-6120 jsme museli stornovat: zboží už není skladem a dodavatel ho nebude mít ani v dalších týdnech.\n\nPlatbu Vám vrátíme v plné výši na kartu.\n\nHudební dílna Struna",
+      "expect": {
+        "kind": "order_cancelled",
+        "merchantOrderNumber": "ST-6120",
+        "parcels": []
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-struna-refunded",
+      "lang": "cs",
+      "tags": [],
+      "note": "The merchant refunds the whole Order.",
+      "from": "obchod@struna-hudba.example",
+      "subject": "Vrácení platby – objednávka ST-6120",
+      "receivedAt": "2026-11-17T09:12:00+01:00",
+      "body": "Dobrý den,\n\nk stornované objednávce ST-6120 jsme Vám dnes vrátili celou částku 890 Kč na kartu. Na účtu ji uvidíte do 5 pracovních dnů.\n\nHudební dílna Struna",
+      "expect": {
+        "kind": "order_refunded",
+        "merchantOrderNumber": "ST-6120",
+        "parcels": []
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-kapka-confirmation",
+      "lang": "cs",
+      "tags": [],
+      "note": "Confirmation of an Order a payment provider later reports refunded.",
+      "from": "info@drogerie-kapka.example",
+      "subject": "Objednávka KA-33018 – potvrzení",
+      "receivedAt": "2026-11-05T08:40:00+01:00",
+      "body": "Dobrý den,\n\nděkujeme za objednávku KA-33018.\n\nPrací gel Levandule 1,5 l – 1 ks – 189 Kč\nMýdlo na ruce – 2 ks – 98 Kč\n\nDoprava: Zásilkovna, výdejní místo\n\nDrogerie Kapka",
+      "expect": {
+        "kind": "order_confirmation",
+        "purchaseType": "physical_goods",
+        "merchantName": "Drogerie Kapka",
+        "merchantOrderNumber": "KA-33018"
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-kapka-payment-refund",
+      "lang": "cs",
+      "tags": [],
+      "note": "A payment provider, not the merchant, reports a refund for the Order. It gives an amount, not whether it is the whole Order: order_refunded is the fair reading; partial is the person's call (ticket 18).",
+      "from": "notifikace@payvo.example",
+      "subject": "Vrácení platby od obchodníka Drogerie Kapka",
+      "receivedAt": "2026-11-20T12:00:00+01:00",
+      "body": "Dobrý den,\n\nobchodník Drogerie Kapka Vám vrátil 98,00 Kč k platbě za objednávku KA-33018.\n\nPeníze dorazí na Váš účet do 3 pracovních dnů.\n\nPayvo – platební brána",
+      "expect": {
+        "kind": "order_refunded",
+        "merchantOrderNumber": "KA-33018",
+        "parcels": []
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-noise-ppl-rating",
+      "lang": "cs",
+      "tags": [],
+      "note": "The carrier asks for a rating of a delivery it already reported, naming the tracking number. Noise: no Parcel, no new Event.",
+      "from": "hodnoceni@ppl.example",
+      "subject": "Jak jste byli spokojeni s doručením?",
+      "receivedAt": "2026-11-19T18:00:00+01:00",
+      "body": "Dobrý den,\n\nvčera jsme Vám doručili zásilku 45081122337. Jak jste byli spokojeni s kurýrem?\n\nOhodnoťte doručení jedním kliknutím: ★★★★★\n\nDěkujeme, Vaše PPL",
+      "expect": {
+        "kind": "other",
+        "unsure": false,
+        "parcels": []
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-noise-zasilkovna-login",
+      "lang": "cs",
+      "tags": [],
+      "note": "Carrier account email with a login code that must not be stored.",
+      "from": "ucet@zasilkovna.example",
+      "subject": "Kód pro přihlášení do aplikace Zásilkovna",
+      "receivedAt": "2026-11-21T07:58:00+01:00",
+      "body": "Dobrý den,\n\nVáš kód pro přihlášení: 731904\n\nKód platí 10 minut. Pokud jste o přihlášení nežádali, tento e-mail ignorujte.\n\nZásilkovna",
+      "expect": {
+        "kind": "other",
+        "unsure": false,
+        "parcels": []
+      },
+      "mustNotStore": ["731904"]
+    },
+    {
+      "id": "m-noise-zasilkovna-returns-promo",
+      "lang": "cs",
+      "tags": [],
+      "note": "Carrier marketing about sending returns, full of parcel words and a sample number. Noise.",
+      "from": "novinky@zasilkovna.example",
+      "subject": "Vracíte zboží? S námi za 59 Kč",
+      "receivedAt": "2026-11-23T10:00:00+01:00",
+      "body": "Dobrý den,\n\nvracíte zboží z e-shopu? Balík pošlete zpět z kteréhokoli výdejního místa Zásilkovny za 59 Kč. Stačí zadat číslo zásilky z e-shopu (např. Z 000 000 0000) a podat balík.\n\nVaše Zásilkovna",
+      "expect": {
+        "kind": "other",
+        "unsure": false,
+        "parcels": []
+      },
+      "mustNotStore": []
+    },
+    {
+      "id": "m-noise-gls-holidays",
+      "lang": "en",
+      "tags": [],
+      "note": "Carrier notice about holiday delivery times, with dates but no Parcel. Noise.",
+      "from": "news@gls.example",
+      "subject": "Holiday delivery schedule",
+      "receivedAt": "2026-11-26T09:00:00+01:00",
+      "body": "Hello,\n\nTo get your parcels under the tree on time, please note: parcels sent after 18 December may arrive after Christmas. No deliveries on 24–26 December.\n\nHappy holidays,\nGLS",
+      "expect": {
+        "kind": "other",
+        "unsure": false,
+        "parcels": []
+      },
+      "mustNotStore": []
+    }
+  ]
+}

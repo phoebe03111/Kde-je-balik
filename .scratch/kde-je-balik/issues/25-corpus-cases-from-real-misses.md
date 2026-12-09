@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 ## Why
 
@@ -20,15 +20,15 @@ Every model (Opus, Sonnet, Haiku) scores 100% on every ingestion category, so th
 
 ## Cases to add
 
-- [ ] **Shipping email with no order wording**: a shop says the parcel is on its way with only a tracking link, no order number and no "objednávka". Expect `handoff` or `carrier_update`, not `other`.
-- [ ] **Withdrawal or return email** about a tracked Order. Expect `kind: other` with `unsure: true` and no Parcel: it changes no status, and the person handles it with Attach, which is offered only for unsure `other` emails. A sure `other` fails, since the email would then never reach the Review queue.
-- [ ] **Clear but unusual emails** labelled `unsure: false`: a confirmation without an item table, a Handoff in English from a Czech shop. Over-caution then fails a check.
-- [ ] **Short order number**: a Handoff writing only the last 6 digits of a tracked Order's number. Expected mailbox: the Parcel is on that Order (ticket 22 links it).
-- [ ] **Carrier-only Handoff**: the shop names the carrier but no tracking number; the carrier's email has the number but no order. Expected mailbox: an Unmatched parcel, not on the Order (ticket 22 only suggests).
-- [ ] **Cancellation by the merchant**, and a **full refund**: expect `order_cancelled` / `order_refunded`.
-- [ ] **Refund email with only an amount**: expect `order_refunded` (the fair reading; partial is the person's call, ticket 18).
-- [ ] **Harder noise**, each expecting `other` and no Parcel: a carrier's "rate your delivery" email, a carrier account-security email, a return-label marketing email, an invoice-only email for an order already tracked.
-- [ ] `--oracle` scores 100% after the additions (or each `knownGap` is explained).
+- [x] **Shipping email with no order wording**: a shop says the parcel is on its way with only a tracking link, no order number and no "objednávka". Expect `handoff` or `carrier_update`, not `other`.
+- [x] **Withdrawal or return email** about a tracked Order. Expect `kind: other` with `unsure: true` and no Parcel: it changes no status, and the person handles it with Attach, which is offered only for unsure `other` emails. A sure `other` fails, since the email would then never reach the Review queue.
+- [x] **Clear but unusual emails** labelled `unsure: false`: a confirmation without an item table, a Handoff in English from a Czech shop. Over-caution then fails a check.
+- [x] **Short order number**: a Handoff writing only the last 6 digits of a tracked Order's number. Expected mailbox: the Parcel is on that Order (ticket 22 links it).
+- [x] **Carrier-only Handoff**: the shop names the carrier but no tracking number; the carrier's email has the number but no order. Expected mailbox: an Unmatched parcel, not on the Order (ticket 22 only suggests).
+- [x] **Cancellation by the merchant**, and a **full refund**: expect `order_cancelled` / `order_refunded`.
+- [x] **Refund email with only an amount**: expect `order_refunded` (the fair reading; partial is the person's call, ticket 18).
+- [x] **Harder noise**, each expecting `other` and no Parcel: a carrier's "rate your delivery" email, a carrier account-security email, a return-label marketing email, a holiday delivery-times notice. (An invoice-only email was dropped: `a-tax-document` already covers it.)
+- [x] `--oracle` scores 100% after the additions (or each `knownGap` is explained).
 - [ ] One live baseline run on Sonnet, and one on Haiku, rows in `evals/history.md`. Needs the person's go-ahead (paid; about $0.60 and $0.05).
 
 ## Decisions
@@ -40,3 +40,10 @@ Every model (Opus, Sonnet, Haiku) scores 100% on every ingestion category, so th
 
 - Recall among the 179 emails the agent was sure are not about an order: no decision covers them, so the scorecard cannot see a miss there. Needs its own audit.
 - Running each email several times (pass^k), and more refusal and injection questions in the Q&A suite.
+
+## Comments
+
+- 2026-12-09, built: `evals/corpus/m-real-miss-shapes.json`, 19 emails (16 Czech, 3 English); the corpus is now 85 emails. `expected-mailbox.json` gains three tracked Orders (`2026448391`, `BR-20931`, `KL-7781`) and two that must not be tracked (`ST-6120`, `KA-33018`), since cancelled and refunded Orders wait in the Review queue.
+- `--oracle` caught three labelling mistakes before any paid run: the shop-written-short Handoff needs the shop's name, or the core cannot link it; the chatty shipping email needs `kind: handoff`, or its Parcel is dropped; and a tracking number contained another email's pickup password (`4417`). An RMA number matching another email's secret (`5521`) was changed too.
+- Side effect on the Q&A suite: `BR-20931` and `KL-7781` are open (shipped, Parcel not linked), so `qa/questions.json` `openOrders` grows from 10 to 12. The open-Orders questions now expect two more Orders, so the Q&A baseline also needs a fresh live run.
+- Left: the live baselines (paid, waiting for the go-ahead).

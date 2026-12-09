@@ -1,7 +1,7 @@
 {
   "description": "Q&A eval questions, asked of the corpus mailbox as a perfect extraction would track it (see evals/README.md). 'now' is fixed: Tuesday 1 December 2026, 09:00 in Prague.",
   "now": "2026-12-01T09:00:00+01:00",
-  "openOrders": ["HK-251219-04", "DS-90017", "ZP-44310", "NTG-77120", "FB-2290", "CL-1204", "VD-58214", "SK-77031", "KS-55120", "SP-4471"],
+  "openOrders": ["HK-251219-04", "DS-90017", "ZP-44310", "NTG-77120", "FB-2290", "CL-1204", "VD-58214", "SK-77031", "KS-55120", "SP-4471", "BR-20931", "KL-7781"],
   "questions": [
     { "id": "status-conditioner", "category": "status", "lang": "cs", "question": "Kde je můj kondicionér?", "expect": { "kind": "answer", "orders": ["VD-58214"] } },
     { "id": "status-bottle", "category": "status", "lang": "en", "question": "Where is my water bottle?", "expect": { "kind": "answer", "orders": ["SK-77031"] } },

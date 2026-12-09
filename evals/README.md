@@ -21,7 +21,7 @@ After a baseline run, or a run that moves a score, add rows to `history.md` (see
 
 ## Corpus
 
-`corpus/*.json` holds 66 invented emails (54 Czech, 9 English, 3 Slovak) on `.example` domains, grouped by order chain. None contain real personal content. The order chains are modelled on the structure of one real order chain; see the build log entry of 2026-12-02. Each email has:
+`corpus/*.json` holds 85 invented emails (70 Czech, 12 English, 3 Slovak) on `.example` domains, grouped by order chain. None contain real personal content. The order chains are modelled on the structure of one real order chain; see the build log entry of 2026-12-02. `m-real-miss-shapes.json` (ticket 25) adds emails shaped like the agent's misses on a real mailbox, taken from counts only: an order number written short, a Handoff with no tracking number, a shipping email with no order wording, withdrawal and return emails that must be flagged `unsure`, clear emails that must not be, cancellations and refunds, and carrier noise. Each email has:
 
 - `expect`: the fields a correct extraction has. Fields left out are not checked. `parcels` lists each Parcel the email reports on (`carrier`, `trackingNumber`, `status`, `estimatedDelivery`, `pickupDeadline`); each is matched to the extracted Parcel with the same tracking number, or to one without a tracking number when the label's is null. `parcels: []` means the email must report no Parcel. `carrier` may list accepted names.
 - `mustNotStore`: strings (pickup codes, PINs, tokens) that must not appear anywhere in the stored facts.
