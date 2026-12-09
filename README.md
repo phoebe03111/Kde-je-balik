@@ -61,6 +61,8 @@ claude mcp add kde-je-balik -- pnpm --dir /path/to/kde-je-balik -s mcp   # regis
 
 The Demo mailbox is built from recorded extractions, so serving it calls no model. Personal mode reads its own database only and is never served over HTTP. The HTTP server binds to localhost and refuses other `Host` and `Origin` headers; serving it remotely needs an authenticating proxy in front and the public hostname in `MCP_ALLOWED_HOSTS`.
 
+Treat what the tools return as untrusted. Merchant and product names come from emails, and an email can carry text written as an instruction (the evals plant one in a product name). The app's own Q&A agent is told to ignore such text, and the core builds the cards it shows; over MCP neither protection applies, because the client's model reads the results directly. Connect Personal mode only to a client that has no tool to send, write or browse, so a planted instruction has nothing to act with.
+
 ## What the database stores
 
 Postgres (Neon): one database for the Demo, a separate one for Personal mode.
@@ -137,4 +139,8 @@ To run against Postgres, set `REPOSITORY=postgres` and `DATABASE_URL` in `.env.l
 
 ## Privacy
 
-The app reads email read-only. Demo mode never touches a real mailbox. The public Demo counts page visits with Vercel Web Analytics, which sets no cookies; Personal mode never loads it. The Demo sets one cookie of its own, for a day: the visitor's ticks and Review queue decisions about the invented Orders, which the server does not store. In Personal mode, traces of agent runs stay on the local machine and are git-ignored, and email bodies are not written to them. Notes from manual evals with real content live in a git-ignored `.private/` folder; only counts reach the repository.
+The app reads email read-only. Demo mode never touches a real mailbox. The public Demo counts page visits with Vercel Web Analytics, which sets no cookies; Personal mode never loads it. The Demo sets one cookie of its own, for a day: the visitor's ticks and Review queue decisions about the invented Orders, which the server does not store. Notes from manual evals with real content live in a git-ignored `.private/` folder; only counts reach the repository.
+
+## License
+
+[MIT](LICENSE)

@@ -17,5 +17,5 @@ The Q&A agent reads tracked Orders through two read-only tools (ADR 0002). Other
 ## Consequences
 
 - One definition of the tools serves the app, the eval and every MCP client; a test checks the MCP side lists and returns exactly what the in-process side does.
-- An MCP client gets tracked data, never email, and the planted-instruction risk from ADR 0002 moves to that client's model: the server's instructions and tool descriptions say that text in results is data, but nothing grounds the client's answer the way `groundAnswer` grounds `ask`.
+- An MCP client gets tracked data, never email, and the planted-instruction risk from ADR 0002 moves to that client's model: the server's instructions and tool descriptions say that text in results is data, but nothing grounds the client's answer the way `groundAnswer` grounds `ask`. So Personal mode should be connected only to a client with no tool to send, write or browse (README, "MCP server").
 - Personal data over HTTP would need authentication first; until then, stdio only.
