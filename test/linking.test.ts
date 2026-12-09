@@ -53,6 +53,24 @@ describe("comparing shops and carriers", () => {
     expect(sameShop("Lampárna", "Lampy Svit")).toBe(false);
   });
 
+  // Ticket 25's baseline: a shop says "Rondo" in the subject and "Kuchyňské potřeby Rondo" in the signature.
+  it("takes a shop's brand for the end of its longer name (ticket 26)", () => {
+    expect(sameShop("Rondo", "Kuchyňské potřeby Rondo")).toBe(true);
+    expect(sameShop("Drogerie Kapka", "KAPKA")).toBe(true);
+    expect(sameShop("Kapka.cz", "Drogerie Kapka")).toBe(true);
+    expect(sameShop("Potřeby Rondo", "Kuchyňské potřeby Rondo")).toBe(true);
+  });
+
+  it("does not take part of a word, a middle word, or a generic word for a shop", () => {
+    expect(sameShop("Ondo", "Kuchyňské potřeby Rondo")).toBe(false);
+    expect(sameShop("Potřeby", "Kuchyňské potřeby Rondo")).toBe(false);
+    expect(sameShop("Kuchyňské potřeby", "Kuchyňské potřeby Rondo")).toBe(true); // a prefix, as before
+    for (const generic of ["Shop", "E-shop", "Store", "Obchod", "Group", "Online", "s.r.o.", "a.s."]) {
+      expect(sameShop(generic, `Lampy Svit ${generic}`), generic).toBe(false);
+    }
+    expect(sameShop("Svit Shop", "Lampy Svit Shop")).toBe(true);
+  });
+
   it("groups a carrier's services", () => {
     expect(carrierFamily("DHL Freight")).toBe(carrierFamily("DHL"));
     expect(carrierFamily("Packeta")).toBe(carrierFamily("Zásilkovna"));
@@ -68,6 +86,15 @@ describe("a Handoff that writes the order number short", () => {
       fact("2026-10-15T08:00:00Z", { kind: "carrier_update", parcels: [parcel("PPL", "40011122233", "Out for delivery")] }),
     ]);
     expect(orders[0]!.parcels.map((p) => [p.trackingNumber, p.status])).toEqual([["40011122233", "Out for delivery"]]);
+    expect(reviewQueue).toEqual([]);
+  });
+
+  it("links it when the confirmation names the shop by its brand only (ticket 26)", () => {
+    const { orders, reviewQueue } = project([
+      confirmation("2026-10-13T10:00:00Z", "Rondo", "2026448391"),
+      fact("2026-10-14T10:00:00Z", { kind: "handoff", merchantName: "Kuchyňské potřeby Rondo", merchantOrderNumber: "448391", parcels: [parcel("PPL", "40721839455")] }),
+    ]);
+    expect(orders[0]!.parcels.map((p) => p.trackingNumber)).toEqual(["40721839455"]);
     expect(reviewQueue).toEqual([]);
   });
 

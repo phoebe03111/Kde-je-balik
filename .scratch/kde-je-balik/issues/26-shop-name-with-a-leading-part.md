@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 ## Why
 
@@ -12,13 +12,17 @@ In the ticket 25 baseline (`runs/2026-12-09T1333-claude-sonnet-5-5.json`, and Ha
 
 ## Acceptance
 
-- [ ] "Rondo" and "Kuchyňské potřeby Rondo" are the same shop; so are "Kapka" and "Drogerie Kapka".
-- [ ] Still not the same shop: a match inside a word ("Ondo" and "Rondo"), a match in the middle ("Potřeby" and "Kuchyňské potřeby Rondo"), and two different shops sharing a last word that is a generic word. Decide in the ticket which generic words are excluded (e.g. "shop", "store", "eshop", "obchod") and test them.
-- [ ] `test/linking.test.ts` covers each case, and the short-number rule still needs one candidate only.
-- [ ] Rescore the saved extractions of `runs/2026-12-09T1333-claude-sonnet-5-5.json` and the Haiku run offline, through the core, with no model call: `Order 2026448391 Parcels` passes. Add a history row ("rescored offline").
-- [ ] `pnpm eval --oracle` still scores 100%.
+- [x] "Rondo" and "Kuchyňské potřeby Rondo" are the same shop; so are "Kapka" and "Drogerie Kapka".
+- [x] Still not the same shop: a match inside a word ("Ondo" and "Rondo"), a match in the middle ("Potřeby" and "Kuchyňské potřeby Rondo"), and two different shops sharing a last word that is a generic word. Decided: a name made only of generic words names no shop: shop, e-shop, store, obchod, prodejna, group, online, market and legal forms (s.r.o., a.s., spol., GmbH, Ltd, Inc). Tested.
+- [x] `test/linking.test.ts` covers each case, and the short-number rule still needs one candidate only.
+- [x] Rescore the saved extractions of `runs/2026-12-09T1333-claude-sonnet-5-5.json` and the Haiku run offline, through the core, with no model call: `Order 2026448391 Parcels` passes. Add a history row ("rescored offline").
+- [x] `pnpm eval --oracle` still scores 100%.
 
 ## Not in this ticket
 
 - The `merchantName` label of `m-rondo-confirmation` still expects the long name, so that per-email check keeps failing when the model takes "Rondo". Whether to accept either name in the label (a list, like `carrier`) is a separate choice; it needs a scorer change.
 - Rescoring offline needs a small script or a `--replay <run file>` flag for `evals/run.ts`. Build whichever is smaller; a flag is reusable.
+
+## Comments
+
+- 2026-12-09, built: `brandAtEnd` and `GENERIC_SHOP_WORDS` in `src/core/linking.ts`; `--replay` in `evals/run.ts` (the flag, not a script). Ticket 25's runs replayed: Handoff linking 100% on Sonnet and Haiku, no API calls. The `merchantName` label question is left as written above.

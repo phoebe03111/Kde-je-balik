@@ -24,12 +24,30 @@ export function shopKey(name: string): string {
     .trim();
 }
 
-/** The same shop: equal keys, or one is the other followed by more words ("alza czlc4" is "alza", "kulina group a s" is "kulina"). */
+/**
+ * Words that say what kind of business a name is, not which one: a shop name
+ * made only of these ("shop", "e shop", "s r o") names no shop on its own.
+ */
+const GENERIC_SHOP_WORDS = new Set(
+  "shop eshop e store obchod prodejna group online market s r o sro a as spol gmbh ltd inc".split(" "),
+);
+
+/** `short` is the last whole words of `long`, and says more than what kind of business it is. */
+function brandAtEnd(long: string, short: string): boolean {
+  return long.endsWith(` ${short}`) && !short.split(" ").every((w) => GENERIC_SHOP_WORDS.has(w));
+}
+
+/**
+ * The same shop: equal keys; one is the other followed by more words ("alza
+ * czlc4" is "alza", "kulina group a s" is "kulina"); or one is the other's
+ * last words, its brand after a description ("kuchynske potreby rondo" is
+ * "rondo", ticket 26).
+ */
 export function sameShop(a: string | null, b: string | null): boolean {
   if (!a || !b) return false;
   const [x, y] = [shopKey(a), shopKey(b)];
   if (!x || !y) return false;
-  return x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `);
+  return x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `) || brandAtEnd(x, y) || brandAtEnd(y, x);
 }
 
 /** A carrier's family: its first word, so "DHL Freight" is "dhl". Packeta is Zásilkovna. */

@@ -223,3 +223,10 @@ Rules:
 - Fix: none yet. This ticket adds cases, not fixes. `--oracle` caught three labelling mistakes before any paid run (a missing shop name, a missing `kind`, a tracking number containing another email's pickup password).
 - Verified by: `runs/2026-12-09T1333-claude-sonnet-5-5.json`, `runs/2026-12-09T1333-claude-haiku-5-5.json`; Q&A unchanged at 100% (`runs/2026-12-09T1333-claude-sonnet-5-5-qa.json`).
 - Learned: a corpus written alongside the prompt only tests what its author already thought of; cases taken from real misses found a core gap no one had noticed.
+
+## 2026-12-09 · ticket 26 · a shop named by its brand did not match its longer name
+- Symptom: in ticket 25's baseline, `mailbox · Order 2026448391 Parcels` failed on Sonnet and Haiku: the Handoff gave the order number as its last six digits and linked nothing.
+- Cause: the confirmation's extraction named the shop "Rondo" (its subject), the Handoff's "Kuchyňské potřeby Rondo" (its signature). `sameShop` accepted one name only as a prefix of the other, so the short-number rule found no Order from the same shop. Both names are fair readings; the core's test was too narrow.
+- Fix: `sameShop` in `src/core/linking.ts` also accepts the shorter name as the longer one's last whole words, unless it is only generic words ("shop", "e-shop", "obchod", "s.r.o." and the like), which name a kind of business, not a shop. Rejected: any shared word, which would match two shops with the same generic or common word. Added `pnpm eval --replay <run file>`, which scores a saved run's extractions through the current core with no API calls.
+- Verified by: `test/linking.test.ts` (brand at the end, part of a word, middle word, generic words, the Rondo chain through the projection); `--oracle` 100%; ticket 25's runs replayed: Handoff linking 100% on both models.
+- Learned: when a check fails on a fair reading of the email, the fix belongs in the core, and replaying saved extractions proves it for free.

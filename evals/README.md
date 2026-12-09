@@ -13,7 +13,10 @@ pnpm eval --model claude-opus-5-5   # another model
 pnpm eval --oracle           # no API calls: replays the labels and expected answers as a perfect model would
 pnpm eval --suite qa --tools mcp    # Q&A with the tools served by the MCP server
 pnpm eval --suite qa --tools both   # Q&A twice, in-process tools then MCP tools, scores side by side
+pnpm eval --suite ingest --replay evals/runs/<file>.json   # no API calls: a saved run's extractions through the current core
 ```
+
+`--replay` scores a saved ingestion run's raw extractions again through the core as it is now, and saves nothing. Use it after a core change (projection, linking, sanitising) to see what the change does to a live run, for free. It refuses a run file that predates some corpus emails. A prompt change still needs a live run.
 
 `--oracle` should always score 100%. For ingestion, if it does not, a corpus label disagrees with the expected mailbox outcome or with the core. Run it after editing the corpus. The one exception is an Order with `knownGap`: an outcome the core cannot reach even from a perfect extraction. `--oracle` lists it separately; a live run counts it as a failure. No Order has one at present (the last, SK-77031, was fixed in ticket 15).
 

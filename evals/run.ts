@@ -9,11 +9,14 @@
  *                              the harness agree, as if the model were perfect
  *   pnpm eval --suite qa --tools mcp    Q&A with the tools served by the MCP server
  *   pnpm eval --suite qa --tools both   Q&A with in-process tools, then MCP tools, scores side by side
+ *   pnpm eval --suite ingest --replay evals/runs/<file>.json
+ *                              no API calls: scores a saved run's extractions
+ *                              through the current core, e.g. after a core change
  *
  * A live run writes its scores, failed checks and raw model output to evals/runs/.
  */
 import { execSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRICES } from "../src/adapters/anthropic-prices";
@@ -53,10 +56,19 @@ import { CATEGORIES, languageBreakdown, scoreIngest, summarise, type Category, t
 
 const CONCURRENCY = 4;
 const oracle = process.argv.includes("--oracle");
+const replayArg = process.argv.indexOf("--replay");
+/** A saved ingestion run whose extractions are scored again, with no API calls. */
+const replay =
+  replayArg === -1
+    ? null
+    : (JSON.parse(readFileSync(process.argv[replayArg + 1]!, "utf8")) as { model: string; extractions?: Record<string, Extraction> });
+if (replay && !replay.extractions) throw new Error("--replay needs an ingestion run file, with its extractions");
+if (replay && oracle) throw new Error("--replay and --oracle do not go together");
 const modelArg = process.argv.indexOf("--model");
-const model = modelArg === -1 ? DEFAULT_MODEL : process.argv[modelArg + 1]!;
+const model = replay ? replay.model : modelArg === -1 ? DEFAULT_MODEL : process.argv[modelArg + 1]!;
 const suiteArg = process.argv.indexOf("--suite");
 const suites = suiteArg === -1 ? ["ingest", "qa"] : [process.argv[suiteArg + 1]!];
+if (replay && suites.join() !== "ingest") throw new Error("--replay scores ingestion only: add --suite ingest");
 if (!suites.every((s) => s === "ingest" || s === "qa")) throw new Error("--suite is ingest or qa");
 type ToolSource = "in-process" | "mcp";
 const toolsArg = process.argv.indexOf("--tools");
@@ -82,14 +94,17 @@ function fmt(score: CategoryScore): string {
 
 async function runIngestion() {
   const corpus = loadCorpus();
-  const live = oracle ? null : new AnthropicLlmClient(model);
+  const live = oracle || replay ? null : new AnthropicLlmClient(model);
   const startedAt = new Date().toISOString();
+  const missing = replay ? corpus.emails.filter((e) => !replay.extractions![e.id]).map((e) => e.id) : [];
+  if (missing.length > 0) throw new Error(`The run file has no extraction for ${missing.join(", ")}: it predates these emails`);
 
   // 1. Extract every email up front, a few at a time. Errors are kept, not thrown:
   // the email then scores as an extraction that found nothing.
   const errors: Record<string, string> = {};
   let done = 0;
   const raw = await mapWithConcurrency(corpus.emails, oracle ? 1 : CONCURRENCY, async (email) => {
+    if (replay) return replay.extractions![email.id]!;
     if (!live) return oracleExtraction(email);
     try {
       return await live.extract(toMailMessage(email));
@@ -104,7 +119,7 @@ async function runIngestion() {
       process.stderr.write(`\rextracting ${done}/${corpus.emails.length}`);
     }
   });
-  if (!oracle) process.stderr.write("\n");
+  if (live) process.stderr.write("\n");
   const extractions = new Map(corpus.emails.map((email, i) => [email.id, raw[i]!]));
 
   // 2. Ingest through the core's public interface, exactly as the app does.
@@ -130,7 +145,11 @@ async function runIngestion() {
     .sort((a, b) => rankScore(a) - rankScore(b))
     .slice(0, 2);
 
-  const mode = oracle ? "oracle (corpus labels, no API calls)" : model;
+  const mode = oracle
+    ? "oracle (corpus labels, no API calls)"
+    : replay
+      ? `${model}, replayed from ${process.argv[replayArg + 1]} (no API calls)`
+      : model;
   console.log(`\nIngestion eval · ${corpus.emails.length} emails · ${mode}\n`);
   for (const [key, label] of Object.entries(CATEGORIES) as [Category, string][]) {
     const extra =
@@ -153,6 +172,7 @@ async function runIngestion() {
     for (const [id, message] of Object.entries(errors)) console.log(`  ${id}: ${message}`);
   }
 
+  if (replay) return; // Scores only: the run file already holds this run's raw output.
   if (!live) {
     // A perfect model still fails where the core cannot represent the outcome; anything else is a labelling error.
     const gaps = corpus.mailbox.orders.filter((o) => o.knownGap);
@@ -400,6 +420,6 @@ try {
   }
 } catch (error) {
   process.stderr.write(`\nEval stopped, no run saved: ${error instanceof Error ? error.message : String(error)}\n`);
-  process.stderr.write("A live run needs ANTHROPIC_API_KEY (copy .env.example to .env and fill it in).\n");
+  if (!oracle && !replay) process.stderr.write("A live run needs ANTHROPIC_API_KEY (copy .env.example to .env and fill it in).\n");
   process.exitCode = 1;
 }
