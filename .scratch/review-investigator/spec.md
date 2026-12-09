@@ -6,7 +6,7 @@ Written 2026-12-08 as a handoff, so work can continue in another session. The pl
 
 ## Start here
 
-1. Check the working tree. Ticket 24's UI work was finished but **uncommitted** on branch `ticket/24-smaller-demo-queue-chat-space` when this was written. Get it reviewed, committed and merged before branching for this work, and do not edit the same tree from two sessions at once.
+1. Check the working tree is clean on `main`. Tickets 24 to 28 are merged. Do not edit the same tree from two sessions at once.
 2. Read `CONTEXT.md`, ADRs 0001 to 0003, and `evals/README.md`.
 3. Agree on the open questions at the end of this file.
 4. Start with step 1 (the eval). It needs no model calls.
@@ -17,7 +17,6 @@ Working rules the person has set:
 - One branch per ticket. Stop for review before committing. After approval, fast-forward merge to `main` and push; no PRs.
 - Chat replies in Traditional Chinese; repository files in English.
 - Build log and eval history entries as `CLAUDE.md` says. No real email content, shop names, personal data or keys in the repository: only counts.
-- Leave the local change in `.claude/settings.json` out of commits.
 
 ## Why
 
@@ -31,7 +30,7 @@ Working rules the person has set:
 
 ### What the evals say
 
-- The synthetic suites no longer separate anything. Ingestion (66 emails) is at 100% on Opus, Sonnet and Haiku; Q&A (27 questions) is at 100% in every category, in-process and over MCP.
+- Ingestion now has 85 synthetic emails; 19 are shaped like the real-mailbox misses (ticket 25). They found a linking gap (fixed in ticket 26) and return requests read as sure noise (fixed in the prompt, ticket 27). Latest runs: Sonnet and Haiku pass every check but one `merchantName` label. Q&A (27 questions) is at 100% in every category, in-process and over MCP.
 - The weaknesses show on the real mailbox. `pnpm personal:scorecard` on 2026-12-08, 245 facts:
 
 | Review queue items | Decisions | Reading |
@@ -149,11 +148,11 @@ Set the bar before running, for example: no more wrong proposals than the baseli
 
 ## Other open work
 
-Agreed on 2026-12-08, not started. The person moved the focus to this spec, so these come after it unless they say otherwise:
+Done since this was written: the daily launchd check is gone; Personal mode reads new mail when the person presses **Check for new mail** (ticket 28). A failed check says so under the button. This matters for open question 3 (when does it run): there is no background job any more, only the button.
 
-- **Replace the daily mailbox check with a button** in Personal mode ("Check for new mail"), and remove the schedule completely: the launchd script, the installed job on the Mac, the overdue warning and the docs. Keep the window since the last `ok` check, the 50-email limit and the overlap guard.
-- **Retry a save after a dropped database connection**, as part of the same ticket. The check on 2026-12-08 failed with `CONNECTION_CLOSED`. The Mac's power log suggests it slept mid-run and the connection died; this was inferred from timestamps, not reproduced. About $0.01 of extraction was lost, and the next successful check reads those days again.
-- The page no longer shows a failed check (ticket 24). Until the button exists, failures show only in `scripts/mailbox-check-launchd.sh status` and the log, so an expired Gmail login is easy to miss.
+Agreed on 2026-12-08, not started:
+
+- **Retry a save after a dropped database connection.** The scheduled check on 2026-12-08 failed with `CONNECTION_CLOSED`. The Mac's power log suggests it slept mid-run and the connection died; this was inferred from timestamps, not reproduced. About $0.01 of extraction was lost, and the next successful check reads those days again. Less likely now that checks run while the person is at the page.
 
 Suggested, not decided:
 

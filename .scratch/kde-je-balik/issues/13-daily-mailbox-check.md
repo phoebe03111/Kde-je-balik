@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 (Gmail connector)
 
-**Status:** resolved
+**Status:** resolved; the schedule was replaced by a button in ticket 28
 
 - [x] A scheduled job runs `ingest` on mail received since the last successful run
 - [x] A missed or failed run catches up on the next one without duplicating Events

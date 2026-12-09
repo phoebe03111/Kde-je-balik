@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] Personal mode's header has one button, "Check for new mail". It reads the days since the last ok check (plus two days of margin), at most `MAILBOX_CHECK_LIMIT` new emails, like the daily job did.
 - [x] While it runs the button says "Checking…". When it ends the header line shows the result. A failed check says so in plain words and keeps the technical error out of the page.

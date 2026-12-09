@@ -77,18 +77,18 @@ It does not store email bodies, phone numbers or addresses. Pickup codes, PINs a
 
 Two suites, run against a live model and saved to `evals/runs/` (details in [evals/README.md](evals/README.md), results over time in [evals/history.md](evals/history.md)):
 
-- **Ingestion**: 66 synthetic emails (54 Czech, 9 English, 3 Slovak) with expected extractions, and an expected mailbox the whole corpus must turn into. Categories include Czech and Slovak, several parcels in one email, secrets that must not be stored, and emails containing planted instructions. Opus, Sonnet and Haiku all score 100% on the current corpus, so it no longer separates them. A Haiku run costs about $0.03; Sonnet about $0.5.
+- **Ingestion**: 85 synthetic emails (70 Czech, 12 English, 3 Slovak) with expected extractions, and an expected mailbox the whole corpus must turn into. Categories include Czech and Slovak, several parcels in one email, secrets that must not be stored, and emails containing planted instructions. 19 of them are shaped like the agent's misses on my real mailbox (see below). The first 66 stopped telling models apart once Opus, Sonnet and Haiku all scored 100%; the real-miss cases brought back failures, which tickets 26 and 27 then fixed. On the latest run Sonnet and Haiku pass every check but one: a shop's name, where the model picked the brand from the subject over the full name in the signature. A Haiku run costs about $0.04; Sonnet about $0.8.
 - **Q&A**: 27 questions covering status lookups, open orders, deadlines, ambiguous questions, things that are not found, refusals of write requests, replies in the question's language, short replies, and injection through retrieved data. All categories at 100% on the latest run. `--tools both` runs the suite with the in-process tools and again with the same tools through the MCP server, and prints the two score sets side by side.
 
-An `--oracle` mode replays the labels as a perfect model would and must always score 100%; it catches labels that disagree with the core without spending anything.
+An `--oracle` mode replays the labels as a perfect model would and must always score 100%; it catches labels that disagree with the core without spending anything. `--replay <run file>` scores a saved run's extractions through the current core, so a change to linking or projection is measured for free; only a prompt change needs a new paid run.
 
 ### On my real mailbox
 
 The synthetic corpus shows behaviour, not accuracy on real mail, so I ran Personal mode on my own Gmail: 240 matching emails over 90 days (narrowed from 1,584 by search filters before any model call), extracted for $3.36 in total, giving 8 tracked Orders and 18 Review queue items. My decisions on those items are the labels; `pnpm personal:scorecard` turns them into counts (no names or numbers leave the machine):
 
 - **Unsure, but the agent's guess was right:** 4 of 4 emails it flagged as unsure while naming a kind (shipping email, order confirmation) were right. The agent is over-cautious there.
-- **Set aside wrongly:** 3 of 9 unsure emails it called "not about an order" were shipping or withdrawal emails.
-- **Linking gap:** 4 of 5 Unmatched parcels belonged to a tracked Order. Diagnosed and fixed in the core ([ticket 22](docs/build-log.md)): replaying the same emails, 1 now links automatically and 3 get the right Order suggested, with no wrong suggestion.
+- **Set aside wrongly:** 3 of 9 unsure emails it called "not about an order" were shipping or withdrawal emails. Worse, a return request read as surely "not an order" never reaches the Review queue at all. The extraction prompt now flags such emails (return, withdrawal, complaint) as unsure while keeping invoices and other noise sure ([ticket 27](docs/build-log.md)); confirmed on the synthetic corpus, not yet on new real mail.
+- **Linking gap:** 4 of 5 Unmatched parcels belonged to a tracked Order. Diagnosed and fixed in the core ([ticket 22](docs/build-log.md)): replaying the same emails, 1 now links automatically and 3 get the right Order suggested, with no wrong suggestion. A later rule (a shop's brand matches its longer name, ticket 26) was checked against the real facts first, counts only: it changes no link there.
 - **A partial refund read as a full one** removed a delivered Order. One email cannot tell partial from full, so the Review queue now asks the person.
 
 The evaluation also reshaped the Review queue itself: the first version had no way to say "the agent was wrong, this is about an order", so that miss could not be counted. Not yet measured: field-by-field accuracy of the tracked Orders, and orders the agent missed entirely among the emails it was sure were noise.
@@ -113,7 +113,7 @@ pnpm eval                     # live-model evals (costs money); add --oracle for
 pnpm mcp                      # the read-only Q&A tools as an MCP server (see above)
 ```
 
-Personal mode (your own Gmail, read-only) has its own setup: an OAuth client, a separate database, `pnpm gmail:login`, then `pnpm personal:ingest --dry-run` to see what would be read and what it would cost. See [docs/personal-mode.md](docs/personal-mode.md).
+Personal mode (your own Gmail, read-only) has its own setup: an OAuth client, a separate database, `pnpm gmail:login`, then `pnpm personal:ingest --dry-run` to see what would be read and what it would cost. After the first run, the page's **Check for new mail** button reads what arrived since. See [docs/personal-mode.md](docs/personal-mode.md).
 
 To run against Postgres, set `REPOSITORY=postgres` and `DATABASE_URL` in `.env.local`, then `pnpm db:migrate <file>` for each migration in `supabase/migrations/`. Point it at a separate database or branch, never the live one. See [docs/database-setup.md](docs/database-setup.md) and [docs/deploy-demo.md](docs/deploy-demo.md).
 
@@ -126,7 +126,8 @@ To run against Postgres, set `REPOSITORY=postgres` and `DATABASE_URL` in `.env.l
 
 ## Known limits
 
-- The agent says "unsure" more often than it needs to, and sets aside some shipping emails as noise (see the real-mailbox results). Both need a prompt change and a paid eval run to confirm.
+- The agent says "unsure" more often than it needs to, and sets aside some shipping emails as noise (see the real-mailbox results). The prompt change for return and withdrawal emails is measured on synthetic mail only.
+- Emails the agent is sure are noise are not checked by anyone, so an Order missed among them would go unseen.
 - A Parcel's carrier name comes from the first email about it, which may be the shop's wording ("Česká pošta") rather than the carrier's own brand ("Balíkovna").
 - Review queue decisions cannot be undone from the page yet.
 - The Q&A eval builds its mailbox from emails only, so it does not cover the person's own marks.

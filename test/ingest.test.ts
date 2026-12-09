@@ -90,7 +90,7 @@ describe("ingest: merchant order confirmation", () => {
 });
 
 describe("ingest: reading only new mail", () => {
-  it("fetches only emails it has not stored yet, so a daily check does not re-read the whole backfill window", async () => {
+  it("fetches only emails it has not stored yet, so a mailbox check does not re-read the whole backfill window", async () => {
     const ids = ["cz-confirmation-kosmetika-lipa", "en-confirmation-pinecraft-books"];
     const inner = new StaticMailSource(loadEmails(ids));
     const fetched: string[] = [];
