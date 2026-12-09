@@ -43,7 +43,6 @@ Each file runs once; running it again fails because the tables exist.
    | `REPOSITORY` | `postgres` |
    | `DATABASE_URL` | Neon's **pooled** connection string (host contains `-pooler`) |
    | `VISITOR_HASH_SECRET` | A random secret: `openssl rand -hex 32 \| tr -d '\n'` |
-   | `CRON_SECRET` | Another random secret, made the same way |
    | `ENABLE_EXPERIMENTAL_COREPACK` | `1`, so Vercel uses the pnpm version in `package.json` |
 
    Optional, to change the limits without a code change:
@@ -53,7 +52,7 @@ Each file runs once; running it again fails because the tables exist.
    | `QA_VISITOR_DAILY_LIMIT` | `10` | Questions per visitor per day (Prague time) |
    | `QA_MONTHLY_BUDGET_USD` | `5` | What questions may cost per month, counted by the app |
 
-   Paste values with no trailing newline or space: Vercel refuses a `CRON_SECRET` with whitespace and the deploy fails. Variables only reach a build made after they are set, so add them all before the first deploy, and never add the API key to a build older than these limits.
+   Paste values with no trailing newline or space. Variables only reach a build made after they are set, so add them all before the first deploy, and never add the API key to a build older than these limits.
 
 3. Deploy. The build log should show pnpm 12 installing and `next build` finishing.
 
@@ -64,7 +63,7 @@ On the site:
 1. The page shows the Orders, and the search bar says "10 demo questions left today".
 2. Ask one example question. It answers, and the count goes to 9.
 3. Tick an Order as Collected, reload: the tick stays.
-4. In Vercel, **Settings → Cron Jobs** lists `/api/cron/reset-demo`. Choose **Run** once; the tick from step 3 is gone after a reload.
+4. Open the site in a private window: the tick from step 3 is not there, and the Review queue has all its items.
 
 ## The limits
 
@@ -80,12 +79,8 @@ select count(*) as questions, round(sum(cost_usd)::numeric, 2) as usd
 from qa_usage where month = to_char(now() at time zone 'Europe/Prague', 'YYYY-MM');
 ```
 
-## The nightly reset
+## Each visitor's own choices
 
-Visitors share one Demo database, so what one visitor ticks, the next one sees. Every night at 02:00 UTC (03:00 in Prague in winter, 04:00 in summer) Vercel Cron calls `/api/cron/reset-demo`, which clears Collected ticks, Review queue decisions and the Ignore list. The seeded facts and the Q&A usage stay. The route refuses any request without `Authorization: Bearer <CRON_SECRET>`, which Vercel Cron sends.
+A visitor's Collected and cancelled marks, Review queue decisions and Ignore list are kept in a cookie in their own browser (`demo-choices`, HttpOnly, SameSite=Lax, Secure on Vercel, for one day), never in the database. Every visitor starts from the full Demo, and what one visitor does never shows for another. The cookie holds only those choices about the invented Orders: no question, answer or address. A cookie that cannot be read means no choices.
 
-To reset by hand from your machine:
-
-```sh
-pnpm demo:reset
-```
+The database holds the seeded facts and the Q&A usage only. Until ticket 30, visitors shared their choices through it and Vercel Cron cleared them every night; that job, its route and `CRON_SECRET` are gone. A deployment made before ticket 30 left rows in `collected`, `review_decisions` and `ignore_list`; the Demo no longer reads them, and they can be deleted or left. `CRON_SECRET` can be removed from the Vercel project's settings.

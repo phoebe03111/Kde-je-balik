@@ -66,8 +66,8 @@ The Demo mailbox is built from recorded extractions, so serving it calls no mode
 Postgres (Neon): one database for the Demo, a separate one for Personal mode.
 
 - `facts` — one extraction per email (jsonb), keyed by message id.
-- `collected` — the person's own mark per Order: received, or cancelled by them.
-- `review_decisions` and `ignore_list` — what the person decided about the Review queue (with an optional reason from a fixed list) and which senders to ignore.
+- `collected` (Personal) — the person's own mark per Order: received, or cancelled by them.
+- `review_decisions` and `ignore_list` (Personal) — what the person decided about the Review queue (with an optional reason from a fixed list) and which senders to ignore. A Demo visitor's marks and decisions are kept in a cookie in their own browser instead, so every visitor starts from the full Demo.
 - `qa_usage` (Demo) — per-question cost and token counts, for the limits in [ADR 0004](docs/adr/0004-demo-qa-limits-counted-in-postgres.md).
 - `mailbox_checks` (Personal) — each mailbox check's time, counts, cost and error line.
 
@@ -137,4 +137,4 @@ To run against Postgres, set `REPOSITORY=postgres` and `DATABASE_URL` in `.env.l
 
 ## Privacy
 
-The app reads email read-only. Demo mode never touches a real mailbox. The public Demo counts page visits with Vercel Web Analytics, which sets no cookies; Personal mode never loads it. In Personal mode, traces of agent runs stay on the local machine and are git-ignored, and email bodies are not written to them. Notes from manual evals with real content live in a git-ignored `.private/` folder; only counts reach the repository.
+The app reads email read-only. Demo mode never touches a real mailbox. The public Demo counts page visits with Vercel Web Analytics, which sets no cookies; Personal mode never loads it. The Demo sets one cookie of its own, for a day: the visitor's ticks and Review queue decisions about the invented Orders, which the server does not store. In Personal mode, traces of agent runs stay on the local machine and are git-ignored, and email bodies are not written to them. Notes from manual evals with real content live in a git-ignored `.private/` folder; only counts reach the repository.

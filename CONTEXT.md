@@ -63,7 +63,7 @@ Merchants and senders the person has chosen not to track, such as grocery and fo
 _Avoid_: Blocklist, blacklist
 
 **Demo mode**:
-The public version, running only on invented emails. Its Sources open an in-app viewer instead of Gmail.
+The public version, running only on invented emails. Its Sources open an in-app viewer instead of Gmail. Each visitor's marks and Review queue decisions are their own: every visitor starts from the full Demo.
 _Avoid_: Sample mode
 
 **Personal mode**:

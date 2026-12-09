@@ -15,7 +15,6 @@
     "eval": "node --env-file-if-exists=.env --import tsx evals/run.ts",
     "record": "node --env-file-if-exists=.env --import tsx scripts/record-fixtures.ts",
     "mcp": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/mcp-server.ts",
-    "demo:reset": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/demo-reset.ts",
     "db:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/db-migrate.ts",
     "gmail:login": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/gmail-login.ts",
     "personal:ingest": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/personal-ingest.ts",

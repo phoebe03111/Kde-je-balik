@@ -3,8 +3,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { costUsd } from "../src/adapters/anthropic-prices";
-import { PostgresRepository, type SqlRunner } from "../src/adapters/postgres-repository";
-import { clearDemoChoices, isAuthorizedCron } from "../lib/demo-reset";
+import type { SqlRunner } from "../src/adapters/postgres-repository";
 import {
   InMemoryQaUsageStore,
   PostgresQaUsageStore,
@@ -177,49 +176,5 @@ describe("cost of a question", () => {
   it("charges the dearest model when a fallback served part of it, and the top rate for an unknown model", () => {
     expect(costUsd(["claude-haiku-5-5", "claude-sonnet-5-5"], 1_000_000, 0)).toBeCloseTo(2);
     expect(costUsd(["some-future-model"], 1_000_000, 0)).toBeCloseTo(4);
-  });
-});
-
-describe("resetting Demo mode", () => {
-  it("clears ticks, decisions and the Ignore list, and keeps facts and Q&A usage", async () => {
-    const { db } = pglite;
-    await db.query("truncate facts, collected, review_decisions, ignore_list, qa_usage restart identity");
-    const repo = new PostgresRepository(db);
-    await repo.saveFact({
-      source: { messageId: "msg-1" },
-      receivedAt: "2026-11-18T10:16:02+01:00",
-      extraction: {
-        kind: "other",
-        purchaseType: null,
-        merchantName: null,
-        merchantOrderNumber: null,
-        orderedAt: null,
-        items: [],
-        parcels: [],
-        eventAt: null,
-        unsure: false,
-      },
-    });
-    await repo.setCollected({ merchantOrderNumber: "KL-204871", at: "2026-12-03T09:00:00.000Z" });
-    await repo.saveDecision({ itemId: "email:msg-1", action: "remove", at: "2026-12-03T09:00:00.000Z" });
-    await repo.addIgnored({ kind: "merchant", value: "Zelený trh" });
-    await new QaBudget(new PostgresQaUsageStore(db), LIMITS).admit("visitor-a");
-
-    await clearDemoChoices(db);
-
-    expect(await repo.listFacts()).toHaveLength(1);
-    expect(await repo.listCollected()).toEqual([]);
-    expect(await repo.listDecisions()).toEqual([]);
-    expect(await repo.listIgnored()).toEqual([]);
-    expect(await db.query("select id from qa_usage")).toHaveLength(1);
-  });
-
-  it("runs only for a request with the cron secret", () => {
-    expect(isAuthorizedCron("Bearer s3cret", "s3cret")).toBe(true);
-    expect(isAuthorizedCron("Bearer wrong", "s3cret")).toBe(false);
-    expect(isAuthorizedCron(null, "s3cret")).toBe(false);
-    // With no secret configured, nobody can trigger it, not even with "Bearer undefined".
-    expect(isAuthorizedCron("Bearer undefined", undefined)).toBe(false);
-    expect(isAuthorizedCron("Bearer ", "")).toBe(false);
   });
 });

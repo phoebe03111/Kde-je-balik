@@ -8,6 +8,7 @@ import { PostgresRepository, type SqlRunner } from "../src/adapters/postgres-rep
 import { RecordedLlmClient } from "../src/adapters/recorded-llm-client";
 import { repositoryFromEnv } from "../src/adapters/repository-from-env";
 import { StaticMailSource } from "../src/adapters/static-mail-source";
+import { NO_CHOICES, VisitorChoicesRepository } from "../src/adapters/visitor-choices-repository";
 import { createCore, type Extraction, type Fact, type Repository } from "../src/core/index";
 import { loadEmails, loadRecordings } from "./fixtures/load";
 
@@ -77,6 +78,10 @@ async function realPostgresHarness(url: string): Promise<Harness> {
 
 const ADAPTERS: [string, () => Promise<Harness>][] = [
   ["in memory", async () => ({ fresh: async () => new InMemoryRepository() })],
+  [
+    "Demo visitor's choices over shared facts",
+    async () => ({ fresh: () => VisitorChoicesRepository.open(new InMemoryRepository(), NO_CHOICES, () => {}) }),
+  ],
   ["Postgres (PGlite)", pgliteHarness],
 ];
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -295,7 +300,7 @@ describe.each(ADAPTERS)("Repository contract: %s", (name, makeHarness) => {
     expect(await restarted.reviewQueue()).toEqual(await reference.reviewQueue());
   });
 
-  it.runIf(name !== "in memory")("stores no email body, sender, subject or secret", async () => {
+  it.runIf(name.startsWith("Postgres"))("stores no email body, sender, subject or secret", async () => {
     expect(await harness.columns!()).toEqual([
       "collected.at",
       "collected.kind",
