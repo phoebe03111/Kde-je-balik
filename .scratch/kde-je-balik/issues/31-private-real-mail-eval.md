@@ -19,17 +19,17 @@
 
 ## Scope
 
-- [ ] **Label file** `.private/real-eval/labels.json`, with a loader that validates it. Each entry also carries a `stratum` and a `reviewed` flag.
-- [ ] **Sample**, in three strata, with each stratum's size printed in every run:
-  1. every email behind a tracked Order (field accuracy);
+- [x] **Label file** `.private/real-eval/labels.json`, with a loader that validates it. Each entry also carries a `stratum` and a `reviewed` flag.
+- [x] **Sample**, in three strata, with each stratum's size printed in every run:
+  1. a sample of the emails behind tracked Orders (field accuracy; 12, see Decisions);
   2. every email the person decided in the Review queue;
   3. a random sample of N emails the agent stored as sure `other` (recall). The seed is fixed so the sample stays the same.
-- [ ] **Draft labels and snapshot**: `pnpm personal:eval-labels` fetches each sampled email from Gmail once and saves it to `.private/real-eval/emails/`. For strata 1 and 2 it writes a draft label from the stored facts, corrected by the person's decisions (Track, Attach, Remove reasons). Stratum 3 entries start blank (see Decisions). Every entry starts with `reviewed: false`. The person checks each one against the email, and only reviewed entries are scored. The script writes only into `.private/`. Run again, it adds new sampled emails and leaves existing labels alone.
-- [ ] **Runner**: `pnpm eval --suite ingest --corpus private` loads the labels and the snapshot and runs the usual extraction, ingest and scoring. It makes no Gmail call. A label whose email is missing from the snapshot is skipped and counted. Only per-email checks for now: there is no `expected-mailbox` for real mail yet.
-- [ ] **Output stays private**: the run file (raw extractions, failed checks) goes to `.private/real-eval/runs/`, never `evals/runs/`. The runner refuses an output path outside `.private/`. The terminal shows scores per category, counts and cost. Failed checks show only on request (`--show-failures`), since they contain real values.
-- [ ] `--oracle` and `--replay` work on the private corpus too, with no model or Gmail calls, so checking labels and rescoring after a core change stay free.
-- [ ] **Tests**, on an invented label fixture: the loader, the output-path guard, unreviewed entries not being scored, and the printed summary containing no label values (merchant names, order and tracking numbers).
-- [ ] **Docs**: a "Private real-mail eval" section in `evals/README.md`, and how to run it in `docs/personal-mode.md`.
+- [x] **Draft labels and snapshot**: `pnpm personal:eval-labels` fetches each sampled email from Gmail once and saves it to `.private/real-eval/emails/`. For strata 1 and 2 it writes a draft label from the stored facts, corrected by the person's decisions (Track, Attach, Remove reasons). Stratum 3 entries start blank (see Decisions). Every entry starts with `reviewed: false`. The person checks each one against the email, and only reviewed entries are scored. The script writes only into `.private/`. Run again, it adds new sampled emails and leaves existing labels alone.
+- [x] **Runner**: `pnpm eval --suite ingest --corpus private` loads the labels and the snapshot and runs the usual extraction, ingest and scoring. It makes no Gmail call. A label whose email is missing from the snapshot is skipped and counted. Only per-email checks for now: there is no `expected-mailbox` for real mail yet.
+- [x] **Output stays private**: the run file (raw extractions, failed checks) goes to `.private/real-eval/runs/`, never `evals/runs/`. The runner refuses an output path outside `.private/`. The terminal shows scores per category, counts and cost. Failed checks show only on request (`--show-failures`), since they contain real values.
+- [x] `--oracle` and `--replay` work on the private corpus too, with no model or Gmail calls, so checking labels and rescoring after a core change stay free.
+- [x] **Tests**, on an invented label fixture: the loader, the output-path guard, unreviewed entries not being scored, and the printed summary containing no label values (merchant names, order and tracking numbers).
+- [x] **Docs**: a "Private real-mail eval" section in `evals/README.md`, and how to run it in `docs/personal-mode.md`.
 - [ ] **First live baseline on Sonnet 5.5**. It is paid, so it needs the person's go-ahead first. Then a row in `evals/history.md` (scores and counts only) and a build-log entry.
 
 ## Decisions
@@ -45,3 +45,19 @@
 - A Q&A eval on real data.
 - Committing any real email, label or run file, and a public "redacted real" subset.
 - An `expected-mailbox` for real mail (Order-level checks). Add it later if per-email scores turn out not to be enough.
+
+## Comments
+
+- 2026-12-09, built:
+  - `evals/private-corpus.ts`: label schema and loader, the `.private/` path guard (`assertPrivatePath`), and the cost estimate.
+  - `evals/private-labels.ts`: strata, sampling and drafts. Pure, so it is tested without a database or Gmail.
+  - `scripts/personal-eval-labels.ts` (`pnpm personal:eval-labels`).
+  - `evals/run.ts --corpus private`, with `--show-failures` and `--max-cost`.
+  - `test/private-eval.test.ts`: 14 tests, two of them run the real runner on a replayed run and check that no label value reaches the output.
+  - `Corpus.mailbox` may be null, so only per-email checks run. The synthetic oracle is still 100%, and replaying today's Sonnet run gives the same 392/393.
+- Stratum membership: an email in both `tracked` and `decided` counts as `tracked`. An email the person attached to an Order is behind that Order now, so it lands in `tracked`, still with the decision in `note` and `kind` left out.
+- Decisions that settle a field in the draft: only "removed as not an order" (`other`, sure, no Parcel), plus "attached" or "about an order not on the list" when the agent said `other` (`kind` left out, so the label cannot be marked reviewed until the person sets it). The other decisions only add a note. A "tracked" decision does not change `unsure`: whether the email was clear is the person's call.
+- `mustNotStore` cannot be drafted: the sanitiser already dropped pickup codes from the facts. The person adds them while reviewing.
+- Cost: the first manual eval had 67 facts that were not `other`, so `tracked` + `decided` is likely 60-80 emails. With the 50 `sure-other` emails, a full run is about 110-130 emails, about $1.50-1.80 on Sonnet: above the $1 cap. Either pass `--max-cost 2`, or score only part of `tracked`. The person decides at the baseline.
+- 2026-12-09, decided with the person: label only part of `tracked`, to keep the run near the $1 cap. `--dry-run` on the real database: 39 tracked, 9 decided. With `TRACKED_SAMPLE = 12`, emails behind a decided item that are not picked count as `decided`, which grows to 19. The total is 81 emails, about $1.13, still above $1. Fewer than 12 tracked emails would say little. The baseline needs `--max-cost 1.2`, or a smaller sample.
+- Left: the person runs `pnpm personal:eval-labels` and reviews the labels, then the paid baseline (needs the go-ahead).

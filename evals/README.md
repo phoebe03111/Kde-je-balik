@@ -5,6 +5,8 @@ Two suites, each printing a score per category:
 - **Ingestion**: ingests a synthetic mailbox with the live model, through the core's `ingest`.
 - **Q&A**: asks questions through the core's `ask`, with the live model, of that mailbox as a perfect extraction would track it (see [Q&A eval](#qa-eval)).
 
+The ingestion suite can also run on the person's own labelled mail, kept out of the repository (see [Private real-mail eval](#private-real-mail-eval)).
+
 ```sh
 cp .env.example .env         # then fill in ANTHROPIC_API_KEY
 pnpm eval                    # both suites, live model (default: Sonnet 5.5); saves each run to evals/runs/
@@ -93,3 +95,31 @@ Each question can check:
 - `in-process` (the default): the tools the core hands `ask`, called directly, as the app does.
 - `mcp`: the same core's tools served by the MCP server (`src/adapters/mcp-server.ts`) over Streamable HTTP on localhost, and read back through an MCP client (`src/adapters/mcp-client-tools.ts`). The agent sees the tool names, descriptions and input schemas the server lists, and each call is a `tools/call` request. `test/mcp-server.test.ts` checks that the names, descriptions, schemas and results match the in-process ones exactly, so a score difference comes from the model, not from the tools.
 - `both`: in-process, then MCP, then a table with both score sets and the tokens each used. A live run saves two run files, `…-qa.json` and `…-qa-mcp.json`, each with a `tools` field.
+
+## Private real-mail eval
+
+The synthetic corpus says how the agent handles mail written to test it. The private eval (ticket 31) asks the same of the person's own mail, in Personal mode. It reuses the ingestion checks and categories. Nothing real enters the repository: labels, saved emails and run files live in the git-ignored `.private/real-eval/`, and every path the eval writes to is checked to be under `.private/` (`assertPrivatePath`).
+
+```sh
+pnpm personal:eval-labels --dry-run             # free: count what would be added (database only)
+pnpm personal:eval-labels                       # free: pick emails, save them, draft labels
+pnpm eval --corpus private --oracle             # free: check the reviewed labels against the core
+pnpm eval --corpus private                      # live: refuses if the estimate is above $1
+pnpm eval --corpus private --max-cost 2         # raise the cap
+pnpm eval --corpus private --replay .private/real-eval/runs/<file>.json   # free rescoring after a core change
+pnpm eval --corpus private --show-failures      # list failed checks; they show real values
+```
+
+`pnpm personal:eval-labels` reads the Personal database, picks emails in three strata, saves each new one from Gmail to `.private/real-eval/emails/<id>.json`, and adds a label with `reviewed: false` to `.private/real-eval/labels.json`. Running it again adds only new emails.
+
+| Stratum | Which emails | The draft |
+| --- | --- | --- |
+| `tracked` | 12 emails behind tracked Orders (after the person's decisions), picked by a seeded hash of their id | the agent's extraction; the person checks every field |
+| `decided` | every email behind a Review queue item the person decided, also when it is behind a tracked Order | the same, corrected where the decision settles a field (removed as not an order: `other`, sure, no Parcel; attached or "about an order not on the list" when the agent said `other`: `kind` left out). `note` says what the person decided |
+| `sure-other` | 50 emails the agent was sure are not about an order, picked by a seeded hash of their id | blank. The person answers one question: is it about an order, and of which kind (`expect.kind`, and `purchaseType` for a confirmation)? The agent's answer is left out, so a missed order is not confirmed in a hurry, and the stratum measures recall |
+
+The label format is a corpus email without its content: `messageId`, `stratum`, `reviewed`, `lang` (guessed; check it), `tags`, `note`, `expect` and `mustNotStore` (pickup codes and passwords the sanitiser must drop; the draft cannot know them). `gmail` and `subject` are there to find the email. Only reviewed labels are scored, and a reviewed label must have `expect.kind`.
+
+There is no expected mailbox for real mail, so only the per-email checks run. Categories with no checks (duplicates, injection, out-of-order on most mailboxes) print `n/a`. The output gives the scores per category and the number of reviewed and labelled emails per stratum. Failed checks are counted, but listed only with `--show-failures`. A live run is saved to `.private/real-eval/runs/`, not `runs/`.
+
+The estimate uses Sonnet's measured mean on real mail, $0.014 an email ($3.36 for 240 in the first manual eval), scaled by the model's price. Only the scores and counts go into `history.md`: never a merchant name, sender domain or label value.

@@ -12,8 +12,14 @@
  *   pnpm eval --suite ingest --replay evals/runs/<file>.json
  *                              no API calls: scores a saved run's extractions
  *                              through the current core, e.g. after a core change
+ *   pnpm eval --corpus private  ingestion on the person's own labelled real mail
+ *                              (ticket 31, see private-corpus.ts). Prints scores and
+ *                              counts only; add --show-failures to see real values.
+ *                              A live run stops before any call if its estimated
+ *                              cost is above $1, unless --max-cost raises it.
  *
- * A live run writes its scores, failed checks and raw model output to evals/runs/.
+ * A live run writes its scores, failed checks and raw model output to evals/runs/,
+ * or for the private corpus to its git-ignored runs/ folder.
  */
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -40,7 +46,17 @@ import {
   type QaToolCall,
 } from "../src/core/index";
 import { mapWithConcurrency } from "./concurrency";
-import { EMPTY_EXTRACTION, loadCorpus, oracleExtraction, toMailMessage } from "./corpus";
+import { EMPTY_EXTRACTION, loadCorpus, oracleExtraction, toMailMessage, type Corpus } from "./corpus";
+import {
+  assertPrivatePath,
+  DEFAULT_MAX_COST_USD,
+  estimateUsd,
+  loadPrivateCorpus,
+  privateEvalDir,
+  privatePaths,
+  STRATA,
+  type PrivateCorpus,
+} from "./private-corpus";
 import {
   checkSuite,
   expectedOrders,
@@ -66,8 +82,18 @@ if (replay && !replay.extractions) throw new Error("--replay needs an ingestion 
 if (replay && oracle) throw new Error("--replay and --oracle do not go together");
 const modelArg = process.argv.indexOf("--model");
 const model = replay ? replay.model : modelArg === -1 ? DEFAULT_MODEL : process.argv[modelArg + 1]!;
+const corpusArg = process.argv.indexOf("--corpus");
+const corpusChoice = corpusArg === -1 ? "synthetic" : process.argv[corpusArg + 1]!;
+if (!["synthetic", "private"].includes(corpusChoice)) throw new Error("--corpus is synthetic or private");
+/** The person's own labelled real mail: scores and counts are printed, real values only on request. */
+const isPrivate = corpusChoice === "private";
+const showFailures = !isPrivate || process.argv.includes("--show-failures");
+const maxCostArg = process.argv.indexOf("--max-cost");
+const maxCostUsd = maxCostArg === -1 ? DEFAULT_MAX_COST_USD : Number(process.argv[maxCostArg + 1]);
+if (!(maxCostUsd > 0)) throw new Error("--max-cost is a number of dollars, e.g. --max-cost 2");
 const suiteArg = process.argv.indexOf("--suite");
-const suites = suiteArg === -1 ? ["ingest", "qa"] : [process.argv[suiteArg + 1]!];
+const suites = suiteArg === -1 ? (isPrivate ? ["ingest"] : ["ingest", "qa"]) : [process.argv[suiteArg + 1]!];
+if (isPrivate && suites.join() !== "ingest") throw new Error("--corpus private has an ingestion suite only");
 if (replay && suites.join() !== "ingest") throw new Error("--replay scores ingestion only: add --suite ingest");
 if (!suites.every((s) => s === "ingest" || s === "qa")) throw new Error("--suite is ingest or qa");
 type ToolSource = "in-process" | "mcp";
@@ -75,6 +101,9 @@ const toolsArg = process.argv.indexOf("--tools");
 const toolsChoice = toolsArg === -1 ? "in-process" : process.argv[toolsArg + 1]!;
 if (!["in-process", "mcp", "both"].includes(toolsChoice)) throw new Error("--tools is in-process, mcp or both");
 const toolSources: ToolSource[] = toolsChoice === "both" ? ["in-process", "mcp"] : [toolsChoice as ToolSource];
+
+/** The private corpus's cost cap stopped a live run before any call. */
+class OverCostCapError extends Error {}
 
 /** Hands the core extractions already made, so the core's sequential ingest makes no API calls. */
 class ReplayLlmClient implements LlmClient {
@@ -89,12 +118,25 @@ function pct({ passed, total }: CategoryScore): number {
 }
 
 function fmt(score: CategoryScore): string {
+  // The private corpus has no checks in some categories (e.g. no injection emails).
+  if (score.total === 0) return " n/a    0/0";
   return `${(pct(score) * 100).toFixed(0).padStart(3)}%  ${String(score.passed).padStart(3)}/${score.total}`;
 }
 
 async function runIngestion() {
-  const corpus = loadCorpus();
+  const privateDir = isPrivate ? privateEvalDir() : null;
+  const loaded: PrivateCorpus | null = privateDir ? loadPrivateCorpus(privateDir) : null;
+  const corpus: Corpus = loaded ? loaded.corpus : loadCorpus();
+  if (corpus.emails.length === 0) throw new Error("No reviewed labels to score: run pnpm personal:eval-labels and review some");
   const live = oracle || replay ? null : new AnthropicLlmClient(model);
+  if (live && isPrivate) {
+    // Real mail costs real money per email: say what this run costs before the first call.
+    const estimate = estimateUsd(corpus.emails.length, model);
+    console.log(`Estimated cost: about $${estimate.toFixed(2)} for ${corpus.emails.length} emails on ${model}.`);
+    if (estimate > maxCostUsd) {
+      throw new OverCostCapError(`The estimate is above the $${maxCostUsd} cap; pass --max-cost to raise it`);
+    }
+  }
   const startedAt = new Date().toISOString();
   const missing = replay ? corpus.emails.filter((e) => !replay.extractions![e.id]).map((e) => e.id) : [];
   if (missing.length > 0) throw new Error(`The run file has no extraction for ${missing.join(", ")}: it predates these emails`);
@@ -138,7 +180,7 @@ async function runIngestion() {
   const languages = languageBreakdown(checks);
   // The language category means every language is understood equally well: rank it by the weakest one.
   const rankScore = (c: Category) =>
-    c === "language" ? Math.min(...Object.values(languages).map(pct)) : pct(scores[c]);
+    c === "language" ? Math.min(...Object.values(languages).filter((s) => s.total > 0).map(pct)) : pct(scores[c]);
   // The two lowest-scoring categories, counting only those below 100%: a tie at 100% names nothing.
   const weakest = (Object.keys(CATEGORIES) as Category[])
     .filter((c) => rankScore(c) < 1)
@@ -146,28 +188,39 @@ async function runIngestion() {
     .slice(0, 2);
 
   const mode = oracle
-    ? "oracle (corpus labels, no API calls)"
+    ? `oracle (${isPrivate ? "private" : "corpus"} labels, no API calls)`
     : replay
       ? `${model}, replayed from ${process.argv[replayArg + 1]} (no API calls)`
       : model;
-  console.log(`\nIngestion eval · ${corpus.emails.length} emails · ${mode}\n`);
+  console.log(`\nIngestion eval${isPrivate ? " (private real mail)" : ""} · ${corpus.emails.length} emails · ${mode}\n`);
+  if (loaded) {
+    const strata = STRATA.map((s) => `${s} ${loaded.strata[s].reviewed}/${loaded.strata[s].labelled}`).join(" · ");
+    console.log(`  Reviewed of labelled: ${strata}`);
+    if (loaded.missingSnapshots > 0) console.log(`  Skipped: ${loaded.missingSnapshots} reviewed label(s) with no saved email`);
+    console.log("");
+  }
   for (const [key, label] of Object.entries(CATEGORIES) as [Category, string][]) {
     const extra =
       key === "language"
-        ? `   ${Object.entries(languages).map(([lang, score]) => `${lang} ${fmt(score).trim()}`).join(" · ")}`
+        ? `   ${Object.entries(languages).filter(([, score]) => score.total > 0).map(([lang, score]) => `${lang} ${fmt(score).trim()}`).join(" · ")}`
         : "";
     console.log(`  ${label.padEnd(54)} ${fmt(scores[key])}${extra}`);
   }
   console.log(`\nWeakest: ${weakest.length > 0 ? weakest.map((c) => CATEGORIES[c]).join("; ") : "none, every category scored 100%"}`);
 
   const failures = checks.filter((c) => !c.passed);
-  if (failures.length > 0) {
+  // A failed check on real mail names real values (order numbers, merchants, secrets): only on request.
+  if (failures.length > 0 && !showFailures) {
+    console.log(`\nFailed checks: ${failures.length} (add --show-failures to list them; they show real values)`);
+  } else if (failures.length > 0) {
     console.log(`\nFailed checks (${failures.length}):`);
     for (const f of failures) {
       console.log(`  ${f.subject} · ${f.name}: expected ${JSON.stringify(f.expected)}, got ${JSON.stringify(f.actual)}`);
     }
   }
-  if (Object.keys(errors).length > 0) {
+  if (Object.keys(errors).length > 0 && !showFailures) {
+    console.log(`\nExtraction errors: ${Object.keys(errors).length}`);
+  } else if (Object.keys(errors).length > 0) {
     console.log(`\nExtraction errors (${Object.keys(errors).length}):`);
     for (const [id, message] of Object.entries(errors)) console.log(`  ${id}: ${message}`);
   }
@@ -175,7 +228,7 @@ async function runIngestion() {
   if (replay) return; // Scores only: the run file already holds this run's raw output.
   if (!live) {
     // A perfect model still fails where the core cannot represent the outcome; anything else is a labelling error.
-    const gaps = corpus.mailbox.orders.filter((o) => o.knownGap);
+    const gaps = corpus.mailbox?.orders.filter((o) => o.knownGap) ?? [];
     const unexplained = failures.filter(
       (f) => !gaps.some((o) => f.subject === "mailbox" && f.name.startsWith(`Order ${o.merchantOrderNumber} `)),
     );
@@ -198,8 +251,10 @@ async function runIngestion() {
       failures,
       errors,
       extractions: Object.fromEntries(extractions),
+      ...(loaded ? { strata: loaded.strata, missingSnapshots: loaded.missingSnapshots } : {}),
     },
     startedAt,
+    privateDir ? privatePaths(privateDir).runs : undefined,
   );
 }
 
@@ -209,6 +264,7 @@ function saveRun(
   usage: { inputTokens: number; outputTokens: number; servedBy: Set<string> },
   body: Record<string, unknown>,
   startedAt: string,
+  runsDir: string = join(dirname(fileURLToPath(import.meta.url)), "runs"),
 ) {
   const { inputTokens, outputTokens } = usage;
   const servedBy = [...usage.servedBy];
@@ -222,7 +278,7 @@ function saveRun(
 
   const commit = execSync("git rev-parse --short HEAD").toString().trim();
   const dirty = execSync("git status --porcelain").toString().trim() !== "";
-  const runsDir = join(dirname(fileURLToPath(import.meta.url)), "runs");
+  if (isPrivate) assertPrivatePath(runsDir);
   mkdirSync(runsDir, { recursive: true });
   const file = join(runsDir, `${startedAt.slice(0, 16).replace(":", "")}-${model}${suffix}.json`);
   writeFileSync(
@@ -420,6 +476,6 @@ try {
   }
 } catch (error) {
   process.stderr.write(`\nEval stopped, no run saved: ${error instanceof Error ? error.message : String(error)}\n`);
-  if (!oracle && !replay) process.stderr.write("A live run needs ANTHROPIC_API_KEY (copy .env.example to .env and fill it in).\n");
+  if (!oracle && !replay && !(error instanceof OverCostCapError)) process.stderr.write("A live run needs ANTHROPIC_API_KEY (copy .env.example to .env and fill it in).\n");
   process.exitCode = 1;
 }

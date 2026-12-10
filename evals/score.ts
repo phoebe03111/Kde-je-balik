@@ -1,6 +1,14 @@
 import type { Extraction, Fact, Order } from "../src/core/index";
 import { normaliseTrackingNumber } from "../src/core/projection";
-import type { CarrierExpectation, Corpus, CorpusEmail, ExpectedExtraction, ExpectedParcelReport, Lang } from "./corpus";
+import type {
+  CarrierExpectation,
+  Corpus,
+  CorpusEmail,
+  ExpectedExtraction,
+  ExpectedMailbox,
+  ExpectedParcelReport,
+  Lang,
+} from "./corpus";
 
 /** Ingestion eval categories, in the order they are printed. */
 export const CATEGORIES = {
@@ -57,15 +65,15 @@ const PARCEL_FIELD_CATEGORIES: Record<keyof ExpectedParcelReport, Category[]> = 
 /**
  * Score one ingest of the whole corpus. `facts` are what the core stored (after
  * sanitising), `orders` what it projected. Every email's labelled fields are
- * compared with its stored fact; the mailbox expectations are compared with the
- * projected Orders.
+ * compared with its stored fact; the mailbox expectations, if the corpus has
+ * them, are compared with the projected Orders.
  */
 export function scoreIngest(corpus: Corpus, facts: Fact[], orders: Order[]): Check[] {
   const stored = JSON.stringify(facts);
   const factById = new Map(facts.map((f) => [f.source.messageId, f.extraction]));
   return [
     ...corpus.emails.flatMap((email) => emailChecks(email, factById.get(email.id), stored)),
-    ...mailboxChecks(corpus, orders),
+    ...(corpus.mailbox ? mailboxChecks(corpus.mailbox, orders) : []),
   ];
 }
 
@@ -117,7 +125,7 @@ function emailChecks(email: CorpusEmail, actual: Extraction | undefined, stored:
   return checks;
 }
 
-function mailboxChecks({ mailbox }: Corpus, orders: Order[]): Check[] {
+function mailboxChecks(mailbox: ExpectedMailbox, orders: Order[]): Check[] {
   const checks: Check[] = [];
   const add = (name: string, categories: Category[], passed: boolean, expected: unknown, actual: unknown) =>
     checks.push({ subject: "mailbox", name, categories: unique(categories), passed, expected, actual });

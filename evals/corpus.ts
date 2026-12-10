@@ -64,10 +64,11 @@ export interface ExpectedMailbox {
 
 export interface Corpus {
   emails: CorpusEmail[];
-  mailbox: ExpectedMailbox;
+  /** What the whole mailbox must turn into; null when only each email is checked (the private corpus). */
+  mailbox: ExpectedMailbox | null;
 }
 
-export function loadCorpus(): Corpus {
+export function loadCorpus(): Corpus & { mailbox: ExpectedMailbox } {
   const emails = readdirSync(corpusDir)
     .filter((name) => name.endsWith(".json") && name !== "expected-mailbox.json")
     .sort()
